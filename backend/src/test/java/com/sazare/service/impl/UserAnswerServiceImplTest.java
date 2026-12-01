@@ -28,6 +28,9 @@ import com.sazare.mapper.UserAnswerMapper;
 import com.sazare.mapper.UserErrorTypeMapper;
 import com.sazare.mapper.UserMapper;
 import com.sazare.service.ReviewService;
+import com.sazare.service.answer.CustomReviewCardService;
+import com.sazare.service.answer.PracticeReviewQuestionWriter;
+import com.sazare.service.answer.UserAnswerErrorConfirmationService;
 import com.sazare.service.UserAnswerService;
 import com.sazare.vo.PageVO;
 import com.sazare.vo.UserAnswerDetailVO;
@@ -86,18 +89,30 @@ class UserAnswerServiceImplTest {
         reviewService = mock(ReviewService.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
         when(questionMapper.selectQuestionById(any())).thenReturn(shortQuestion());
+        PracticeReviewQuestionWriter reviewQuestionWriter = new PracticeReviewQuestionWriter(
+                questionMapper, questionAnswerMapper, tagMapper, questionTagMapper, eventPublisher);
         userAnswerService = new UserAnswerServiceImpl(
                 userMapper,
                 userAnswerMapper,
                 tagMapper,
                 questionAnswerMapper,
-                questionMapper,
-                questionTagMapper,
-                errorTypeMapper,
                 userErrorTypeMapper,
-                userAnswerErrorMapper,
-                reviewService,
-                eventPublisher
+                new UserAnswerErrorConfirmationService(
+                        questionMapper,
+                        questionAnswerMapper,
+                        userErrorTypeMapper,
+                        userAnswerErrorMapper,
+                        reviewQuestionWriter,
+                        reviewService
+                ),
+                new CustomReviewCardService(
+                        questionMapper,
+                        errorTypeMapper,
+                        userErrorTypeMapper,
+                        userAnswerErrorMapper,
+                        reviewQuestionWriter,
+                        reviewService
+                )
         );
     }
 

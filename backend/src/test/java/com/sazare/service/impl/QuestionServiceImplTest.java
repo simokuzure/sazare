@@ -20,7 +20,6 @@ import com.sazare.exception.BusinessException;
 import com.sazare.exception.ErrorCode;
 import com.sazare.mapper.QuestionAnswerMapper;
 import com.sazare.mapper.ArticleGenerationMetadataMapper;
-import com.sazare.mapper.ErrorTypeMapper;
 import com.sazare.mapper.QuestionMapper;
 import com.sazare.mapper.QuestionTagMapper;
 import com.sazare.mapper.ReviewCycleQuestionMapper;
@@ -37,6 +36,11 @@ import com.sazare.service.ai.validation.AiErrorAnalysisValidator;
 import com.sazare.service.ai.validation.AiAnswerScoringResponseValidator;
 import com.sazare.service.ai.validation.AiQuestionGenerationResponseValidator;
 import com.sazare.service.question.GeneratedQuestionPersistenceService;
+import com.sazare.service.question.QuestionAnswerScoringService;
+import com.sazare.service.question.QuestionContentValidator;
+import com.sazare.service.question.QuestionEditingService;
+import com.sazare.service.question.QuestionGenerationService;
+import com.sazare.service.question.QuestionTagService;
 import com.sazare.service.question.QuestionEmbeddingService;
 import com.sazare.vo.AnswerReviewVO;
 import com.sazare.vo.PageVO;
@@ -81,7 +85,6 @@ class QuestionServiceImplTest {
     private ReviewCycleQuestionMapper reviewCycleQuestionMapper;
     private UserMapper userMapper;
     private UserAnswerMapper userAnswerMapper;
-    private ErrorTypeMapper errorTypeMapper;
     private DictionaryCacheService dictionaryCacheService;
     private AiQuestionClient aiQuestionClient;
     private AiAnswerScoringClient aiAnswerScoringClient;
@@ -99,7 +102,6 @@ class QuestionServiceImplTest {
         reviewCycleQuestionMapper = mock(ReviewCycleQuestionMapper.class);
         userMapper = mock(UserMapper.class);
         userAnswerMapper = mock(UserAnswerMapper.class);
-        errorTypeMapper = mock(ErrorTypeMapper.class);
         dictionaryCacheService = mock(DictionaryCacheService.class);
         aiQuestionClient = mock(AiQuestionClient.class);
         aiAnswerScoringClient = mock(AiAnswerScoringClient.class);
@@ -110,33 +112,54 @@ class QuestionServiceImplTest {
 
         ObjectMapper objectMapper = new ObjectMapper();
         when(dictionaryCacheService.getEnabledLeafErrorTypes()).thenReturn(List.of(errorTypeOption()));
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        AiQuestionGenerationResponseValidator generationResponseValidator =
+                new AiQuestionGenerationResponseValidator(objectMapper);
+        QuestionTagService questionTagService = new QuestionTagService(tagMapper, dictionaryCacheService);
         questionService = new QuestionServiceImpl(
-                tagMapper,
                 questionMapper,
                 questionAnswerMapper,
-                questionTagMapper,
+                tagMapper,
                 reviewCycleQuestionMapper,
-                userMapper,
-                userAnswerMapper,
-                errorTypeMapper,
-                dictionaryCacheService,
-                new AiQuestionPromptBuilder(objectMapper),
-                aiQuestionClient,
-                new AiAnswerScoringPromptBuilder(objectMapper),
-                aiAnswerScoringClient,
-                new AiAnswerScoringResponseValidator(objectMapper, new AiErrorAnalysisValidator()),
-                new AiQuestionGenerationResponseValidator(objectMapper),
                 questionEmbeddingService,
-                new GeneratedQuestionPersistenceService(
+                new QuestionGenerationService(
+                        questionTagService,
+                        new AiQuestionPromptBuilder(objectMapper),
+                        aiQuestionClient,
+                        generationResponseValidator,
+                        questionEmbeddingService,
+                        new GeneratedQuestionPersistenceService(
+                                questionMapper,
+                                questionAnswerMapper,
+                                questionTagMapper,
+                                questionEmbeddingService,
+                                articleGenerationMetadataMapper,
+                                objectMapper
+                        ),
+                        transactionTemplate,
+                        objectMapper
+                ),
+                new QuestionEditingService(
                         questionMapper,
                         questionAnswerMapper,
                         questionTagMapper,
+                        questionTagService,
+                        new QuestionContentValidator(generationResponseValidator),
                         questionEmbeddingService,
-                        articleGenerationMetadataMapper,
-                        objectMapper
+                        transactionTemplate
                 ),
-                new TransactionTemplate(transactionManager),
-                objectMapper
+                new QuestionAnswerScoringService(
+                        questionMapper,
+                        questionAnswerMapper,
+                        tagMapper,
+                        userMapper,
+                        userAnswerMapper,
+                        dictionaryCacheService,
+                        new AiAnswerScoringPromptBuilder(objectMapper),
+                        aiAnswerScoringClient,
+                        new AiAnswerScoringResponseValidator(objectMapper, new AiErrorAnalysisValidator()),
+                        transactionTemplate
+                )
         );
     }
 

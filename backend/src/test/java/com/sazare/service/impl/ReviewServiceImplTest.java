@@ -37,6 +37,13 @@ import com.sazare.service.ai.validation.AiErrorAnalysisValidator;
 import com.sazare.service.ai.validation.ReviewAiResponseValidator;
 import com.sazare.service.review.ReviewDerivedQuestionService;
 import com.sazare.service.review.FsrsScheduler;
+import com.sazare.service.review.ReviewAnswerScorer;
+import com.sazare.service.review.ReviewAttemptService;
+import com.sazare.service.review.ReviewCardScheduleService;
+import com.sazare.service.review.ReviewCycleStateService;
+import com.sazare.service.review.ReviewDerivedQuestionGenerator;
+import com.sazare.service.review.ReviewEntityLoader;
+import com.sazare.service.review.ReviewPracticeErrorRecorder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -243,15 +250,39 @@ class ReviewServiceImplTest {
                 questionClient,
                 responseValidator
         );
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        ReviewEntityLoader entityLoader = new ReviewEntityLoader(
+                userMapper, cardMapper, cycleMapper, userErrorTypeMapper, errorTypeMapper, questionMapper, answerMapper);
+        ReviewCycleStateService cycleStateService = new ReviewCycleStateService(cycleQuestionMapper);
+        ReviewCardScheduleService cardScheduleService =
+                new ReviewCardScheduleService(new FsrsScheduler(), cardMapper, attemptMapper);
+        ReviewDerivedQuestionGenerator derivedQuestionGenerator = new ReviewDerivedQuestionGenerator(
+                derivedQuestionService, entityLoader, cycleStateService, transactionTemplate);
+        ReviewAttemptService attemptService = new ReviewAttemptService(
+                entityLoader,
+                cycleMapper,
+                cycleQuestionMapper,
+                userAnswerMapper,
+                new ReviewAnswerScorer(
+                        dictionaryCacheService,
+                        new AiReviewScoringPromptBuilder(objectMapper),
+                        scoringClient,
+                        responseValidator
+                ),
+                cycleStateService,
+                cardScheduleService,
+                derivedQuestionGenerator,
+                transactionTemplate
+        );
         service = new ReviewServiceImpl(
-                cardMapper, cycleMapper, cycleQuestionMapper, attemptMapper, userMapper,
-                userErrorTypeMapper, errorTypeMapper, dictionaryCacheService, questionMapper, answerMapper,
-                tagMapper, userAnswerMapper, new FsrsScheduler(),
-                new AiReviewScoringPromptBuilder(objectMapper),
-                scoringClient,
-                responseValidator,
-                derivedQuestionService,
-                new TransactionTemplate(transactionManager)
+                cardMapper, cycleMapper, attemptMapper, userErrorTypeMapper, tagMapper,
+                entityLoader,
+                cycleStateService,
+                attemptService,
+                derivedQuestionGenerator,
+                new ReviewPracticeErrorRecorder(
+                        cardMapper, cycleMapper, cycleQuestionMapper, attemptMapper, userErrorTypeMapper,
+                        entityLoader, cardScheduleService)
         );
     }
 
