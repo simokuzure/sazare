@@ -387,6 +387,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
     <div>
       <div className="practice-grid">
         <section className="surface generator-panel" aria-label={text('题目生成', 'Question generation')}>
+          <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('题目设置', 'Question settings')}</strong></div>
           <form className="form-grid" onSubmit={(event) => event.preventDefault()}>
             <label><span>{text('题目数量', 'Questions')}</span><select value={questionCount} onChange={(event) => setQuestionCount(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
             <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>

@@ -278,6 +278,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
   return (
     <div className="practice-grid article-practice-grid">
       <section className="surface generator-panel" aria-label={text('文章题目生成', 'Article generation')}>
+        <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('文章设置', 'Article settings')}</strong></div>
         <form className="form-grid article-generator-form" onSubmit={(event) => event.preventDefault()}>
           <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label><span>{text('难度', 'Difficulty')}</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>

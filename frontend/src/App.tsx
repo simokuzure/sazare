@@ -3,6 +3,7 @@ import type { LeaveGuard } from './types/chatImport'
 import PracticePage from './pages/PracticePage'
 import type { Question } from './types/question'
 import AppErrorBoundary from './components/AppErrorBoundary'
+import NavIcon, { type NavIconName } from './components/NavIcon'
 import './App.css'
 import { useLanguage } from './i18n/LanguageContext'
 
@@ -11,7 +12,7 @@ const LearningStatisticsPage = lazy(() => import('./pages/LearningStatisticsPage
 const QuestionManagementPage = lazy(() => import('./pages/QuestionManagementPage'))
 const ReviewPage = lazy(() => import('./pages/ReviewPage'))
 
-type PageKey = 'practice' | 'answerRecords' | 'statistics' | 'questions' | 'reviews'
+type PageKey = NavIconName
 
 function App() {
   const { english, learningMode, setLearningMode, t } = useLanguage()
@@ -97,7 +98,8 @@ function App() {
                   aria-current={activePage === item.key ? 'page' : undefined}
                   onClick={() => handleNavigate(item.key)}
                 >
-                  {item.label}
+                  <NavIcon name={item.key} />
+                  <span className="nav-label">{item.label}</span>
                 </button>
               ))}
             </nav>

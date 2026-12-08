@@ -120,7 +120,7 @@
 }
 
 .answer-record-content-row.is-user {
-  background: #f7f6f2;
+  background: var(--surface-muted);
 }
 
 .answer-record-content-row.is-standard {
@@ -268,7 +268,7 @@
 }
 
 .answer-record-aligned-responses .is-user {
-  background: #f7f6f2;
+  background: var(--surface-muted);
 }
 
 .answer-record-aligned-responses .is-standard {

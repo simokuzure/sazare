@@ -1,21 +1,4 @@
 @media (min-width: 861px) and (max-width: 1099.98px) {
-  .app-header-inner {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 4px;
-    padding-top: 10px;
-    padding-bottom: 6px;
-  }
-
-  .header-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .nav-button {
-    padding-inline: 9px;
-  }
-
   .question-page .question-filter-bar {
     grid-template-columns: repeat(3, minmax(112px, 1fr));
   }
@@ -72,10 +55,6 @@
 }
 
 @media (max-width: 860px) {
-  html {
-    scroll-padding-top: 132px;
-  }
-
   .practice-grid,
   .japanese-correction-grid {
     min-height: 0;
@@ -84,38 +63,6 @@
   button,
   select,
   input {
-    min-height: 44px;
-  }
-
-  .app-header-inner {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 10px;
-    padding-bottom: 8px;
-  }
-
-  .brand-link {
-    min-height: 44px;
-  }
-
-  .header-actions {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-
-  .top-nav {
-    width: auto;
-    min-height: 44px;
-    flex: 1 1 420px;
-    justify-content: flex-start;
-    margin: 0 -4px;
-    padding: 0 4px 2px;
-  }
-
-  .nav-button {
-    flex: 0 0 auto;
     min-height: 44px;
   }
 
@@ -213,7 +160,7 @@
 
   .responsive-list-table tr {
     border-color: var(--border);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--card);
   }
 
@@ -227,66 +174,6 @@
 }
 
 @media (max-width: 640px) {
-  html {
-    scroll-padding-top: 168px;
-  }
-
-  .app-shell {
-    padding-bottom: 48px;
-  }
-
-  .workspace {
-    padding: 16px 16px 0;
-  }
-
-  .app-header-inner {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
-
-  .brand-link {
-    width: 100%;
-  }
-
-  .title-group h1 {
-    font-size: 26px;
-  }
-
-  .brand-copy {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .brand-tagline {
-    font-size: 12px;
-    white-space: normal;
-  }
-
-  .header-actions {
-    flex-wrap: nowrap;
-  }
-
-  .language-select {
-    width: auto;
-  }
-
-  .language-select select {
-    width: auto;
-  }
-
-  .top-nav {
-    width: auto;
-    flex: 1 1 auto;
-    flex-basis: auto;
-    scroll-snap-type: x proximity;
-  }
-
-  .nav-button {
-    scroll-snap-align: start;
-    padding-inline: 10px;
-  }
-
   .page-content {
     gap: 16px;
   }
