@@ -87,9 +87,9 @@ JSON 格式或字段类型错误单独提示；意外的内部异常仅额外记
 
 ## 数据库及验证
 
-`src/main/resources/db/schema.sql` 是最终结构。现有数据库约束已按同一结构直接调整，不提供升级脚本。
+数据库结构由 `src/main/resources/db/migration/` 下的 Flyway 迁移维护。
 运行常规测试：`./mvnw.cmd test`。
-可选数据库集成测试 `ChatImportDatabaseTest` 使用 `CHAT_IMPORT_TEST_DB_URL`、`CHAT_IMPORT_TEST_DB_USER`、`CHAT_IMPORT_TEST_DB_PASSWORD`，目标库需有最终约束和基础用户/分类数据。测试结束回滚业务数据，不执行 DDL；数据库序列可能正常前进。
+可选数据库集成测试 `ChatImportDatabaseTest` 使用 `CHAT_IMPORT_TEST_DB_URL`、`CHAT_IMPORT_TEST_DB_USER`、`CHAT_IMPORT_TEST_DB_PASSWORD`，启动时由 Flyway 迁移到最新结构并写入基础用户/分类数据。测试结束回滚业务数据；数据库序列可能正常前进。
 
 ### 真实模型效果评估
 

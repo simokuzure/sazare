@@ -84,8 +84,7 @@ sazare/
 │     └─ en/                   英語表示のスクリーンショット
 ├─ backend/                    Spring Bootバックエンド
 │  └─ src/main/resources/
-│     ├─ db/schema.sql         データベーススキーマのベースライン
-│     ├─ db/seed.sql           初期データ
+│     ├─ db/migration/         Flywayマイグレーション（スキーマと初期データ）
 │     └─ mapper/               MyBatis XMLファイル
 ├─ frontend/                   Reactフロントエンド
 ├─ docker-compose.yml          PostgreSQLとRedis
@@ -138,19 +137,11 @@ docker compose ps
 docker compose down
 ```
 
-### 3. データベースを初期化
+### 3. データベースマイグレーション
 
-新しいデータベースを初期化する場合は、リポジトリのルートで次のコマンドを順番に実行します。
+手動での初期化は不要です。バックエンドは起動時に [Flyway](https://documentation.red-gate.com/flyway) で `backend/src/main/resources/db/migration/` のマイグレーションを実行します。空のデータベースには完全なスキーマ（`V1`）とデフォルトユーザー、タグ、エラー種別（`V2`）が作成されます。Flyway 導入前に作成したデータベースは `V2` をベースラインとして扱い、既存データはそのまま保持されます。
 
-```powershell
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\schema.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\seed.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-```
-
-`schema.sql` は新規データベース用の完全なスキーマを定義します。`seed.sql` はデフォルトユーザー、タグ、エラー種別を登録します。
+スキーマを変更する場合は新しい `V{n}__説明.sql` を追加し、適用済みのマイグレーションは編集しないでください。
 
 ### 4. AIプロバイダーを選択
 
