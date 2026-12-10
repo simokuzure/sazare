@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.6-pg16-bookworm
+        env:
+          POSTGRES_DB: sazare_test
+          POSTGRES_USER: sazare_user
+          POSTGRES_PASSWORD: sazare_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sazare_user -d sazare_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # 数据库测试由 Flyway 在空测试库上建表，同时验证迁移脚本可用。
+      CHAT_IMPORT_TEST_DB_URL: jdbc:postgresql://localhost:5432/sazare_test
+      CHAT_IMPORT_TEST_DB_USER: sazare_user
+      CHAT_IMPORT_TEST_DB_PASSWORD: sazare_password
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Test
+        run: ./mvnw -B -ntp verify
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # 校验后端 DTO 中文提示的英文映射，需要读取 backend 源码。
+      - run: npm test

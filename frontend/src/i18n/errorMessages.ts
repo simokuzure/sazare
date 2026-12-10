@@ -125,6 +125,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   '请先重试最近答错的题目': 'Retry the most recently failed question first.',
   '复习卡片已掌握': 'This review card has been mastered.',
   '复习卡片尚未到期': 'This review card is not due yet.',
+  'dueOnly 与 waitingOnly 不能同时为 true': 'dueOnly and waitingOnly cannot both be true.',
+  'waitingOnly 仅适用于 ACTIVE 状态': 'waitingOnly only applies to the ACTIVE status.',
   '当前周期缺少原题': 'The current cycle is missing its original question.',
   '复习原题不存在': 'The original review question does not exist.',
   '导入复习题不能为空': 'Select review questions to import.',
