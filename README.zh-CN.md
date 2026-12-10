@@ -84,8 +84,7 @@ sazare/
 │     └─ en/                   英文 README 页面截图
 ├─ backend/                    Spring Boot 后端
 │  └─ src/main/resources/
-│     ├─ db/schema.sql         数据库结构基线
-│     ├─ db/seed.sql           默认数据
+│     ├─ db/migration/         Flyway 迁移脚本（结构与默认数据）
 │     └─ mapper/               MyBatis XML
 ├─ frontend/                   React 前端
 ├─ docker-compose.yml          PostgreSQL 与 Redis
@@ -139,19 +138,11 @@ docker compose ps
 docker compose down
 ```
 
-### 3. 初始化数据库
+### 3. 数据库迁移
 
-首次创建数据库后，在仓库根目录依次执行：
+无需手动建表。后端启动时由 [Flyway](https://documentation.red-gate.com/flyway) 执行 `backend/src/main/resources/db/migration/` 下的迁移：空数据库会依次创建完整结构（`V1`）并写入默认用户、标签和错误类型（`V2`）。引入 Flyway 之前创建的数据库会以 `V2` 作为基线，原有数据保持不变。
 
-```powershell
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\schema.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\seed.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-```
-
-`schema.sql` 是新数据库的完整结构基线，`seed.sql` 写入默认用户、标签和错误类型。
+修改表结构时新增 `V{n}__描述.sql` 文件，不要修改已执行过的迁移脚本。
 
 ### 4. 选择 AI Provider
 

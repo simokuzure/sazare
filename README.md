@@ -84,8 +84,7 @@ sazare/
 │     └─ en/                   English UI screenshots
 ├─ backend/                    Spring Boot backend
 │  └─ src/main/resources/
-│     ├─ db/schema.sql         Database schema baseline
-│     ├─ db/seed.sql           Default data
+│     ├─ db/migration/         Flyway migrations (schema and default data)
 │     └─ mapper/               MyBatis XML files
 ├─ frontend/                   React frontend
 ├─ docker-compose.yml          PostgreSQL and Redis
@@ -138,19 +137,11 @@ Stop the services:
 docker compose down
 ```
 
-### 3. Initialize the database
+### 3. Database migrations
 
-When initializing a new database, run the following commands from the repository root in order:
+No manual step is needed. The backend runs [Flyway](https://documentation.red-gate.com/flyway) migrations from `backend/src/main/resources/db/migration/` on startup: an empty database gets the full schema (`V1`) and the default user, tags and error types (`V2`). A database created before Flyway was introduced is baselined at `V2` and keeps its data.
 
-```powershell
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\schema.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-
-Get-Content -Raw -Encoding UTF8 .\backend\src\main\resources\db\seed.sql |
-  docker compose exec -T postgres psql -U sazare_user -d sazare
-```
-
-`schema.sql` defines the complete schema for a new database. `seed.sql` inserts the default user, tags, and error types.
+To change the schema, add a new `V{n}__description.sql` file. Never edit a migration that has already been applied.
 
 ### 4. Select an AI provider
 

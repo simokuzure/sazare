@@ -53,17 +53,12 @@ function Start-LoggedProcess {
         [string] $FilePath,
         [string[]] $Arguments = @(),
         [string] $WorkingDirectory = $PSScriptRoot,
-        [hashtable] $Environment = @{},
-        [string] $InputPath
+        [hashtable] $Environment = @{}
     )
 
     $command = '& ' + ((@($FilePath) + $Arguments | ForEach-Object {
         ConvertTo-PowerShellLiteral $_
     }) -join ' ')
-    if ($InputPath) {
-        $command = 'Get-Content -Raw -Encoding utf8 -LiteralPath ' +
-            (ConvertTo-PowerShellLiteral $InputPath) + ' | ' + $command
-    }
     $command = '$ErrorActionPreference = ''Stop''; ' +
         '$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); ' + $command + '; exit $LASTEXITCODE'
     $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
@@ -83,12 +78,11 @@ function Invoke-CheckedCommand {
         [string[]] $Arguments = @(),
         [string] $WorkingDirectory = $PSScriptRoot,
         [int] $TimeoutSeconds = 120,
-        [string] $InputPath,
         [switch] $AllowFailure
     )
 
     $process = Start-LoggedProcess -Name $Name -FilePath $FilePath -Arguments $Arguments `
-        -WorkingDirectory $WorkingDirectory -InputPath $InputPath
+        -WorkingDirectory $WorkingDirectory
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while (-not $process.WaitForExit(250)) {
         if ([DateTime]::UtcNow -ge $deadline) {
@@ -203,23 +197,7 @@ try {
     Write-Host '启动 PostgreSQL 和 Redis，并等待健康检查……'
     $null = Invoke-CheckedCommand -Name 'compose-up' -FilePath 'docker.exe' `
         -Arguments @('compose', 'up', '-d', '--wait', '--wait-timeout', '120') -TimeoutSeconds 600
-
-    $psqlArguments = @('compose', 'exec', '-T', 'postgres', 'psql', '-X', '-U', 'sazare_user', '-d', 'sazare', '-v', 'ON_ERROR_STOP=1')
-    $tableCount = Invoke-CheckedCommand -Name 'database-check' -FilePath 'docker.exe' -Arguments ($psqlArguments + @(
-        '-t', '-A', '-c', "select count(*) from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE';"
-    ))
-    if ($tableCount.Trim() -notmatch '^\d+$') { throw '无法确认数据库是否为空，已停止启动。' }
-    if ([int]$tableCount.Trim() -eq 0) {
-        Write-Host '空数据库：在同一事务内初始化结构和默认数据……'
-        $initPath = Join-Path $logDirectory 'init.sql'
-        $schema = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'backend/src/main/resources/db/schema.sql') -Raw -Encoding utf8
-        $seed = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'backend/src/main/resources/db/seed.sql') -Raw -Encoding utf8
-        [IO.File]::WriteAllText($initPath, "$schema`n$seed", [Text.UTF8Encoding]::new($false))
-        $null = Invoke-CheckedCommand -Name 'database-init' -FilePath 'docker.exe' `
-            -Arguments ($psqlArguments + @('--single-transaction', '-f', '-')) -InputPath $initPath
-    } else {
-        Write-Host '已有数据库：跳过初始化。'
-    }
+    # 数据库结构与默认数据由后端启动时的 Flyway 迁移负责。
 
     $frontendDirectory = Join-Path $PSScriptRoot 'frontend'
     if (-not (Test-Path -LiteralPath (Join-Path $frontendDirectory 'node_modules/.bin/vite.cmd'))) {

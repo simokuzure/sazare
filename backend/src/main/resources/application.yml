@@ -14,6 +14,11 @@ spring:
     username: sazare_user
     password: sazare_password
     driver-class-name: org.postgresql.Driver
+  flyway:
+    # 引入 Flyway 前的数据库已由 schema.sql 与 seed.sql 初始化，对应 V1、V2。
+    # 基线定在 V2：避免已有库重跑 V2 的 upsert，覆盖本地修改过的默认数据。
+    baseline-on-migrate: true
+    baseline-version: 2
   data:
     redis:
       host: localhost
