@@ -1990,7 +1990,15 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 /* ---------- Practice & Review score details, error lists, review card modal & question form ---------- */
 
+/* Four columns only when the grid itself is wide enough; a narrow result panel gets 2 × 2.
+   The clamp picks a quarter column above 480px and a half column below it, so no 3 + 1 layout. */
+.score-grid {
+  grid-template-columns: repeat(auto-fill, minmax(clamp((100% - 30px) / 4, (480px - 100%) * 999, (100% - 10px) / 2), 1fr));
+}
+
 .score-grid > div {
+  grid-template-rows: auto 1fr;
+  min-width: 0;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
@@ -2000,9 +2008,13 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .score-grid dt {
   color: var(--muted-foreground);
   font-size: var(--text-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
+/* Labels wrap to different line counts; pin the numbers to the bottom so they line up */
 .score-grid dd {
+  align-self: end;
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 600;
