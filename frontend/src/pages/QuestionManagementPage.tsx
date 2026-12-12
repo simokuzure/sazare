@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
 import { fetchAllTags } from '../api/tagApi'
 import { deleteQuestion, fetchQuestion, fetchQuestions as queryQuestions, parseCodeList, saveQuestion, toggleQuestionEnabled } from '../api/questionApi'
@@ -582,7 +583,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                   </tbody>
                 </table>
 
-                {!questionLoading && questions.length === 0 ? <p className="empty-state" role="status">{text('暂无符合当前条件的题目，请调整筛选条件后重试。', 'No questions match the current filters. Adjust the filters and try again.')}</p> : null}
+                {!questionLoading && questions.length === 0 ? <p className="empty-state" role="status"><Illustration name="empty-questions" />{text('暂无符合当前条件的题目，请调整筛选条件后重试。', 'No questions match the current filters. Adjust the filters and try again.')}</p> : null}
               </div>
 
               <div className="pagination-bar">

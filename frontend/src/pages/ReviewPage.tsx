@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
 import {
   deleteReviewCard,
@@ -288,7 +289,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       const dueCards = await fetchReviewCards({ learningMode, mode: 'DUE', page: 1, size: 100 })
       const nextCard = dueCards.items.find((card) => card.id !== selectedCardId)
       if (!nextCard) {
-        setActionNotice({ kind: 'info', title: text('本轮已完成', 'Review round complete'), message: text('目前没有其他到期卡片。', 'There are no other due cards.') })
+        setActionNotice({ kind: 'info', title: text('本轮已完成', 'Review round complete'), message: text('目前没有其他到期卡片。', 'There are no other due cards.'), illustration: 'reviews-complete' })
         return
       }
       startReview(nextCard.id)
@@ -460,9 +461,9 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     <section className="surface review-surface review-workbench target-list-panel" aria-busy={listLoading}>
 
       {listNotice ? <StatusNotice notice={listNotice} className="review-notice" /> : null}
-      {listError ? <StatusNotice notice={{ kind: 'error', title: text('加载失败', 'Load failed'), message: listError }} className="review-notice" actionLabel={text('重试', 'Retry')} onAction={() => setListReloadToken((value) => value + 1)} /> : null}
+      {listError ? <StatusNotice notice={{ kind: 'error', title: text('加载失败', 'Load failed'), message: listError, illustration: 'load-error' }} className="review-notice" actionLabel={text('重试', 'Retry')} onAction={() => setListReloadToken((value) => value + 1)} /> : null}
       {listLoading ? <p className="loading-text" role="status" aria-live="polite">{text('正在加载复习卡片...', 'Loading review cards...')}</p> : null}
-      {!listLoading && !listError && cards.items.length === 0 ? <div className="empty-state" role="status">{text(emptyListText(filters.mode), 'No review cards in this view. Try another view or add cards from a practice result.')}</div> : null}
+      {!listLoading && !listError && cards.items.length === 0 ? <div className="empty-state" role="status"><Illustration name="empty-reviews" />{text(emptyListText(filters.mode), 'No review cards in this view. Try another view or add cards from a practice result.')}</div> : null}
 
       {!listLoading && !listError && cards.items.length > 0 ? <div className="table-scroll">
         <table className="responsive-list-table review-card-table">

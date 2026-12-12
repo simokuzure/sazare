@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import Illustration from './Illustration'
 import { useLanguage } from '../i18n/LanguageContext'
 
 type ErrorBoundaryProps = {
@@ -28,7 +29,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.failed) {
       if (this.props.scope === 'module') {
         return (
-          <section className="surface" role="alert">
+          <section className="surface error-boundary-surface" role="alert">
+            <Illustration name="load-error" />
             <h2>{this.props.title}</h2>
             <p>{this.props.message}</p>
           </section>
@@ -36,7 +38,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       }
       return (
         <main className="workspace" aria-labelledby="app-error-title">
-          <section className="surface">
+          <section className="surface error-boundary-surface">
+            <Illustration name="load-error" />
             <h1 id="app-error-title">{this.props.title}</h1>
             <p>{this.props.message}</p>
             <button type="button" className="primary-button" onClick={() => window.location.reload()}>

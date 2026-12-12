@@ -275,7 +275,7 @@ function StatisticsContent({
                 <BarChart accessibilityLayer layout="vertical" data={scoreDimensions} margin={{ top: 0, right: 26, left: 4, bottom: 0 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="name" width={92} tickLine={false} axisLine={false} />
+                  <YAxis type="category" dataKey="name" width={92} interval={0} tickLine={false} axisLine={false} />
                   <Tooltip formatter={(value) => <ScoreTooltipValue value={value} />} />
                   <Bar dataKey="score" name={text('平均分', 'Average score')} fill={isTranslation ? 'var(--brand)' : 'var(--success)'} radius={[0, 4, 4, 0]} />
                 </BarChart>

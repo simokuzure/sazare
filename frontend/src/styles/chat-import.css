@@ -1,9 +1,6 @@
 .chat-import-page { display: flex; flex-direction: column; gap: 12px; }
 .chat-import-page > * { flex-shrink: 0; }
 .chat-import-page .surface { min-width: 0; }
-.chat-import-page .page-header { align-items: center; min-height: 48px; border: 0; padding: 0; }
-.chat-import-page .page-header h2 { font-size: 24px; }
-.chat-import-page .page-header-actions button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .import-file-panel { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 8px 12px; }
 .import-file-panel.is-dragging { background: var(--brand-soft); border-color: var(--primary); }
 .import-file-info { display: flex; min-width: 0; align-items: center; gap: 10px; font-size: 12px; }
@@ -124,11 +121,18 @@
 
 @media (min-width: 1100px) {
   .workspace:has(.chat-import-page) { padding-bottom: 16px; }
-  .app-shell:has(.chat-import-page.has-analysis) { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding-bottom: 0; }
-  .app-shell:has(.chat-import-page.has-analysis) > .app-header { flex-shrink: 0; }
-  .workspace:has(.chat-import-page.has-analysis) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .chat-import-page.has-analysis, .chat-import-page.has-analysis .import-workspace { flex: 1; min-height: 0; }
-  .chat-import-page.has-analysis .import-feedback { flex-shrink: 1; max-height: 28dvh; min-height: 0; overflow-y: auto; }
+}
+/* Desktop: like the other pages, both upload and analysis fit one screen and the panes scroll on their own */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .workspace:has(> .chat-import-page) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--space-6); }
+  .chat-import-page { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .chat-import-page > * { flex-shrink: 0; }
+  .chat-import-page > .import-upload-panel, .chat-import-page > .import-workspace { flex: 1 1 auto; min-height: 0; }
+  .chat-import-page > .import-workspace { grid-template-rows: minmax(0, 1fr); }
+  .chat-import-page > .import-feedback { flex-shrink: 1; max-height: 28dvh; min-height: 0; overflow-y: auto; }
+  .import-upload-panel { display: flex; flex-direction: column; }
+  .import-upload-panel > .import-upload-layout { flex: 1; min-height: 0; }
+  .import-upload-dropzone { min-height: 200px; }
 }
 @media (min-width: 761px) and (max-width: 1099px) {
   .import-workspace { grid-template-columns: 230px minmax(0, 1fr); }

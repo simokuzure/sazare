@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import ScoreSummary from '../components/ScoreSummary'
+import Illustration from '../components/Illustration'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
 import { getErrorMessage } from '../api/client'
@@ -292,13 +294,14 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
         {genreTagsError ? <div className="error-message" role="alert">{text('体裁标签加载失败：', 'Could not load genre tags: ')}{genreTagsError}</div> : null}
       </section>
 
-      <section className="surface question-panel article-question-panel" aria-label={text('文章题目预览', 'Article preview')}>
+      <section className={question ? 'surface question-panel article-question-panel' : 'surface question-panel article-question-panel is-empty'} aria-label={text('文章题目预览', 'Article preview')}>
         <div className="section-title"><span className="label">{text('文章预览', 'Article preview')}</span><strong>{question ? text(`题目 #${question.id}`, `Question #${question.id}`) : text('尚未选择文章', 'No article selected')}</strong></div>
         {question ? (
           <ol className="article-segment-list">
             {sourceSegments.map((segment, index) => <li key={`${index}-${segment}`}>{segment}</li>)}
           </ol>
         ) : null}
+        {!question ? <Illustration name="empty-practice-article" className="question-empty-illustration" /> : null}
         {!question ? <span className="sr-only" role="status">{text('尚未选择文章', 'No article selected')}</span> : null}
         <dl className={`question-details${question ? ' article-metadata' : ''}`}>
           {!question ? <div><dt>{text('文章原文', 'Source')}</dt><dd>{text('暂无文章', 'No article')}</dd></div> : null}
@@ -367,7 +370,7 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
   const { review, candidates } = props
   return (
     <>
-      <div className="score-summary"><span>{text('总分', 'Total score')}</span><strong className={scoreToneClassName(review.totalScore)}>{formatScore(review.totalScore)}</strong></div>
+      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
       <section className="review-section article-overall-comment"><strong>{text('全文总评', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
       <section className="article-revised-answer pre-wrap-text"><strong>{text('完整修订译文', 'Complete revision')}</strong><p>{review.revisedAnswer || text('本次未返回完整修订译文。', 'No complete revision was returned.')}</p></section>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Illustration from '../components/Illustration'
 import { fetchTags as queryTags } from '../api/tagApi'
 import { getErrorMessage } from '../api/client'
 import PageHeader from '../components/PageHeader'
@@ -129,7 +130,7 @@ export default function TagManagementPage() {
                   </tbody>
                 </table>
 
-                {!tagLoading && tags.length === 0 ? <p className="empty-state" role="status">{text('暂无符合当前条件的标签，请调整筛选条件后重试。', 'No tags match the current filters. Adjust the filters and try again.')}</p> : null}
+                {!tagLoading && tags.length === 0 ? <p className="empty-state" role="status"><Illustration name="empty-tags" />{text('暂无符合当前条件的标签，请调整筛选条件后重试。', 'No tags match the current filters. Adjust the filters and try again.')}</p> : null}
               </div>
 
               <div className="pagination-bar">

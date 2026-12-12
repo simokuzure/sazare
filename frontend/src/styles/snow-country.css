@@ -1,0 +1,429 @@
+/* "Snow Country" layer: watercolor illustrations, the score seal and quieter tabs. Imported last. */
+
+:root {
+  --koubai: #d99a96;
+}
+
+/* ---------- Page backdrop ---------- */
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-shell::after {
+  content: "";
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: min(64vw, 1100px);
+  aspect-ratio: 1344 / 756;
+  background: url("/illustrations/bg-landscape.webp") right bottom / contain no-repeat;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .app-shell::after {
+    width: 100vw;
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Sidebar: pebbles above the language switch ---------- */
+
+@media (min-width: 1100px) {
+  .header-actions::after {
+    content: "";
+    order: 2;
+    margin-top: auto;
+    height: 120px;
+    background: url("/illustrations/brand-pebbles.webp") center bottom / contain no-repeat;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  .header-actions > .language-switch {
+    order: 3;
+    margin-top: 0;
+  }
+}
+
+/* ---------- Tabs: ink underline instead of filled pills ---------- */
+
+.practice-tabs,
+.statistics-segmented-control {
+  gap: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.practice-tabs button,
+.statistics-segmented-control button {
+  border-radius: 0;
+  padding: 8px 16px;
+}
+
+.practice-tabs button:hover:not(:disabled),
+.statistics-segmented-control button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+}
+
+.practice-tabs button.is-active,
+.practice-tabs button.is-active:hover:not(:disabled),
+.statistics-segmented-control button.is-active,
+.statistics-segmented-control button.is-active:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+/* ---------- Panel ornaments: faint plant sprigs tucked into corners ---------- */
+
+/*
+ * The sprigs are pre-faded in the image files and drawn as backgrounds, so they sit behind the content,
+ * get clipped by the rounded corners and stay put while a panel scrolls.
+ */
+.question-panel {
+  position: relative;
+  overflow: hidden;
+  background: url("/illustrations/ornament-susuki.webp") right -14px bottom -10px / auto 200px no-repeat, var(--card);
+}
+
+/* Score details strip: a translucent ice-fog wash, plain on the text side, a maple sprig fading out on the right.
+   The wash lives on the summary row so the opened results keep a clean card background underneath. */
+.answer-panel .review-detail:not(.article-sentence-review-detail) {
+  overflow: hidden;
+  border-color: #dce6ef;
+  background: var(--card);
+  padding: 0;
+}
+
+.answer-panel .review-detail:not(.article-sentence-review-detail) > summary {
+  display: list-item;
+  min-height: 0;
+  padding: 16px 16px;
+  background:
+    url("/illustrations/ornament-maple.webp") right -10px top -34px / 180px auto no-repeat,
+    radial-gradient(ellipse 45% 90% at 18% 30%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(ellipse 35% 70% at 42% 85%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(100deg, rgba(216, 229, 241, 0.9) 0%, rgba(234, 241, 247, 0.7) 45%, rgba(250, 252, 254, 0.6) 100%);
+  mask-image: linear-gradient(90deg, #000 85%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.answer-panel .review-detail[open]:not(.article-sentence-review-detail) > summary {
+  border-bottom: 1px solid #e4ebf2;
+}
+
+.answer-panel .review-detail:not(.article-sentence-review-detail) > .review-result {
+  margin: 0;
+  padding: 12px 14px 14px;
+}
+
+@media (min-width: 1100px) {
+  .practice-grid .generator-panel {
+    background:
+      url("/illustrations/ornament-bamboo.webp") right -26px top -22px / 140px auto no-repeat,
+      linear-gradient(180deg, var(--surface-muted) 0%, var(--card) 70%);
+  }
+}
+
+/* ---------- Cards: softer corners and quieter borders ---------- */
+
+.surface {
+  border-color: var(--border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.submitted-answer,
+.score-summary,
+.review-detail {
+  border-color: var(--border-soft);
+}
+
+/* ---------- Question card: empty state ---------- */
+
+.question-panel.is-empty > .question-details {
+  display: none;
+}
+
+.question-empty-illustration {
+  display: block;
+  width: min(360px, 82%);
+  margin: var(--space-2) auto var(--space-4);
+}
+
+/* ---------- Score: ring, figure and a vermilion seal over an ink-wash ring ---------- */
+
+.score-summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 132px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(110deg, var(--card) 0%, var(--surface-muted) 100%);
+  padding: var(--space-5) var(--space-6);
+}
+
+.score-ring {
+  width: 64px;
+  height: 64px;
+  transform: rotate(-90deg);
+}
+
+.score-ring circle {
+  fill: none;
+  stroke-width: 5;
+}
+
+.score-ring-track {
+  stroke: var(--brand-soft);
+}
+
+.score-ring-value {
+  stroke: var(--primary);
+  stroke-linecap: round;
+}
+
+.score-summary-copy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.score-summary .score-summary-copy > span {
+  color: var(--brand-mist);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+}
+
+.score-summary .score-summary-copy strong {
+  font-family: var(--font-serif);
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.score-summary-copy strong small {
+  margin-left: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-lg);
+  font-weight: 400;
+}
+
+.score-summary .score-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin: calc(var(--space-3) * -1) 0;
+  background: url("/illustrations/score-ink-ring.webp") center / contain no-repeat;
+}
+
+.score-summary .score-seal-mark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 3px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.92;
+  transform: rotate(-8deg);
+}
+
+.score-summary.is-muted .score-seal {
+  display: none;
+}
+
+/* The score sits in the answer column, which is narrow on phones and in the side-by-side desktop layout */
+.answer-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+  .score-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .score-ring {
+    width: 48px;
+    height: 48px;
+  }
+
+  .score-summary .score-summary-copy strong {
+    font-size: 36px;
+  }
+
+  .score-summary .score-seal {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+
+  .score-summary .score-seal-mark {
+    width: 42px;
+    height: 42px;
+    font-size: 24px;
+  }
+}
+
+/* ---------- Illustrated empty, finished and failed states ---------- */
+
+.empty-state:has(> .illustration) {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.empty-state > .illustration {
+  width: min(340px, 78%);
+}
+
+.notice:has(> .notice-illustration) {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.notice-illustration {
+  width: min(300px, 72%);
+  margin-bottom: var(--space-2);
+}
+
+.error-boundary-surface {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.error-boundary-surface > .illustration {
+  width: min(320px, 78%);
+}
+
+/* Japanese proofreading: a stone on thin ice before anything is submitted */
+.japanese-correction-panel:has(> textarea) > .section-title:first-child {
+  min-height: 120px;
+  padding-right: 200px;
+  background:
+    url("/illustrations/empty-practice-correction.webp") right var(--space-4) center / auto 140px no-repeat,
+    linear-gradient(180deg, var(--surface-muted), var(--card));
+}
+
+@media (max-width: 640px) {
+  .japanese-correction-panel:has(> textarea) > .section-title:first-child {
+    min-height: 0;
+    padding-right: 0;
+    background: linear-gradient(180deg, var(--surface-muted), var(--card));
+  }
+}
+
+/* Chat import: the snowy post box beside the heading */
+.import-upload-heading {
+  min-height: 170px;
+  padding-right: 280px;
+  background: url("/illustrations/chat-import.webp") right center / auto 190px no-repeat;
+}
+
+/* Desktop one-screen import page: a smaller postbox leaves room for the drop zone */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .import-upload-heading {
+    min-height: 110px;
+    padding-right: 220px;
+    background-size: auto 130px;
+  }
+}
+
+@media (max-width: 640px) {
+  .import-upload-heading {
+    min-height: 0;
+    padding-right: 0;
+    background: none;
+  }
+}
+
+/* ---------- Page banners: a strip of snow-country scenery behind each page header ---------- */
+
+.learning-statistics-page {
+  --page-banner: url("/illustrations/statistics-banner.webp");
+}
+
+.page-content:has(> .page-header .practice-tabs) {
+  --page-banner: url("/illustrations/practice-banner.webp");
+}
+
+.review-page,
+.chat-import-page {
+  --page-banner: url("/illustrations/reviews-banner.webp");
+}
+
+.answer-records-page {
+  --page-banner: url("/illustrations/answer-records-banner.webp");
+}
+
+.question-page {
+  --page-banner: url("/illustrations/questions-banner.webp");
+}
+
+/*
+ * The header keeps its natural height so the title lines up with every other page; the banner
+ * instead reaches up into the workspace padding and down into the gap below the header.
+ */
+.page-content > .page-header {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-content > .page-header::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-5) * -1);
+  right: 0;
+  bottom: calc(var(--space-3) * -1);
+  left: 0;
+  z-index: -1;
+  background: var(--page-banner, none) center bottom / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 50%), linear-gradient(0deg, transparent 0%, #000 35%);
+  mask-composite: intersect;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+@media (min-width: 1100px) {
+  .page-content > .page-header::before {
+    top: calc(var(--space-8) * -1);
+  }
+}
+
+/* Pull the weathered wood of these two scenes toward the cool palette of the rest of the page */
+.page-content:has(> .page-header .practice-tabs) > .page-header::before,
+.question-page > .page-header::before {
+  filter: saturate(0.55) brightness(1.04);
+}
+
+/* On narrow screens the header wraps over the scenery, so the text would sit on top of it */
+@media (max-width: 860px) {
+  .page-content > .page-header::before {
+    display: none;
+  }
+}

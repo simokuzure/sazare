@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Illustration from '../components/Illustration'
 import type { ReactNode } from 'react'
 import { getErrorMessage } from '../api/client'
 import { fetchUserAnswerDetail, fetchUserAnswers } from '../api/userAnswerApi'
@@ -246,7 +247,7 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
             </tbody>
           </table>
 
-          {!loading && records.length === 0 ? <p className="empty-state" role="status">{text('暂无符合当前条件的答题记录，请调整筛选条件后重试。', 'No answer history matches the current filters. Adjust the filters and try again.')}</p> : null}
+          {!loading && records.length === 0 ? <p className="empty-state" role="status"><Illustration name="empty-answer-records" />{text('暂无符合当前条件的答题记录，请调整筛选条件后重试。', 'No answer history matches the current filters. Adjust the filters and try again.')}</p> : null}
         </div>
 
         <div className="pagination-bar">
