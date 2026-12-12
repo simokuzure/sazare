@@ -20,6 +20,14 @@ A Japanese learning application designed for personal use in a local environment
 
 ![Review cards page](assets/readme/en/review-cards.png)
 
+### Chat history import
+
+![Chat history import page](assets/readme/en/chat-import.png)
+
+### Question management
+
+![Question management page](assets/readme/en/question-management.png)
+
 ### Learning analytics
 
 ![Learning analytics page](assets/readme/en/learning-statistics.png)

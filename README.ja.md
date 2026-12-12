@@ -20,6 +20,14 @@
 
 ![復習カード画面](assets/readme/en/review-cards.png)
 
+### チャット履歴のインポート
+
+![チャット履歴のインポート画面](assets/readme/en/chat-import.png)
+
+### 問題管理
+
+![問題管理画面](assets/readme/en/question-management.png)
+
 ### 学習分析
 
 ![学習分析画面](assets/readme/en/learning-statistics.png)
