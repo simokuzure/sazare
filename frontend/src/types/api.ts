@@ -1,3 +1,5 @@
+import type { IllustrationName } from '../components/Illustration'
+
 export type ApiResponse<T> = {
   code: number
   message: string
@@ -17,4 +19,5 @@ export type PracticeNotice = {
   kind: NoticeKind
   title: string
   message: string
+  illustration?: IllustrationName
 }

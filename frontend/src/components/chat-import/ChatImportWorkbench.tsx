@@ -73,7 +73,7 @@ export default function ChatImportWorkbench({ onLeaveGuardChange, onBack, onSave
   }
 
   return <section className={`page-content chat-import-page${state.drafts.length ? ' has-analysis' : ''}`} aria-label={text('导入聊天记录', 'Import chat history')}>
-    <PageHeader eyebrow={text('复习卡片 / 聊天导入', 'Review cards / Chat import')} title={state.hasAnalysis ? text('聊天分析', 'Chat analysis') : text('导入聊天记录', 'Import chat history')}
+    <PageHeader title={state.hasAnalysis ? text('聊天分析', 'Chat analysis') : text('导入聊天记录', 'Import chat history')}
       description={state.hasAnalysis ? text('检查 AI 识别的错误与表达优化建议，整理后加入复习。', 'Review AI findings on errors and expression improvements, then add them to your review.') : text('导入日语练习聊天，整理值得复习的表达。', 'Import a Japanese practice conversation to find expressions worth reviewing.')}
       actions={<button type="button" disabled={state.confirming} onClick={() => leave(onBack)}>{text('返回复习列表', 'Back to review cards')}</button>} />
     <ChatImportUpload file={state.file} reading={state.reading} analyzing={state.analyzing} confirming={state.confirming}

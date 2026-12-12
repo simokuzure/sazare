@@ -26,9 +26,9 @@
   }
 
   .responsive-list-table tr {
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
     padding: 6px 14px;
   }
 
@@ -36,7 +36,7 @@
     display: grid;
     grid-template-columns: minmax(76px, 26%) minmax(0, 1fr);
     gap: 12px;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid var(--surface-sunken);
     padding: 8px 0;
     text-align: left;
     vertical-align: middle;
@@ -45,7 +45,7 @@
 
   .responsive-list-table td::before {
     content: attr(data-label);
-    color: #64748b;
+    color: var(--muted-foreground);
     font-size: 13px;
     font-weight: 600;
   }
@@ -82,15 +82,6 @@
 }
 
 @media (max-width: 860px) {
-  .app-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .top-nav {
-    justify-content: flex-start;
-  }
-
   .practice-grid {
     grid-template-columns: 1fr;
   }
@@ -172,7 +163,7 @@
   }
 
   .review-metric-grid > div:nth-child(-n+2) {
-    border-bottom: 1px solid #dbe3ec;
+    border-bottom: 1px solid var(--border);
   }
 
   .review-sm2-grid {
@@ -184,7 +175,7 @@
   }
 
   .review-answer-block {
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border);
     border-left: 0;
     padding-top: 18px;
     padding-left: 0;
@@ -198,21 +189,6 @@
 
   .title-group h1 {
     font-size: 28px;
-  }
-
-  .title-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .top-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .nav-button {
-    min-width: 0;
   }
 
   .surface {
@@ -314,7 +290,7 @@
   .review-metric-grid > div {
     min-height: 72px;
     border-right: 0;
-    border-bottom: 1px solid #dbe3ec;
+    border-bottom: 1px solid var(--border);
   }
 
   .review-metric-grid > div:last-child {

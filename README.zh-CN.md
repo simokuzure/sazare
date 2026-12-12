@@ -20,9 +20,17 @@
 
 ![复习卡片页面](assets/readme/review-cards.png)
 
-### 学习统计
+### 聊天记录导入
 
-![学习统计页面](assets/readme/learning-statistics.png)
+![聊天记录导入页面](assets/readme/chat-import.png)
+
+### 题目管理
+
+![题目管理页面](assets/readme/question-management.png)
+
+### 学习分析
+
+![学习分析页面](assets/readme/learning-statistics.png)
 
 ## 学习闭环
 

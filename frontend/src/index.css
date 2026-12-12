@@ -1,37 +1,79 @@
 :root {
-  font-family:
-    Inter, "Noto Sans SC", "Noto Sans JP", "Yu Gothic UI", "Microsoft YaHei UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
   color-scheme: light;
-  --background: #f3f2ee;
-  --foreground: #1b252d;
-  --card: #fffefa;
-  --primary: #244e72;
-  --primary-foreground: #ffffff;
-  --secondary: #eceae4;
-  --muted: #eceae4;
-  --muted-foreground: #5e6972;
-  --brand: #315f88;
-  --brand-strong: #244e72;
-  --brand-soft: #e9f0f5;
-  --success: #2f6f55;
-  --success-soft: #e8f2ec;
-  --warning: #8a5a16;
-  --warning-soft: #f7eedc;
-  --danger: #a33e3e;
-  --danger-soft: #f8e9e7;
-  --score-perfect: #f59e0b;
-  --score-excellent: #2b7a2e;
-  --score-good: #22c55e;
-  --score-danger: #c83245;
-  --score-muted: #5e6972;
-  --border: #d9d6ce;
-  --border-strong: #c5c1b7;
-  --input: #c9c5bb;
-  --ring: rgba(49, 95, 136, 0.22);
-  --radius: 8px;
-  --shadow-sm: 0 1px 2px rgba(27, 37, 45, 0.05);
-  --shadow-md: 0 12px 32px rgba(27, 37, 45, 0.08);
+
+  /* Typography: sans for UI, Mincho-style serif for headings and study text */
+  --font-sans: Inter, "Noto Sans SC", "Noto Sans JP", "Yu Gothic UI", "Microsoft YaHei UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Noto Serif JP", "Source Han Serif SC", "Songti SC", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 30px;
+
+  /* Spacing scale (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Palette: "Snow Country" — snow white, night indigo (夜の底) and a restrained vermilion (洗朱) */
+  --background: #edf1f5;
+  --foreground: #1c2738;
+  --card: #fbfcfd;
+  --surface-muted: #f3f6f9;
+  --surface-sunken: #e7edf2;
+  --primary: #273a58;
+  --primary-hover: #1d2d46;
+  --primary-foreground: #f4f7fa;
+  --secondary: #e4eaf0;
+  --muted: #e4eaf0;
+  --muted-foreground: #5b6678;
+  --brand: #3a5577;
+  --brand-strong: #273a58;
+  --brand-soft: #e6edf3;
+  --brand-border: #c6d4e1;
+  --brand-mist: #7f9db6;
+  --accent: #b9503c;
+  --accent-soft: #f5e6e2;
+  --success: #3a7055;
+  --success-soft: #e6f1ea;
+  --success-border: #b9d4c3;
+  --warning: #96600f;
+  --warning-soft: #f8eedb;
+  --warning-border: #e4cc9c;
+  --danger: #b03a3a;
+  --danger-strong: #8a2c2c;
+  --danger-soft: #f9e8e5;
+  --danger-border: #e3bcb6;
+  --score-perfect: #d48a0c;
+  --score-excellent: #2f7a46;
+  --score-good: #3f9a5c;
+  --score-danger: #c03a43;
+  --score-muted: #5f6676;
+  --border: #d9e1e9;
+  --border-soft: #e3e9ef;
+  --border-strong: #c3cfdb;
+  --input: #c6d4e1;
+  --ring: rgba(58, 85, 119, 0.2);
+
+  /* Shape and elevation */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(39, 58, 88, 0.05);
+  --shadow-md: 0 1px 2px rgba(39, 58, 88, 0.04), 0 10px 30px -16px rgba(39, 58, 88, 0.26);
+  --shadow-lg: 0 2px 6px rgba(28, 39, 56, 0.06), 0 28px 64px -20px rgba(28, 39, 56, 0.32);
+  --shadow-primary: 0 1px 2px rgba(29, 45, 70, 0.2), 0 6px 14px -6px rgba(29, 45, 70, 0.45);
+  --transition-fast: 140ms ease;
   background: var(--background);
   color: var(--foreground);
   font-synthesis: none;
@@ -68,6 +110,6 @@ textarea {
 }
 
 ::selection {
-  background: #cdddea;
+  background: #d3dfea;
   color: var(--foreground);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
 import {
   deleteReviewCard,
@@ -288,7 +289,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       const dueCards = await fetchReviewCards({ learningMode, mode: 'DUE', page: 1, size: 100 })
       const nextCard = dueCards.items.find((card) => card.id !== selectedCardId)
       if (!nextCard) {
-        setActionNotice({ kind: 'info', title: text('本轮已完成', 'Review round complete'), message: text('目前没有其他到期卡片。', 'There are no other due cards.') })
+        setActionNotice({ kind: 'info', title: text('本轮已完成', 'Review round complete'), message: text('目前没有其他到期卡片。', 'There are no other due cards.'), illustration: 'reviews-complete' })
         return
       }
       startReview(nextCard.id)
@@ -449,20 +450,20 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     <PageHeader
       title={text('复习卡片', 'Review cards')}
       description={listModeDescription(filters.mode, text)}
-      actions={<><button type="button" onClick={() => setView('IMPORT')}>{text('导入聊天记录', 'Import chat history')}</button><div className="segmented-control review-list-modes" aria-label={text('复习卡片视图', 'Review card view')}>
+      actions={<><div className="segmented-control review-list-modes" aria-label={text('复习卡片视图', 'Review card view')}>
           {(['DUE', 'WAITING', 'MASTERED'] as const).map((mode) => (
             <button key={mode} type="button" className={filters.mode === mode ? 'is-selected' : ''} onClick={() => changeMode(mode)}>
               {text(listModeLabel(mode), mode === 'DUE' ? 'Due' : mode === 'WAITING' ? 'In progress' : 'Mastered')}
             </button>
           ))}
-        </div></>}
+        </div><button type="button" className="review-import-trigger" onClick={() => setView('IMPORT')}><span className="button-plus" aria-hidden="true">+</span>{text('导入聊天记录', 'Import chat history')}</button></>}
     />
     <section className="surface review-surface review-workbench target-list-panel" aria-busy={listLoading}>
 
       {listNotice ? <StatusNotice notice={listNotice} className="review-notice" /> : null}
-      {listError ? <StatusNotice notice={{ kind: 'error', title: text('加载失败', 'Load failed'), message: listError }} className="review-notice" actionLabel={text('重试', 'Retry')} onAction={() => setListReloadToken((value) => value + 1)} /> : null}
+      {listError ? <StatusNotice notice={{ kind: 'error', title: text('加载失败', 'Load failed'), message: listError, illustration: 'load-error' }} className="review-notice" actionLabel={text('重试', 'Retry')} onAction={() => setListReloadToken((value) => value + 1)} /> : null}
       {listLoading ? <p className="loading-text" role="status" aria-live="polite">{text('正在加载复习卡片...', 'Loading review cards...')}</p> : null}
-      {!listLoading && !listError && cards.items.length === 0 ? <div className="empty-state" role="status">{text(emptyListText(filters.mode), 'No review cards in this view. Try another view or add cards from a practice result.')}</div> : null}
+      {!listLoading && !listError && cards.items.length === 0 ? <div className="empty-state" role="status"><Illustration name="empty-reviews" />{text(emptyListText(filters.mode), 'No review cards in this view. Try another view or add cards from a practice result.')}</div> : null}
 
       {!listLoading && !listError && cards.items.length > 0 ? <div className="table-scroll">
         <table className="responsive-list-table review-card-table">
@@ -479,7 +480,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
               <td data-label={text('原题', 'Original')}>{card.progress.originalPassedCount} / {card.progress.originalQuestionCount}</td>
               <td data-label={text('待重试', 'Retries')}>{card.progress.retryQuestionCount}</td>
               <td data-label={text('最近活动', 'Latest activity')}>{formatDateTime(card.status === 'MASTERED' ? card.masteredAt : card.lastReviewedAt)}</td>
-              <td data-label={text('操作', 'Actions')}><div className="review-card-actions"><button type="button" className="compact-button" disabled={deleting} onClick={() => viewCard(card.id)}>{text('查看', 'View')}</button>{due ? <button type="button" className="primary-button compact-button" disabled={deleting} onClick={() => startReview(card.id)}>{text('开始复习', 'Start review')}</button> : filters.mode === 'WAITING' ? <button type="button" className="primary-button compact-button" disabled={deleting} onClick={() => startEarlyReview(card.id)}>{text('提前复习', 'Review early')}</button> : null}<button type="button" className="danger-button compact-button" disabled={deleting} onClick={() => void deleteCard(card.id, card.userErrorTypeName, false)}>{deleting ? text('删除中', 'Deleting') : text('删除', 'Delete')}</button></div></td>
+              <td data-label={text('操作', 'Actions')}><div className="review-card-actions">{due ? <button type="button" className="primary-button compact-button" disabled={deleting} onClick={() => startReview(card.id)}>{text('开始复习', 'Start review')}</button> : filters.mode === 'WAITING' ? <button type="button" className="primary-button compact-button" disabled={deleting} onClick={() => startEarlyReview(card.id)}>{text('提前复习', 'Review early')}</button> : null}<div className="review-card-secondary-actions"><button type="button" className="review-ghost-action" disabled={deleting} onClick={() => viewCard(card.id)}>{text('查看', 'View')}</button><button type="button" className="review-ghost-action is-danger" disabled={deleting} onClick={() => void deleteCard(card.id, card.userErrorTypeName, false)}>{deleting ? text('删除中', 'Deleting') : text('删除', 'Delete')}</button></div></div></td>
             </tr>
           })}</tbody>
         </table>

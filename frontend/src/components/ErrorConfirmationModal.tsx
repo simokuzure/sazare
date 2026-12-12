@@ -182,7 +182,7 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
               </div> : null}
             </article>
           })}
-        </> : <p className="candidate-empty-message">{text('本次未发现明确错误。', 'No clear errors were found.')}</p>}
+        </> : null}
 
         <section className="custom-review-card-section">
           {customNotice ? <div className={customNotice.kind === 'error' ? 'notice is-error' : 'notice'} role={customNotice.kind === 'error' ? 'alert' : 'status'}><strong>{customNotice.title}</strong><p>{customNotice.message}</p></div> : null}

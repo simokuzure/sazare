@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
 import { fetchAllTags } from '../api/tagApi'
 import { deleteQuestion, fetchQuestion, fetchQuestions as queryQuestions, parseCodeList, saveQuestion, toggleQuestionEnabled } from '../api/questionApi'
@@ -173,6 +174,10 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
       setQuestionActionId(null)
     }
   }, [text])
+
+  const currentQuestionIndex = detailQuestion ? questions.findIndex((item) => item.id === detailQuestion.id) : -1
+  const prevQuestionId = currentQuestionIndex > 0 ? questions[currentQuestionIndex - 1].id : null
+  const nextQuestionId = currentQuestionIndex >= 0 && currentQuestionIndex < questions.length - 1 ? questions[currentQuestionIndex + 1].id : null
 
   useEffect(() => {
     if (initialQuestionId != null) {
@@ -440,7 +445,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
               <PageHeader
                 title={text('题目管理', 'Question management')}
                 description={text('管理题库中的短句与文章，可筛选并进行查看、编辑、停用或删除。', 'Create, edit, enable, disable, and delete sentence or article questions.')}
-                actions={<button type="button" className="primary-button" onClick={handleStartCreateQuestion}>{text('新建短句', 'New sentence')}</button>}
+                actions={<button type="button" className="primary-button" onClick={handleStartCreateQuestion}><span className="button-plus" aria-hidden="true">+</span>{text('新建短句', 'New sentence')}</button>}
               />
             ) : null}
             {questionNotice ? (
@@ -451,191 +456,219 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
             ) : null}
 
             {viewMode === 'list' ? (
-                <section className="surface question-management-panel target-list-panel" aria-label="question query" aria-busy={questionLoading}>
-              <form className="question-filter-bar" onSubmit={(event) => event.preventDefault()}>
-                <label>
-                  <span>{text('题型', 'Question type')}</span>
-                  <select value={questionFilters.questionType} onChange={(event) => updateQuestionFilters({ questionType: event.target.value as QuestionFilterState['questionType'] })}>
-                    <option value="">{text('全部', 'All')}</option>
-                    <option value={shortQuestionType}>{text('短句翻译', 'Sentence')}</option>
-                    <option value={articleQuestionType}>{text('文章翻译', 'Article')}</option>
-                  </select>
-                </label>
-                <label>
-                  <span>{text('JLPT 等级', 'JLPT level')}</span>
-                  <select value={questionFilters.level} onChange={(event) => updateQuestionFilters({ level: event.target.value })}>
-                    <option value="">{text('全部', 'All')}</option>
-                    <option value="N5">N5</option>
-                    <option value="N4">N4</option>
-                    <option value="N3">N3</option>
-                    <option value="N2">N2</option>
-                    <option value="N1">N1</option>
-                  </select>
-                </label>
+                <section className="dossier-shell question-management-panel target-list-panel" aria-label="question query" aria-busy={questionLoading}>
+              <form className="surface anthology-filter-bar question-filter-bar" onSubmit={(event) => event.preventDefault()}>
+                <div className="anthology-type-tabs" role="group" aria-label={text('题型', 'Question type')}>
+                  {[
+                    { value: '' as QuestionFilterState['questionType'], label: text('全部', 'All') },
+                    { value: shortQuestionType as QuestionFilterState['questionType'], label: text('短句翻译', 'Sentence') },
+                    { value: articleQuestionType as QuestionFilterState['questionType'], label: text('文章翻译', 'Article') },
+                  ].map((option) => (
+                    <button
+                      key={option.value || 'all'}
+                      type="button"
+                      className={questionFilters.questionType === option.value ? 'is-active' : undefined}
+                      aria-pressed={questionFilters.questionType === option.value}
+                      onClick={() => updateQuestionFilters({ questionType: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="anthology-filter-fields">
+                  <label>
+                    <span>{text('等级', 'JLPT')}</span>
+                    <select value={questionFilters.level} onChange={(event) => updateQuestionFilters({ level: event.target.value })}>
+                      <option value="">{text('全部', 'All')}</option>
+                      <option value="N5">N5</option>
+                      <option value="N4">N4</option>
+                      <option value="N3">N3</option>
+                      <option value="N2">N2</option>
+                      <option value="N1">N1</option>
+                    </select>
+                  </label>
 
-                <label>
-                  <span>{text('难度', 'Difficulty')}</span>
-                  <select value={questionFilters.difficulty} onChange={(event) => updateQuestionFilters({ difficulty: event.target.value })}>
-                    <option value="">{text('全部', 'All')}</option>
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5">5</option>
-                  </select>
-                </label>
+                  <label>
+                    <span>{text('难度', 'Difficulty')}</span>
+                    <select value={questionFilters.difficulty} onChange={(event) => updateQuestionFilters({ difficulty: event.target.value })}>
+                      <option value="">{text('全部', 'All')}</option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </label>
 
-                <label>
-                  <span>{text('来源', 'Source')}</span>
-                  <select value={questionFilters.sourceType} onChange={(event) => updateQuestionFilters({ sourceType: event.target.value as QuestionFilterState['sourceType'] })}>
-                    <option value="">{text('全部', 'All')}</option>
-                    <option value="AI">AI</option>
-                    <option value="MANUAL">{text('人工', 'Manual')}</option>
-                    <option value="REVIEW_DERIVED">{text('复习衍生', 'Review-derived')}</option>
-                  </select>
-                </label>
+                  <label>
+                    <span>{text('来源', 'Source')}</span>
+                    <select value={questionFilters.sourceType} onChange={(event) => updateQuestionFilters({ sourceType: event.target.value as QuestionFilterState['sourceType'] })}>
+                      <option value="">{text('全部', 'All')}</option>
+                      <option value="AI">AI</option>
+                      <option value="MANUAL">{text('人工', 'Manual')}</option>
+                      <option value="REVIEW_DERIVED">{text('复习衍生', 'Review-derived')}</option>
+                    </select>
+                  </label>
 
-                <label>
-                  <span>{text('题目 ID', 'Question ID')}</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={questionFilters.id}
-                    placeholder={text('输入题目 ID', 'Enter question ID')}
-                    onChange={(event) => {
-                      const id = event.target.value.trim()
-                      if (id === '' || (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)))) {
-                        updateQuestionFilters({ id })
-                      }
-                    }}
-                  />
-                </label>
-
+                  <label>
+                    <span>{text('题目 ID', 'ID')}</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={questionFilters.id}
+                      placeholder={text('题目 ID', 'Question ID')}
+                      onChange={(event) => {
+                        const id = event.target.value.trim()
+                        if (id === '' || (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)))) {
+                          updateQuestionFilters({ id })
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
               </form>
 
               {questionError ? <div className="error-message" role="alert"><strong>{text('题目加载失败', 'Could not load questions')}</strong><span>{questionError}</span><button type="button" onClick={refreshQuestions}>{text('重试', 'Retry')}</button></div> : null}
-              <div className="table-wrap">
-                <table className="responsive-list-table question-table">
-                  <caption className="sr-only">{text('题目列表', 'Question list')}</caption>
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>{text('题型', 'Type')}</th>
-                      <th>{text('原文', 'Source text')}</th>
-                      <th>{text('等级/难度', 'Level / difficulty')}</th>
-                      <th>{text('来源', 'Source')}</th>
-                      <th>{text('状态', 'Status')}</th>
-                      <th>{text('标签', 'Tags')}</th>
-                      <th>{text('操作', 'Actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {questions.map((question) => (
-                      <tr key={question.id}>
-                        <td data-label="ID">{question.id}</td>
-                        <td data-label={text('题型', 'Type')}><span className="question-type-badge">{formatQuestionType(question.questionType, english)}</span></td>
-                        <td className="table-question-answer-cell" data-label={text('原文', 'Source text')} title={question.sourceText}>{question.sourceText}</td>
-                        <td data-label={text('等级/难度', 'Level / difficulty')}>{question.level} / {question.difficulty}</td>
-                        <td data-label={text('来源', 'Source')}><span className={question.sourceType === 'AI' ? 'data-badge is-brand' : 'data-badge'}>{formatQuestionSourceType(question.sourceType, english)}</span></td>
-                        <td data-label={text('状态', 'Status')}><span className={question.enabled ? 'data-badge is-success' : 'data-badge'}>{question.enabled ? text('启用', 'Enabled') : text('停用', 'Disabled')}</span></td>
-                        <td className="question-tags-cell" data-label={text('标签', 'Tags')}>
-                          <span className="tag-chip-row">
-                            {question.tags.slice(0, 2).map((tag) => (
-                              <span key={tag.id}>{getTagDisplayName(tag, english)}</span>
-                            ))}
-                          </span>
-                        </td>
-                        <td className="question-actions-cell" data-label={text('操作', 'Actions')}>
-                          <div className="table-actions">
-                            <button type="button" disabled={!question.enabled || questionActionId === question.id} onClick={() => onPracticeQuestion(question)}>
-                              {text('答题', 'Practice')}
-                            </button>
+
+              {!questionLoading && questions.length === 0 ? (
+                <section className="surface dossier-empty-card">
+                  <div className="empty-state" role="status">
+                    <Illustration name="empty-questions" />
+                    {text('暂无符合当前条件的题目，请调整筛选条件后重试。', 'No questions match the current filters. Adjust the filters and try again.')}
+                  </div>
+                  <div className="pagination-bar">
+                    <div className="pagination-summary">
+                      <span>{text(`第 ${questionFilters.page} / ${questionTotalPages} 页 · 0 / 0`, `Page ${questionFilters.page} / ${questionTotalPages} · 0 / 0`)}</span>
+                    </div>
+                    <div className="pagination-actions">
+                      <button type="button" disabled={questionLoading} onClick={refreshQuestions}>{text('刷新', 'Refresh')}</button>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <section className="surface dossier-list-pane" aria-label={text('题目列表', 'Question list')}>
+                  <header className="dossier-pane-header">
+                    <strong>{text('题库文库列表', 'Question anthology')}</strong>
+                    <span>{questionLoading ? text('加载中…', 'Loading…') : text(`共 ${questionTotal} 题 · 点击条目查看完整题面与答案`, `${questionTotal} questions · Click an item to view details`)}</span>
+                  </header>
+                  <ul className="dossier-list">
+                    {questions.map((question) => {
+                      const isArticle = question.questionType.endsWith('_ARTICLE')
+                      const busy = questionActionId === question.id
+                      return (
+                        <li key={question.id} className="dossier-item">
+                          <div className="dossier-item-row">
                             <button
                               type="button"
-                              disabled={questionActionId === question.id}
-                              onClick={() => handleSelectManagedQuestion(question.id)}
+                              className="dossier-item-button"
+                              disabled={busy}
+                              onClick={() => void handleSelectManagedQuestion(question.id)}
                             >
-                              {text('查看', 'View')}
+                              <div className="dossier-item-main">
+                                <p className="dossier-item-primary">{question.sourceText}</p>
+                                <div className="dossier-item-meta">
+                                  <span>#{question.id}</span>
+                                  <span className={`dossier-type-pill${isArticle ? ' is-article' : ''}`}>
+                                    {formatQuestionType(question.questionType, english)}
+                                  </span>
+                                  <span>{question.level} / {question.difficulty}</span>
+                                  {question.tags.slice(0, 3).map((tag) => (
+                                    <span key={tag.id}>{getTagDisplayName(tag, english)}</span>
+                                  ))}
+                                  <span>{formatQuestionSourceType(question.sourceType, english)}</span>
+                                  <span className={`dossier-status-dot${question.enabled ? ' is-enabled' : ''}`}>
+                                    {question.enabled ? text('启用', 'Enabled') : text('停用', 'Disabled')}
+                                  </span>
+                                </div>
+                              </div>
                             </button>
-                            <button type="button" onClick={() => handleStartEditQuestion(question)}>
-                              {text('编辑', 'Edit')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={questionActionId === question.id}
-                              onClick={() => handleToggleQuestionEnabled(question)}
-                            >
-                              {question.enabled ? text('停用', 'Disable') : text('启用', 'Enable')}
-                            </button>
-                            <button
-                              type="button"
-                              className="danger-button"
-                              disabled={questionActionId === question.id}
-                              onClick={() => handleDeleteQuestion(question)}
-                            >
-                              {text('删除', 'Delete')}
-                            </button>
+                            <div className="dossier-row-actions">
+                              <button
+                                type="button"
+                                className="compact-button dossier-practice-btn"
+                                disabled={!question.enabled || busy}
+                                onClick={() => onPracticeQuestion(question)}
+                              >
+                                {text('答题', 'Practice')}
+                              </button>
+                              <button
+                                type="button"
+                                className="review-ghost-action"
+                                onClick={() => handleStartEditQuestion(question)}
+                              >
+                                {text('编辑', 'Edit')}
+                              </button>
+                              <button
+                                type="button"
+                                className="review-ghost-action"
+                                disabled={busy}
+                                onClick={() => handleToggleQuestionEnabled(question)}
+                              >
+                                {question.enabled ? text('停用', 'Disable') : text('启用', 'Enable')}
+                              </button>
+                              <button
+                                type="button"
+                                className="review-ghost-action is-danger"
+                                disabled={busy}
+                                onClick={() => handleDeleteQuestion(question)}
+                              >
+                                {text('删除', 'Delete')}
+                              </button>
+                            </div>
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {!questionLoading && questions.length === 0 ? <p className="empty-state" role="status">{text('暂无符合当前条件的题目，请调整筛选条件后重试。', 'No questions match the current filters. Adjust the filters and try again.')}</p> : null}
-              </div>
-
-              <div className="pagination-bar">
-                <div className="pagination-summary">
-                  <span>
-                    {questionLoading
-                      ? text('加载中', 'Loading')
-                      : text(`第 ${questionFilters.page} / ${questionTotalPages} 页 · ${questionFirstItemNo}-${questionLastItemNo} / ${questionTotal}`, `Page ${questionFilters.page} / ${questionTotalPages} · ${questionFirstItemNo}-${questionLastItemNo} / ${questionTotal}`)}
-                  </span>
-                  <label className="page-size-field">
-                    <span>{text('每页数量', 'Page size')}</span>
-                    <select value={questionFilters.size} onChange={(event) => updateQuestionFilters({ size: Number(event.target.value) })}>
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </select>
-                  </label>
-                </div>
-                <div className="pagination-actions">
-                  <button
-                    type="button"
-                    disabled={questionFilters.page <= 1 || questionLoading}
-                    onClick={() => updateQuestionFilters({ page: questionFilters.page - 1 })}
-                  >
-                    {text('上一页', 'Previous')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={questionFilters.page >= questionTotalPages || questionLoading}
-                    onClick={() => updateQuestionFilters({ page: questionFilters.page + 1 })}
-                  >
-                    {text('下一页', 'Next')}
-                  </button>
-                  <button type="button" disabled={questionLoading} onClick={refreshQuestions}>
-                    {text('刷新', 'Refresh')}
-                  </button>
-                </div>
-              </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <div className="pagination-bar">
+                    <div className="pagination-summary">
+                      <span>
+                        {questionLoading
+                          ? text('加载中', 'Loading')
+                          : text(`第 ${questionFilters.page} / ${questionTotalPages} 页 · ${questionFirstItemNo}-${questionLastItemNo} / ${questionTotal}`, `Page ${questionFilters.page} / ${questionTotalPages} · ${questionFirstItemNo}-${questionLastItemNo} / ${questionTotal}`)}
+                      </span>
+                      <label className="page-size-field">
+                        <span>{text('每页', 'Size')}</span>
+                        <select value={questionFilters.size} onChange={(event) => updateQuestionFilters({ size: Number(event.target.value) })}>
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                          <option value={100}>100</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="pagination-actions">
+                      <button type="button" disabled={questionFilters.page <= 1 || questionLoading} onClick={() => updateQuestionFilters({ page: questionFilters.page - 1 })}>{text('上一页', 'Prev')}</button>
+                      <button type="button" disabled={questionFilters.page >= questionTotalPages || questionLoading} onClick={() => updateQuestionFilters({ page: questionFilters.page + 1 })}>{text('下一页', 'Next')}</button>
+                      <button type="button" disabled={questionLoading} onClick={refreshQuestions}>{text('刷新', 'Refresh')}</button>
+                    </div>
+                  </div>
+                </section>
+              )}
               </section>
             ) : null}
 
             {viewMode === 'detail' ? (
-              <>
+              <section className="full-detail-page" aria-label="question detail view">
                 <PageHeader
+                  eyebrow={text('题目管理', 'Question management')}
                   title={detailQuestion ? text(`题目 #${detailQuestion.id}`, `Question #${detailQuestion.id}`) : text('题目详情', 'Question details')}
                   description={text('查看题目内容、学习属性与参考答案。', 'Review the question content, learning attributes, and reference answers.')}
                   actions={<>
+                    {questions.length > 1 ? (
+                      <div className="detail-pager-group">
+                        <button type="button" disabled={prevQuestionId === null || questionActionId !== null} onClick={() => prevQuestionId !== null && void handleSelectManagedQuestion(prevQuestionId)}>{text('上一题', 'Previous')}</button>
+                        <button type="button" disabled={nextQuestionId === null || questionActionId !== null} onClick={() => nextQuestionId !== null && void handleSelectManagedQuestion(nextQuestionId)}>{text('下一题', 'Next')}</button>
+                      </div>
+                    ) : null}
                     <button type="button" onClick={handleBackToQuestionList}>{text('返回列表', 'Back to list')}</button>
                     {detailQuestion ? (
                     <>
-                      <button type="button" className="primary-button" onClick={() => handleStartEditQuestion(detailQuestion)}>
-                        {text('编辑题目', 'Edit question')}
+                      <button type="button" className="primary-button" disabled={!detailQuestion.enabled || questionActionId === detailQuestion.id} onClick={() => onPracticeQuestion(detailQuestion)}>
+                        {text('立即答题', 'Practice')}
+                      </button>
+                      <button type="button" onClick={() => handleStartEditQuestion(detailQuestion)}>
+                        {text('编辑', 'Edit')}
                       </button>
                       <button
                         type="button"
@@ -657,7 +690,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                   </>}
                 />
 
-                <section className="question-detail-panel" aria-label="question detail">
+                <section className="surface question-detail-panel" aria-label="question detail">
                   {detailQuestion ? (
                     detailQuestion.questionType.endsWith('_ARTICLE') ? (
                       <ArticleQuestionDetail question={detailQuestion} english={english} text={text} />
@@ -668,7 +701,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                     <p className="empty-state" role="status">{text('从列表中选择题目，即可在此查看完整内容。', 'Select a question from the list to view its full details here.')}</p>
                   )}
                 </section>
-              </>
+              </section>
             ) : null}
 
             {viewMode === 'create' || viewMode === 'edit' ? (

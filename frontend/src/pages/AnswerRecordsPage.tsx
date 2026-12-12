@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import Illustration from '../components/Illustration'
 import type { ReactNode } from 'react'
 import { getErrorMessage } from '../api/client'
 import { fetchUserAnswerDetail, fetchUserAnswers } from '../api/userAnswerApi'
 import PageHeader from '../components/PageHeader'
 import type { AnswerStatus, UserAnswerDetail, UserAnswerFilterState, UserAnswerRecord } from '../types/userAnswer'
 import { useLanguage } from '../i18n/LanguageContext'
-import { scoreToneClassName } from '../utils/score'
+import { getScoreTone, SCORE_SEAL_BY_TONE, scoreToneClassName } from '../utils/score'
 import { getTagDisplayName } from '../utils/tag'
+
 
 type AnswerRecordViewMode = 'list' | 'detail'
 
@@ -39,10 +41,10 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<AnswerRecordViewMode>('list')
+  const [selectedRecordId, setSelectedRecordId] = useState<number | null>(null)
   const [detail, setDetail] = useState<UserAnswerDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
-  const [detailActionId, setDetailActionId] = useState<number | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -74,9 +76,35 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
     }
   }, [filters])
 
+  useEffect(() => {
+    if (viewMode !== 'detail' || selectedRecordId === null) {
+      return
+    }
+    const controller = new AbortController()
+    setDetail(null)
+    setDetailLoading(true)
+    setDetailError(null)
+    fetchUserAnswerDetail(selectedRecordId, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setDetail(result)
+      })
+      .catch((fetchError: unknown) => {
+        if (fetchError instanceof DOMException && fetchError.name === 'AbortError') return
+        setDetail(null)
+        setDetailError(getErrorMessage(fetchError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailLoading(false)
+      })
+    return () => controller.abort()
+  }, [selectedRecordId, viewMode])
+
   const totalPages = Math.max(Math.ceil(total / filters.size), 1)
   const firstItemNo = total === 0 ? 0 : (filters.page - 1) * filters.size + 1
   const lastItemNo = Math.min(filters.page * filters.size, total)
+  const currentRecordIndex = selectedRecordId === null ? -1 : records.findIndex((item) => item.id === selectedRecordId)
+  const prevRecordId = currentRecordIndex > 0 ? records[currentRecordIndex - 1].id : null
+  const nextRecordId = currentRecordIndex >= 0 && currentRecordIndex < records.length - 1 ? records[currentRecordIndex + 1].id : null
 
   function updateFilters(patch: Partial<UserAnswerFilterState>) {
     setFilters((current) => ({
@@ -90,22 +118,9 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
     setFilters((current) => ({ ...current }))
   }
 
-  async function handleSelectRecord(recordId: number) {
+  function handleSelectRecord(recordId: number) {
+    setSelectedRecordId(recordId)
     setViewMode('detail')
-    setDetail(null)
-    setDetailError(null)
-    setDetailLoading(true)
-    setDetailActionId(recordId)
-
-    try {
-      const result = await fetchUserAnswerDetail(recordId)
-      setDetail(result)
-    } catch (fetchError: unknown) {
-      setDetailError(getErrorMessage(fetchError))
-    } finally {
-      setDetailLoading(false)
-      setDetailActionId(null)
-    }
   }
 
   function handleBackToList() {
@@ -121,10 +136,10 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
         title={text('答题记录', 'Answer history')}
         description={text('查看历次作答的评分结果，可按题型、状态、分数与等级筛选。', 'Review previous scores and filter by question type, status, score, or level.')}
       />
-      <section className="surface answer-records-panel target-list-panel" aria-label="answer records query" aria-busy={loading}>
-        <form className="answer-record-filter-bar" onSubmit={(event) => event.preventDefault()}>
+      <section className="dossier-shell answer-records-panel target-list-panel" aria-label="answer records query" aria-busy={loading}>
+        <form className="surface dossier-filter-bar answer-record-filter-bar" onSubmit={(event) => event.preventDefault()}>
           <label>
-            <span>{text('题型', 'Question type')}</span>
+            <span>{text('题型', 'Type')}</span>
             <select
               value={filters.questionType}
               onChange={(event) => updateFilters({ questionType: event.target.value as UserAnswerFilterState['questionType'] })}
@@ -136,7 +151,7 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
             </select>
           </label>
           <label>
-            <span>{text('答题状态', 'Status')}</span>
+            <span>{text('状态', 'Status')}</span>
             <select
               value={filters.answerStatus}
               onChange={(event) => updateFilters({ answerStatus: event.target.value as AnswerStatus })}
@@ -149,18 +164,7 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
           </label>
 
           <label>
-            <span>{text('题目 ID', 'Question ID')}</span>
-            <input
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder={text('不限制', 'Any')}
-              value={filters.questionId}
-              onChange={(event) => updateFilters({ questionId: event.target.value.replace(/\D/g, '') })}
-            />
-          </label>
-
-          <label>
-            <span>{text('JLPT 等级', 'JLPT')}</span>
+            <span>{text('等级', 'JLPT')}</span>
             <select value={filters.level} onChange={(event) => updateFilters({ level: event.target.value })}>
               <option value="">{text('全部', 'All')}</option>
               <option value="N5">N5</option>
@@ -172,7 +176,7 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
           </label>
 
           <label>
-            <span>{text('最低分', 'Min. score')}</span>
+            <span>{text('最低分', 'Min')}</span>
             <input
               inputMode="decimal"
               placeholder="0"
@@ -182,7 +186,7 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
           </label>
 
           <label>
-            <span>{text('最高分', 'Max. score')}</span>
+            <span>{text('最高分', 'Max')}</span>
             <input
               inputMode="decimal"
               placeholder="100"
@@ -191,6 +195,16 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
             />
           </label>
 
+          <label>
+            <span>{text('题目 ID', 'Question ID')}</span>
+            <input
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder={text('不限制', 'Any')}
+              value={filters.questionId}
+              onChange={(event) => updateFilters({ questionId: event.target.value.replace(/\D/g, '') })}
+            />
+          </label>
         </form>
 
         {error ? (
@@ -201,100 +215,116 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
           </div>
         ) : null}
 
-        <div className="table-wrap">
-          <table className="responsive-list-table answer-record-table">
-            <caption className="sr-only">{text('答题记录列表', 'Answer history list')}</caption>
-            <thead>
-              <tr>
-                <th>{text('记录', 'ID')}</th>
-                <th>{text('题目', 'Question')}</th>
-                <th>{text('题型', 'Type')}</th>
-                <th>{text('中文原文', 'Source')}</th>
-                <th>{text('等级/难度', 'Level')}</th>
-                <th>{text('用户答案', 'Answer')}</th>
-                <th>{text('状态', 'Status')}</th>
-                <th>{text('总分', 'Score')}</th>
-                <th>{text('提交时间', 'Submitted')}</th>
-                <th>{text('操作', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.map((record) => (
-                <tr key={record.id}>
-                  <td data-label={text('记录', 'ID')}>#{record.id}</td>
-                  <td data-label={text('题目', 'Question')}>{record.questionId == null ? '-' : `#${record.questionId}`}</td>
-                  <td data-label={text('题型', 'Type')}><span className="question-type-badge">{text(formatQuestionType(record.questionType), record.questionType == null ? 'Proofreading' : isArticleQuestion(record.questionType) ? 'Article' : 'Sentence')}</span></td>
-                  <td className="table-question-answer-cell" data-label={text('中文原文', 'Source')} title={record.sourceText ?? undefined}>{record.sourceText ?? '-'}</td>
-                  <td data-label={text('等级/难度', 'Level')}>{formatLevelDifficulty(record)}</td>
-                  <td className="table-question-answer-cell" data-label={text('用户答案', 'Answer')} title={record.answerText}>{record.answerText}</td>
-                  <td data-label={text('状态', 'Status')}><span className={record.answerStatus === 'REVIEWED' ? 'data-badge is-success' : record.answerStatus === 'FAILED' ? 'data-badge is-danger' : 'data-badge'}>{text(STATUS_LABELS[record.answerStatus], record.answerStatus === 'REVIEWED' ? 'Scored' : record.answerStatus === 'FAILED' ? 'Failed' : 'Submitted')}</span></td>
-                  <td className={scoreToneClassName(record.answerStatus === 'REVIEWED' ? record.totalScore : null)} data-label={text('总分', 'Score')}>{formatReviewedScore(record.answerStatus, record.totalScore)}</td>
-                  <td data-label={text('提交时间', 'Submitted')}>{formatDateTime(record.createdAt)}</td>
-                  <td data-label={text('操作', 'Actions')}>
-                    <div className="table-actions">
-                      <button
-                        type="button"
-                        disabled={detailActionId === record.id}
-                        onClick={() => handleSelectRecord(record.id)}
-                      >
-                        {text('查看', 'View')}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {!loading && records.length === 0 ? <p className="empty-state" role="status">{text('暂无符合当前条件的答题记录，请调整筛选条件后重试。', 'No answer history matches the current filters. Adjust the filters and try again.')}</p> : null}
-        </div>
-
-        <div className="pagination-bar">
-          <div className="pagination-summary">
-            <span>
-              {loading ? text('加载中', 'Loading') : text(`第 ${filters.page} / ${totalPages} 页 · ${firstItemNo}-${lastItemNo} / ${total}`, `Page ${filters.page} / ${totalPages} · ${firstItemNo}-${lastItemNo} / ${total}`)}
-            </span>
-            <label className="page-size-field">
-              <span>{text('每页数量', 'Page size')}</span>
-              <select value={filters.size} onChange={(event) => updateFilters({ size: Number(event.target.value) })}>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </label>
-          </div>
-          <div className="pagination-actions">
-            <button
-              type="button"
-              disabled={filters.page <= 1 || loading}
-              onClick={() => updateFilters({ page: filters.page - 1 })}
-            >
-              {text('上一页', 'Previous')}
-            </button>
-            <button
-              type="button"
-              disabled={filters.page >= totalPages || loading}
-              onClick={() => updateFilters({ page: filters.page + 1 })}
-            >
-              {text('下一页', 'Next')}
-            </button>
-            <button type="button" disabled={loading} onClick={refreshRecords}>
-              {text('刷新', 'Refresh')}
-            </button>
-          </div>
-        </div>
+        {!loading && records.length === 0 ? (
+          <section className="surface dossier-empty-card">
+            <div className="empty-state" role="status">
+              <Illustration name="empty-answer-records" />
+              {text('暂无符合当前条件的答题记录，请调整筛选条件后重试。', 'No answer history matches the current filters. Adjust the filters and try again.')}
+            </div>
+            <div className="pagination-bar">
+              <div className="pagination-summary">
+                <span>{text(`第 ${filters.page} / ${totalPages} 页 · 0 / 0`, `Page ${filters.page} / ${totalPages} · 0 / 0`)}</span>
+              </div>
+              <div className="pagination-actions">
+                <button type="button" disabled={loading} onClick={refreshRecords}>{text('刷新', 'Refresh')}</button>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="surface dossier-list-pane" aria-label={text('答题记录列表', 'Answer history list')}>
+            <header className="dossier-pane-header">
+              <strong>{text('作答清单', 'Answer log')}</strong>
+              <span>{loading ? text('加载中…', 'Loading…') : text(`共 ${total} 条 · 点击条目查看完整评分对照`, `${total} records · Click an item to view full details`)}</span>
+            </header>
+            <ul className="dossier-list">
+              {records.map((record) => {
+                const isCorrection = record.questionId == null
+                const isArticle = isArticleQuestion(record.questionType)
+                const reviewedScore = record.answerStatus === 'REVIEWED' ? record.totalScore : null
+                const tone = getScoreTone(reviewedScore)
+                const seal = SCORE_SEAL_BY_TONE[tone]
+                const primaryText = isCorrection
+                  ? record.answerText
+                  : (record.sourceText ?? '-')
+                return (
+                  <li key={record.id} className="dossier-item">
+                    <button
+                      type="button"
+                      className="dossier-item-button"
+                      onClick={() => handleSelectRecord(record.id)}
+                    >
+                      <div className="dossier-item-main">
+                        <div className="dossier-item-meta">
+                          <span>#{record.id}</span>
+                          <span className={`dossier-type-pill${isArticle ? ' is-article' : isCorrection ? ' is-correction' : ''}`}>
+                            {text(formatQuestionType(record.questionType), isCorrection ? 'Proofreading' : isArticle ? 'Article' : 'Sentence')}
+                          </span>
+                          {!isCorrection ? <span>{formatLevelDifficulty(record)}</span> : null}
+                          <time dateTime={record.createdAt}>{formatCompactDateTime(record.createdAt)}</time>
+                        </div>
+                        <p className="dossier-item-primary">{primaryText}</p>
+                        {!isCorrection ? <p className="dossier-item-secondary">{record.answerText}</p> : null}
+                      </div>
+                      <div className="dossier-item-aside">
+                        {record.answerStatus === 'REVIEWED' ? (
+                          <div className="dossier-score-readout">
+                            <strong className={scoreToneClassName(reviewedScore)}>{formatScore(reviewedScore)}</strong>
+                            {seal ? <span className={`dossier-mini-seal is-${tone}`} aria-hidden="true">{seal}</span> : null}
+                          </div>
+                        ) : (
+                          <span className={record.answerStatus === 'FAILED' ? 'data-badge is-danger' : 'data-badge'}>
+                            {text(STATUS_LABELS[record.answerStatus], record.answerStatus === 'FAILED' ? 'Failed' : 'Submitted')}
+                          </span>
+                        )}
+                        <span className="dossier-row-chevron" aria-hidden="true">›</span>
+                      </div>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="pagination-bar">
+              <div className="pagination-summary">
+                <span>
+                  {loading ? text('加载中', 'Loading') : text(`第 ${filters.page} / ${totalPages} 页 · ${firstItemNo}-${lastItemNo} / ${total}`, `Page ${filters.page} / ${totalPages} · ${firstItemNo}-${lastItemNo} / ${total}`)}
+                </span>
+                <label className="page-size-field">
+                  <span>{text('每页', 'Size')}</span>
+                  <select value={filters.size} onChange={(event) => updateFilters({ size: Number(event.target.value) })}>
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </label>
+              </div>
+              <div className="pagination-actions">
+                <button type="button" disabled={filters.page <= 1 || loading} onClick={() => updateFilters({ page: filters.page - 1 })}>{text('上一页', 'Prev')}</button>
+                <button type="button" disabled={filters.page >= totalPages || loading} onClick={() => updateFilters({ page: filters.page + 1 })}>{text('下一页', 'Next')}</button>
+                <button type="button" disabled={loading} onClick={refreshRecords}>{text('刷新', 'Refresh')}</button>
+              </div>
+            </div>
+          </section>
+        )}
       </section>
       </>
       ) : null}
 
       {viewMode === 'detail' ? (
-        <section className="answer-records-panel target-detail-panel" aria-label="answer record detail">
+        <section className="answer-records-panel target-detail-panel full-detail-page" aria-label="answer record detail">
           <PageHeader
             eyebrow={text('答题记录', 'Answer history')}
             title={detail ? text(`答题记录 #${detail.id}`, `Answer #${detail.id}`) : text('答题记录详情', 'Answer details')}
             description={text('查看本次作答、参考答案与评分反馈。', 'Review this answer, model answers, and scoring feedback.')}
-            actions={<button type="button" onClick={handleBackToList}>{text('返回列表', 'Back to history')}</button>}
+            actions={<>
+              {records.length > 1 ? (
+                <div className="detail-pager-group">
+                  <button type="button" disabled={prevRecordId === null || detailLoading} onClick={() => prevRecordId !== null && setSelectedRecordId(prevRecordId)}>{text('上一条', 'Previous')}</button>
+                  <button type="button" disabled={nextRecordId === null || detailLoading} onClick={() => nextRecordId !== null && setSelectedRecordId(nextRecordId)}>{text('下一条', 'Next')}</button>
+                </div>
+              ) : null}
+              <button type="button" onClick={handleBackToList}>{text('返回列表', 'Back to history')}</button>
+            </>}
           />
 
           {detailLoading ? (
@@ -327,13 +357,22 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
               </section>
 
               <section className={`answer-record-score-band${detail.answerStatus === 'REVIEWED' ? '' : ' is-unscored'}`} aria-label={text('评分结果', 'Score result')}>
-                <div className="answer-record-total-score"><span>{text('本次评分', 'Total score')}</span><p><strong className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.totalScore : null)}>{formatReviewedScore(detail.answerStatus, detail.totalScore)}</strong><small>/ 100</small></p></div>
-                <dl className="answer-record-dimension-scores">
-                  <div><dt>{detail.questionId == null ? text('语法与词汇准确性', 'Grammar & vocabulary') : isArticleQuestion(detail.questionType) ? text('语法与用词', 'Grammar & word choice') : text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.grammarVocabularyScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.grammarVocabularyScore)}</dd></div>
-                  <div><dt>{detail.questionId == null ? text('自然度与篇章连贯', 'Coherence') : isArticleQuestion(detail.questionType) ? text('自然度与篇章连贯', 'Coherence') : text('自然度与流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.naturalFluencyScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.naturalFluencyScore)}</dd></div>
-                  <div><dt>{detail.questionId == null ? text('语体与风格一致性', 'Register & style') : isArticleQuestion(detail.questionType) ? text('体裁与语域', 'Genre & register') : text('敬语与场景', 'Context fit')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.scenarioAdaptationScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.scenarioAdaptationScore)}</dd></div>
-                  <div><dt>{detail.questionId == null ? text('表记与输入完整性', 'Writing completeness') : isArticleQuestion(detail.questionType) ? text('忠实度与完整性', 'Accuracy & completeness') : text('表达完整性', 'Completeness')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.informationCompletenessScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.informationCompletenessScore)}</dd></div>
-                </dl>
+                {(() => {
+                  const reviewedScore = detail.answerStatus === 'REVIEWED' ? detail.totalScore : null
+                  const tone = getScoreTone(reviewedScore)
+                  const seal = SCORE_SEAL_BY_TONE[tone]
+                  return (
+                    <div className="answer-record-score-compact">
+                      <span className="answer-record-score-label">{text('总分', 'Score')}</span>
+                      <strong className={scoreToneClassName(reviewedScore)}>
+                        {formatReviewedScore(detail.answerStatus, detail.totalScore)}
+                        <small>/ 100</small>
+                      </strong>
+                      {seal ? <span className={`answer-record-score-seal is-${tone}`} aria-hidden="true">{seal}</span> : null}
+                    </div>
+                  )
+                })()}
+                <AnswerDimensionScores detail={detail} text={text} />
               </section>
 
               <section className="answer-record-overall-feedback"><strong>{text('总体评价', 'Overall feedback')}</strong><p>{detail.answerStatus === 'REVIEWED' ? detail.overallComment || '-' : '-'}</p></section>
@@ -342,6 +381,17 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
         </section>
       ) : null}
     </section>
+  )
+}
+
+function AnswerDimensionScores({ detail, text }: { detail: UserAnswerDetail; text: LocalizedText }) {
+  return (
+    <dl className="answer-record-dimension-scores">
+      <div><dt>{detail.questionId == null ? text('语法与词汇准确性', 'Grammar & vocabulary') : isArticleQuestion(detail.questionType) ? text('语法与用词', 'Grammar & word choice') : text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.grammarVocabularyScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.grammarVocabularyScore)}</dd></div>
+      <div><dt>{detail.questionId == null ? text('自然度与篇章连贯', 'Coherence') : isArticleQuestion(detail.questionType) ? text('自然度与篇章连贯', 'Coherence') : text('自然度与流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.naturalFluencyScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.naturalFluencyScore)}</dd></div>
+      <div><dt>{detail.questionId == null ? text('语体与风格一致性', 'Register & style') : isArticleQuestion(detail.questionType) ? text('体裁与语域', 'Genre & register') : text('敬语与场景', 'Context fit')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.scenarioAdaptationScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.scenarioAdaptationScore)}</dd></div>
+      <div><dt>{detail.questionId == null ? text('表记与输入完整性', 'Writing completeness') : isArticleQuestion(detail.questionType) ? text('忠实度与完整性', 'Accuracy & completeness') : text('表达完整性', 'Completeness')}</dt><dd className={scoreToneClassName(detail.answerStatus === 'REVIEWED' ? detail.scores.informationCompletenessScore : null)}>{formatReviewedScore(detail.answerStatus, detail.scores.informationCompletenessScore)}</dd></div>
+    </dl>
   )
 }
 
@@ -497,6 +547,10 @@ function formatReviewedScore(status: Exclude<AnswerStatus, ''>, score: number | 
 
 function formatDateTime(value: string) {
   return value ? value.replace('T', ' ').slice(0, 19) : '-'
+}
+
+function formatCompactDateTime(value: string) {
+  return value ? value.replace('T', ' ').slice(5, 16) : '-'
 }
 
 function formatQuestionType(questionType: UserAnswerRecord['questionType']) {

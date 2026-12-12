@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import ScoreSummary from '../../components/ScoreSummary'
+import Illustration from '../../components/Illustration'
 import SpeechInput from '../../components/SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
 import { getErrorMessage } from '../../api/client'
@@ -387,6 +389,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
     <div>
       <div className="practice-grid">
         <section className="surface generator-panel" aria-label={text('题目生成', 'Question generation')}>
+          <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('题目设置', 'Question settings')}</strong></div>
           <form className="form-grid" onSubmit={(event) => event.preventDefault()}>
             <label><span>{text('题目数量', 'Questions')}</span><select value={questionCount} onChange={(event) => setQuestionCount(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
             <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
@@ -412,9 +415,10 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
           {practiceTagsError ? <div className="error-message" role="alert">{text('标签加载失败：', 'Could not load tags: ')}{practiceTagsError}</div> : null}
         </section>
 
-        <section className="surface question-panel" aria-label={text('题目预览', 'Question preview')}>
+        <section className={selectedQuestion ? 'surface question-panel' : 'surface question-panel is-empty'} aria-label={text('题目预览', 'Question preview')}>
           <div className="section-title"><span className="label">{text('题目预览', 'Preview')}</span><strong>{selectedQuestion ? text(`题目 #${selectedQuestion.id}`, `Question #${selectedQuestion.id}`) : text('尚未选择题目', 'No question yet')}</strong></div>
           {generatedQuestions.length > 1 ? <div className="question-selector" aria-label={text('题目选择', 'Question selection')}>{generatedQuestions.map((question, index) => <button key={question.id} type="button" className={selectedQuestionIndex === index ? 'is-selected' : ''} onClick={() => handleSelectQuestion(index)}>{index + 1}</button>)}</div> : null}
+          {selectedQuestion ? null : <Illustration name="empty-practice-sentence" className="question-empty-illustration" />}
           <dl className="question-details">
             <div><dt>{text('中文原文', 'Source')}</dt><dd>{selectedQuestion?.sourceText ?? text('暂无题目', 'No question')}</dd></div>
             <div><dt>{text('语境', 'Context')}</dt><dd>{selectedQuestion?.contextText ?? text('暂无', 'None')}</dd></div>
@@ -452,7 +456,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
               {answerScoring ? <div className="notice" role="status" aria-live="polite"><strong>{text('评分中', 'Scoring')}</strong><p>{text('正在分析本次作答。', 'Analyzing your answer.')}</p></div> : null}
               <section className="submitted-answer"><span className="label">{text('你的答案', 'Your answer')}</span><p>{answerText}</p></section>
               {answerReview ? <>
-                <div className="score-summary"><span>{text('总分', 'Total score')}</span><strong className={scoreToneClassName(answerReview.totalScore)}>{formatScore(answerReview.totalScore)}</strong></div>
+                <ScoreSummary label={text('总分', 'Total score')} score={answerReview.totalScore} />
                 {errorConfirmationOpen ? (
                   <ErrorConfirmationModal
                     analyses={answerReview.errorAnalysis}

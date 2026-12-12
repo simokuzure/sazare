@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ScoreSummary from '../components/ScoreSummary'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
 import { getErrorMessage } from '../api/client'
@@ -261,7 +262,7 @@ function CorrectionResult(props: CorrectionResultProps) {
   const { review, candidates } = props
   return (
     <>
-      <div className="score-summary"><span>{text('总分', 'Total score')}</span><strong className={scoreToneClassName(review.totalScore)}>{formatScore(review.totalScore)}</strong></div>
+      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
       <section className="review-section article-overall-comment"><strong>{text('总体评价', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
       <section className="article-revised-answer pre-wrap-text"><strong>{text('完整纠正文稿', 'Complete revision')}</strong><p>{review.revisedText}</p></section>
 

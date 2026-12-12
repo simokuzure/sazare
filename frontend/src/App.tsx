@@ -3,15 +3,17 @@ import type { LeaveGuard } from './types/chatImport'
 import PracticePage from './pages/PracticePage'
 import type { Question } from './types/question'
 import AppErrorBoundary from './components/AppErrorBoundary'
+import NavIcon, { type NavIconName } from './components/NavIcon'
 import './App.css'
 import { useLanguage } from './i18n/LanguageContext'
+import type { LearningMode } from './i18n/translationDirections'
 
 const AnswerRecordsPage = lazy(() => import('./pages/AnswerRecordsPage'))
 const LearningStatisticsPage = lazy(() => import('./pages/LearningStatisticsPage'))
 const QuestionManagementPage = lazy(() => import('./pages/QuestionManagementPage'))
 const ReviewPage = lazy(() => import('./pages/ReviewPage'))
 
-type PageKey = 'practice' | 'answerRecords' | 'statistics' | 'questions' | 'reviews'
+type PageKey = NavIconName
 
 function App() {
   const { english, learningMode, setLearningMode, t } = useLanguage()
@@ -27,11 +29,20 @@ function App() {
     { key: 'questions', label: t('questionManagement') },
     { key: 'statistics', label: t('learningAnalytics') },
   ]
+  const learningModeOptions: { mode: LearningMode; label: string }[] = [
+    { mode: 'ZH_TO_JA', label: english ? 'ZH → JP' : '中 → 日' },
+    { mode: 'EN_TO_JA', label: 'EN → JP' },
+  ]
 
   function handleNavigate(page: PageKey) {
     if (page !== activePage && activePage === 'reviews' && reviewLeaveGuard.current && !reviewLeaveGuard.current()) return
     setQuestionDetailTarget(null)
     setActivePage(page)
+  }
+
+  function handleLearningModeChange(mode: LearningMode) {
+    if (mode !== learningMode && activePage === 'reviews' && reviewLeaveGuard.current && !reviewLeaveGuard.current()) return
+    setLearningMode(mode)
   }
 
   function handleOpenQuestion(questionId: number) {
@@ -69,24 +80,24 @@ function App() {
           </div>
 
           <div className="header-actions">
-            <label className="language-select">
-              <span className="sr-only">{t('learningMode')}</span>
-              <select
-                value={learningMode}
-                aria-label={t('learningMode')}
-                onChange={(event) => {
-                  const mode = event.target.value === 'EN_TO_JA' ? 'EN_TO_JA' : 'ZH_TO_JA'
-                  if (mode !== learningMode && activePage === 'reviews' && reviewLeaveGuard.current && !reviewLeaveGuard.current()) return
-                  setLearningMode(mode)
-                }}
-              >
-                <option value="ZH_TO_JA">{english ? 'ZH → JP' : '中 → 日'}</option>
-                <option value="EN_TO_JA">EN → JP</option>
-              </select>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m4 6 4 4 4-4" />
-              </svg>
-            </label>
+            <fieldset className="language-switch">
+              <legend className="language-switch-label">{t('learningMode')}</legend>
+              <div className="language-switch-options">
+                {learningModeOptions.map((option) => (
+                  <label key={option.mode} className={learningMode === option.mode ? 'is-active' : undefined}>
+                    <input
+                      type="radio"
+                      name="learning-mode"
+                      className="sr-only"
+                      value={option.mode}
+                      checked={learningMode === option.mode}
+                      onChange={() => handleLearningModeChange(option.mode)}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <nav className="top-nav" aria-label={t('mainNavigation')}>
               {navItems.map((item) => (
@@ -97,7 +108,8 @@ function App() {
                   aria-current={activePage === item.key ? 'page' : undefined}
                   onClick={() => handleNavigate(item.key)}
                 >
-                  {item.label}
+                  <NavIcon name={item.key} />
+                  <span className="nav-label">{item.label}</span>
                 </button>
               ))}
             </nav>
