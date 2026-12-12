@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import ScoreSummary from '../ScoreSummary'
 import SpeechInput from '../SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
 import PageHeader from '../PageHeader'
@@ -30,7 +31,7 @@ export function ReviewCardOverview({ detail, loading, error, notice, deleting, o
   onDelete: () => void
 }) {
   const { text } = useLanguage()
-  return <section className="page-content target-page review-page" aria-label={text('复习卡片查看', 'Review card details')}>
+  return <section className="page-content target-page review-page review-subview-page" aria-label={text('复习卡片查看', 'Review card details')}>
     <PageHeader eyebrow={text('复习卡片', 'Review cards')} title={text('复习卡片详情', 'Review card details')} actions={<><button type="button" disabled={deleting} onClick={onBack}>{text('返回列表', 'Back to list')}</button><button type="button" disabled={loading || deleting} onClick={onReload}>{text('重新加载', 'Reload')}</button><button type="button" className="danger-button" disabled={!detail || deleting} onClick={onDelete}>{deleting ? text('删除中', 'Deleting') : text('删除卡片', 'Delete card')}</button></>} />
     <section className="surface review-surface review-detail-surface">
       {notice ? <StatusNotice notice={notice} className="review-notice" /> : null}
@@ -68,7 +69,7 @@ export function ReviewDetailView({ detail, loading, error, answerText, submittin
     maxLength: 2000,
     onChange: onAnswerChange,
   })
-  return <section className="page-content target-page review-page" aria-label={text('复习答题', 'Review answer')}>
+  return <section className="page-content target-page review-page review-subview-page" aria-label={text('复习答题', 'Review answer')}>
     <PageHeader eyebrow={text('复习卡片', 'Review cards')} title={earlyReview ? text('提前复习', 'Early review') : text('复习答题', 'Review answer')} actions={<><button type="button" disabled={submitting} onClick={onBack}>{text('返回列表', 'Back to list')}</button><button type="button" disabled={loading || submitting || derivedGenerating} onClick={onReload}>{text('重新加载', 'Reload')}</button></>} />
     <section className="surface review-surface review-detail-surface">
       {loading && !detail ? <p className="loading-text" role="status" aria-live="polite">{text('正在加载卡片详情...', 'Loading card details...')}</p> : null}
@@ -107,24 +108,46 @@ function ReviewOverviewAction({ detail, onStart, onStartEarly }: { detail: Revie
 
 function ReviewCycleSummary({ detail, progress, dueAt }: { detail: ReviewCardDetail | null; progress: ReviewCycleProgress; dueAt?: string | null }) {
   const { text } = useLanguage()
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const fsrs = detail?.schedulingAlgorithm === 'FSRS6'
   const baseTarget = progress.baseTargetSuccessCount ?? progress.targetSuccessCount
   const extraTarget = progress.extraTargetSuccessCount ?? 0
-  const percentage = progress.targetSuccessCount === 0 ? 0 : Math.max(0, Math.min(100, Math.round(progress.netSuccessCount / progress.targetSuccessCount * 100)))
+  const hasScheduleDetails = Boolean(detail || progress.baseTargetSuccessCount !== undefined)
+  const resolvedDueAt = dueAt === undefined ? detail?.dueAt : dueAt
+
   return <section className={`review-cycle-summary${fsrs ? ' has-fsrs' : ''}`} aria-label={text('复习周期摘要', 'Review cycle summary')}>
-    <div className="review-cycle-metrics">
-      <div><span>{text('当前周期', 'Current cycle')}</span><strong>{text(`第 ${progress.cycleNo} 轮`, `Cycle ${progress.cycleNo}`)}</strong></div>
-      <div className="review-cycle-progress"><span>{text('净成功', 'Net success')}</span><strong>{progress.netSuccessCount} / {progress.targetSuccessCount}</strong><div className="review-progress-track" aria-label={text(`净成功进度 ${percentage}%`, `Net success progress ${percentage}%`)}><span style={{ width: `${percentage}%` }} /></div></div>
-      <div><span>{text('原题通过', 'Originals passed')}</span><strong>{progress.originalPassedCount} / {progress.originalQuestionCount}</strong></div>
-      <div><span>{text('待处理', 'Pending')}</span><strong>{progress.retryQuestionCount + progress.pendingQuestionCount}</strong></div>
+    <div className="review-cycle-ribbon">
+      <div className="review-cycle-metrics">
+        <div><span>{text('当前周期', 'Cycle')}</span><strong>{text(`第 ${progress.cycleNo} 轮`, `Cycle ${progress.cycleNo}`)}</strong></div>
+        <div className="review-cycle-progress"><span>{text('净成功', 'Net success')}</span><ProgressBar progress={progress} compact /></div>
+        <div><span>{text('原题通过', 'Originals')}</span><strong>{progress.originalPassedCount} / {progress.originalQuestionCount}</strong></div>
+        <div><span>{text('待处理', 'Pending')}</span><strong>{progress.retryQuestionCount + progress.pendingQuestionCount}</strong></div>
+        {resolvedDueAt ? <div><span>{text('下次到期', 'Next due')}</span><strong>{formatDateTime(resolvedDueAt)}</strong></div> : null}
+      </div>
+      {hasScheduleDetails ? (
+        <button
+          type="button"
+          className="review-fsrs-toggle"
+          aria-expanded={scheduleOpen}
+          onClick={() => setScheduleOpen((open) => !open)}
+        >
+          <span>{fsrs ? text('FSRS 详情', 'FSRS details') : text('周期详情', 'Schedule details')}</span>
+          <span className={scheduleOpen ? 'review-fsrs-caret is-open' : 'review-fsrs-caret'} aria-hidden="true">▾</span>
+        </button>
+      ) : null}
     </div>
-    {detail || progress.baseTargetSuccessCount !== undefined ? <dl className="review-cycle-schedule">
-      {progress.baseTargetSuccessCount !== undefined ? <div className="review-cycle-target"><dt>{text(`目标 ${progress.targetSuccessCount} 次`, `Target ${progress.targetSuccessCount}`)}</dt><dd>{text(`基础 ${baseTarget} + 追加 ${extraTarget}（本周期未通过 ${progress.failedReviewCount} 次）`, `base ${baseTarget} + extra ${extraTarget} (${progress.failedReviewCount} failures this cycle)`)}</dd></div> : null}
-      {detail ? <>
-        {fsrs ? <><div><dt>FSRS</dt><dd>{text(`目标记忆率 ${Math.round((detail.desiredRetention ?? 0.95) * 100)}%`, `Desired retention ${Math.round((detail.desiredRetention ?? 0.95) * 100)}%`)}</dd></div><div><dt>{text('难度', 'Difficulty')}</dt><dd>{detail.fsrsDifficulty?.toFixed(2) ?? '—'}</dd></div><div><dt>{text('稳定性', 'Stability')}</dt><dd>{detail.fsrsStability == null ? '—' : text(`${detail.fsrsStability.toFixed(2)} 天`, `${detail.fsrsStability.toFixed(2)} days`)}</dd></div></> : <div><dt>{text('难度', 'Ease')}</dt><dd>{detail.easeFactor.toFixed(4)}</dd></div>}
-        <div><dt>{text('连续通过', 'Pass streak')}</dt><dd>{detail.repetitionCount}</dd></div><div><dt>{text('间隔', 'Interval')}</dt><dd>{text(`${detail.intervalDays} 天`, `${detail.intervalDays} days`)}</dd></div><div><dt>{text('累计未通过', 'Total failures')}</dt><dd>{detail.lapseCount}</dd></div><div><dt>{text('下次到期', 'Next due')}</dt><dd>{formatDateTime(dueAt === undefined ? detail.dueAt : dueAt)}</dd></div>
-      </> : null}
-    </dl> : null}
+    {hasScheduleDetails && scheduleOpen ? (
+      <dl className="review-cycle-schedule review-cycle-schedule-drawer">
+        {progress.baseTargetSuccessCount !== undefined ? <div className="review-cycle-target"><dt>{text(`目标 ${progress.targetSuccessCount} 次`, `Target ${progress.targetSuccessCount}`)}</dt><dd>{text(`基础 ${baseTarget} + 追加 ${extraTarget}（本周期未通过 ${progress.failedReviewCount} 次）`, `base ${baseTarget} + extra ${extraTarget} (${progress.failedReviewCount} failures this cycle)`)}</dd></div> : null}
+        {detail ? <>
+          {fsrs ? <><div><dt>FSRS</dt><dd>{text(`目标记忆率 ${Math.round((detail.desiredRetention ?? 0.95) * 100)}%`, `Desired retention ${Math.round((detail.desiredRetention ?? 0.95) * 100)}%`)}</dd></div><div><dt>{text('难度', 'Difficulty')}</dt><dd>{detail.fsrsDifficulty?.toFixed(2) ?? '—'}</dd></div><div><dt>{text('稳定性', 'Stability')}</dt><dd>{detail.fsrsStability == null ? '—' : text(`${detail.fsrsStability.toFixed(2)} 天`, `${detail.fsrsStability.toFixed(2)} days`)}</dd></div></> : <div><dt>{text('难度', 'Ease')}</dt><dd>{detail.easeFactor.toFixed(4)}</dd></div>}
+          <div><dt>{text('连续通过', 'Pass streak')}</dt><dd>{detail.repetitionCount}</dd></div>
+          <div><dt>{text('间隔', 'Interval')}</dt><dd>{text(`${detail.intervalDays} 天`, `${detail.intervalDays} days`)}</dd></div>
+          <div><dt>{text('累计未通过', 'Total failures')}</dt><dd>{detail.lapseCount}</dd></div>
+          <div><dt>{text('下次到期', 'Next due')}</dt><dd>{formatDateTime(resolvedDueAt)}</dd></div>
+        </> : null}
+      </dl>
+    ) : null}
   </section>
 }
 
@@ -163,24 +186,81 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
   const { text } = useLanguage()
   const passed = result.result === 'PASS'
   const savedCount = candidates.filter((candidate) => candidate.saved).length
-  return <section className="page-content target-page review-page" aria-label={text('复习结果', 'Review result')}>
-    <PageHeader eyebrow={text('复习卡片', 'Review cards')} title={text('复习评分', 'Review score')} actions={<><button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onBack}>{text('返回列表', 'Back to list')}</button>{result.cardStatus === 'ACTIVE' ? <button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onContinueEarly}>{text('继续提前复习当前卡片', 'Continue reviewing this card early')}</button> : null}<button type="button" className="primary-button" disabled={nextCardLoading || derivedGenerating} onClick={onNext}>{nextCardLoading ? text('加载中', 'Loading') : text('复习下一张', 'Review next card')}</button></>} />
+  const dimensionSummary = text(
+    `详细评分说明 · 语法 ${result.scores.grammarVocabularyScore} / 流畅 ${result.scores.naturalFluencyScore} / 场景 ${result.scores.scenarioAdaptationScore} / 完整 ${result.scores.informationCompletenessScore}`,
+    `Detailed score · Grammar ${result.scores.grammarVocabularyScore} / Fluency ${result.scores.naturalFluencyScore} / Context ${result.scores.scenarioAdaptationScore} / Complete ${result.scores.informationCompletenessScore}`,
+  )
+  return <section className="page-content target-page review-page review-subview-page" aria-label={text('复习结果', 'Review result')}>
+    <PageHeader
+      eyebrow={text('复习卡片', 'Review cards')}
+      title={text('复习评分', 'Review score')}
+      description={card ? `${card.userErrorTypeName} · ${text(`第 ${result.progress.cycleNo} 周期`, `Cycle ${result.progress.cycleNo}`)}` : undefined}
+      actions={<><button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onBack}>{text('返回列表', 'Back to list')}</button>{result.cardStatus === 'ACTIVE' ? <button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onContinueEarly}>{text('继续提前复习', 'Review early again')}</button> : null}<button type="button" className="primary-button" disabled={nextCardLoading || derivedGenerating} onClick={onNext}>{nextCardLoading ? text('加载中', 'Loading') : text('复习下一张', 'Review next card')}</button></>}
+    />
     <section className="surface review-surface review-result-surface">
       <ReviewCycleSummary detail={card} progress={result.progress} dueAt={result.nextDueAt} />
-      <div className={`review-result-banner ${passed ? 'is-pass' : 'is-fail'}`}><div><span className="label">{text('本次评分', 'Score')}</span><h2>{passed ? text('回答通过', 'Passed') : text('需要重试', 'Retry needed')}</h2><p>{result.feedback}</p></div><div className="review-score-summary"><div className="review-total-score"><span>{text('总分', 'Total score')}</span><strong className={scoreToneClassName(result.totalScore)}>{formatTotalScore(result.totalScore)}</strong><small>/ 100</small></div><div className="review-quality"><span>{text('复习质量', 'Review quality')}</span><strong>{result.quality}</strong><small>/ 5</small></div></div></div>
       {notice ? <StatusNotice notice={notice} className="review-notice" /> : null}
-      <section className="review-answer-comparison" aria-label={text('答案对照', 'Answer comparison')}>
-        <div className="review-result-row review-result-question"><span>{text('原题', 'Original question')}</span><p>{submittedQuestionSource}</p></div>
-        <div className="review-result-row review-result-user-answer"><span>{text('你的答案', 'Your answer')}</span><p>{submittedAnswer}</p></div>
-        {result.standardAnswers.length > 0 ? [...result.standardAnswers].sort((left, right) => left.sortOrder - right.sortOrder).map((answer) => <div className="review-result-row review-result-standard-answer" key={answer.id}><span>{answer.primaryAnswer ? text('标准答案', 'Standard answer') : text('参考答案', 'Reference answer')}</span><p>{answer.answerText}</p></div>) : <div className="review-result-row review-result-standard-answer"><span>{text('标准答案', 'Standard answer')}</span><p>{text('暂无标准答案。', 'No standard answers.')}</p></div>}
-        <div className="review-result-row review-result-focus"><span>{text('目标重点', 'Target focus')}</span><strong className={result.targetErrorResolved ? 'is-mastered' : 'is-needs-practice'}>{result.targetErrorResolved ? text('已掌握', 'Mastered') : text('待加强', 'Needs practice')}</strong><p>{result.targetErrorResolved ? text('本次回答已经体现当前复习重点。', 'This answer demonstrates the current review focus.') : text('下一次仍会优先重试这道题。', 'This question will remain a priority for the next attempt.')}</p></div>
-      </section>
-      <dl className="score-grid review-score-grid"><div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(result.scores.grammarVocabularyScore)}>{result.scores.grammarVocabularyScore}</dd></div><div><dt>{text('自然流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(result.scores.naturalFluencyScore)}>{result.scores.naturalFluencyScore}</dd></div><div><dt>{text('场景适配度', 'Context fit')}</dt><dd className={scoreToneClassName(result.scores.scenarioAdaptationScore)}>{result.scores.scenarioAdaptationScore}</dd></div><div><dt>{text('信息完整性', 'Completeness')}</dt><dd className={scoreToneClassName(result.scores.informationCompletenessScore)}>{result.scores.informationCompletenessScore}</dd></div></dl>
-      <section className="review-error-candidates"><ReviewList title={text('候选新错误', 'Candidate errors')} emptyText={text('本次未发现需要确认的新错误。', 'No new errors require confirmation.')} items={result.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList><div className="error-record-action"><span>{result.errorAnalysis.length > 0 ? text(`${savedCount} / ${result.errorAnalysis.length} 项已加入复习卡片`, `${savedCount} / ${result.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span><button type="button" onClick={onOpenErrorConfirmation}>{text('添加复习卡片', 'Add review card')}</button></div></section>
       {result.derivedGenerationStatus === 'FAILED' ? <div className="review-generation-row"><div><strong>{text('衍生题生成失败', 'Derived question generation failed')}</strong><p>{text('本次评分和复习进度已经保存，可单独重试生成。', 'The score and progress were saved. You can retry generation separately.')}</p></div><button type="button" className="primary-button" disabled={derivedGenerating} onClick={onGenerate}>{derivedGenerating ? text('生成中', 'Generating') : text('重试生成', 'Retry generation')}</button></div> : null}
       {result.derivedGenerationStatus === 'SUCCEEDED' ? <div className="notice" role="status"><strong>{text('衍生题已生成', 'Derived question generated')}</strong><p>{text('已刷新卡片，可以继续本周期复习。', 'The card was refreshed. You can continue this review cycle.')}</p></div> : null}
-      <div className="review-result-actions"><span>{result.cardStatus === 'MASTERED' ? text('当前卡片已掌握', 'This card is mastered') : text(`下次到期：${formatDateTime(result.nextDueAt)}`, `Next due: ${formatDateTime(result.nextDueAt)}`)}</span></div>
-      {card ? <p className="review-result-context">{card.userErrorTypeName} · {text(`第 ${result.progress.cycleNo} 周期`, `Cycle ${result.progress.cycleNo}`)}</p> : null}
+
+      <div className="review-result-grid">
+        <section className="surface review-result-comparison-card" aria-label={text('原题与对照', 'Prompt and comparison')}>
+          <div className="section-title review-result-card-header">
+            <div>
+              <span className="label">{text('原题对照', 'Comparison')}</span>
+              <strong>{text('原题与对照', 'Prompt & comparison')}</strong>
+            </div>
+            <span className={`review-focus-pill ${result.targetErrorResolved ? 'is-mastered' : 'is-needs-practice'}`}>
+              {result.targetErrorResolved ? text('目标重点已掌握', 'Focus mastered') : text('目标重点待加强', 'Needs practice')}
+            </span>
+          </div>
+          <div className="review-answer-comparison">
+            <div className="review-result-row review-result-question"><span>{text('原题', 'Original question')}</span><p>{submittedQuestionSource}</p></div>
+            <div className="review-result-row review-result-user-answer"><span>{text('你的作答', 'Your answer')}</span><p>{submittedAnswer}</p></div>
+            {result.standardAnswers.length > 0 ? [...result.standardAnswers].sort((left, right) => left.sortOrder - right.sortOrder).map((answer) => <div className="review-result-row review-result-standard-answer" key={answer.id}><span>{answer.primaryAnswer ? text('标准参考答案', 'Standard answer') : text('参考答案', 'Reference answer')}</span><p>{answer.answerText}</p></div>) : <div className="review-result-row review-result-standard-answer"><span>{text('标准参考答案', 'Standard answer')}</span><p>{text('暂无标准答案。', 'No standard answers.')}</p></div>}
+          </div>
+        </section>
+
+        <section className="surface review-result-score-card" aria-label={text('本次评分结果', 'Score result')}>
+          <div className="section-title">
+            <span className="label">{passed ? text('回答通过', 'Passed') : text('需要重试', 'Retry needed')}</span>
+            <strong>{text('本次评分结果', 'Score result')}</strong>
+          </div>
+          <ScoreSummary
+            label={passed ? text('本次评分 · 通过', 'Score · Passed') : text('本次评分 · 需重试', 'Score · Retry needed')}
+            score={result.totalScore}
+            badge={<span className="score-quality-pill">{text(`复习质量 ${result.quality} / 5`, `Review quality ${result.quality} / 5`)}</span>}
+          />
+          {result.feedback ? <p className="review-result-feedback">{result.feedback}</p> : null}
+
+          <details className="review-detail">
+            <summary>{dimensionSummary}</summary>
+            <div className="review-result">
+              <dl className="score-grid review-score-grid">
+                <div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(result.scores.grammarVocabularyScore)}>{result.scores.grammarVocabularyScore}</dd></div>
+                <div><dt>{text('自然流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(result.scores.naturalFluencyScore)}>{result.scores.naturalFluencyScore}</dd></div>
+                <div><dt>{text('场景适配度', 'Context fit')}</dt><dd className={scoreToneClassName(result.scores.scenarioAdaptationScore)}>{result.scores.scenarioAdaptationScore}</dd></div>
+                <div><dt>{text('信息完整性', 'Completeness')}</dt><dd className={scoreToneClassName(result.scores.informationCompletenessScore)}>{result.scores.informationCompletenessScore}</dd></div>
+              </dl>
+              <p className="review-focus-explanation">
+                {result.targetErrorResolved
+                  ? text('本次回答已经体现当前复习重点。', 'This answer demonstrates the current review focus.')
+                  : text('下一次仍会优先重试这道题。', 'This question will remain a priority for the next attempt.')}
+              </p>
+            </div>
+          </details>
+
+          <section className="review-error-candidates">
+            <ReviewList title={text('候选新错误', 'Candidate errors')} emptyText={text('本次未发现需要确认的新错误。', 'No new errors require confirmation.')} items={result.errorAnalysis}>
+              {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}
+            </ReviewList>
+            <div className="error-record-action">
+              <span>{result.errorAnalysis.length > 0 ? text(`${savedCount} / ${result.errorAnalysis.length} 项已加入复习卡片`, `${savedCount} / ${result.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span>
+              <button type="button" onClick={onOpenErrorConfirmation}>{text('添加复习卡片', 'Add review card')}</button>
+            </div>
+          </section>
+        </section>
+      </div>
       {children}
     </section>
   </section>
@@ -194,18 +274,38 @@ function QuestionMetadata({ detail }: { detail: ReviewCardDetail }) {
   return <div className="review-question-meta"><span>{question.level}</span><span>{text('难度', 'Difficulty')} {question.difficulty}</span>{flags.map((flag) => <span key={flag}>{flag}</span>)}{question.tags.map((tag) => <span key={tag.id}>{getTagDisplayName(tag, english)}</span>)}<span>{text(`已作答 ${question.attemptCount} 次`, `${question.attemptCount} attempts`)}</span></div>
 }
 
-export function ProgressBar({ progress }: { progress: ReviewCycleProgress }) {
+const MAX_PEBBLE_DOTS = 7
+
+export function ProgressBar({ progress, compact = false }: { progress: ReviewCycleProgress; compact?: boolean }) {
   const { text } = useLanguage()
-  const percentage = progress.targetSuccessCount === 0 ? 0 : Math.max(0, Math.min(100, Math.round(progress.netSuccessCount / progress.targetSuccessCount * 100)))
-  return <div className="review-progress" aria-label={text(`净成功进度 ${percentage}%`, `Net success progress ${percentage}%`)}><div className="review-progress-track"><span style={{ width: `${percentage}%` }} /></div><small>{progress.netSuccessCount} / {progress.targetSuccessCount}</small></div>
+  const target = Math.max(0, progress.targetSuccessCount)
+  const completed = Math.max(0, Math.min(target, progress.netSuccessCount))
+  const percentage = target === 0 ? 0 : Math.max(0, Math.min(100, Math.round((completed / target) * 100)))
+  const showPebbles = target > 0 && target <= MAX_PEBBLE_DOTS
+
+  return (
+    <div
+      className={`review-progress${showPebbles ? ' is-pebbles' : ' is-hairline'}${compact ? ' is-compact' : ''}`}
+      aria-label={text(`周期进度 ${completed} / ${target}`, `Cycle progress ${completed} / ${target}`)}
+    >
+      {showPebbles ? (
+        <span className="review-pebble-row" aria-hidden="true">
+          {Array.from({ length: target }, (_, index) => (
+            <i key={index} className={index < completed ? 'is-filled' : undefined} />
+          ))}
+        </span>
+      ) : (
+        <div className="review-progress-track" aria-hidden="true">
+          <span style={{ width: `${percentage}%` }} />
+        </div>
+      )}
+      <small>{compact ? `${completed} / ${target}` : text(`周期进度 ${completed} / ${target}`, `Progress ${completed} / ${target}`)}</small>
+    </div>
+  )
 }
 
 function StateMessage({ title, message, actionLabel, actionDisabled = false, onAction }: { title: string; message: string; actionLabel?: string; actionDisabled?: boolean; onAction?: () => void }) {
   return <div className="review-state-message"><strong>{title}</strong><p>{message}</p>{actionLabel && onAction ? <button type="button" className="primary-button" disabled={actionDisabled} onClick={onAction}>{actionLabel}</button> : null}</div>
-}
-
-function formatTotalScore(value: number) {
-  return value.toFixed(2)
 }
 
 function formatReviewAttemptScore(value: number | null) {

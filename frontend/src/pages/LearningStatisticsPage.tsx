@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
@@ -33,7 +32,7 @@ const RANGE_OPTIONS: Array<{ value: LearningStatisticsRange; label: string }> = 
   { value: 'CUSTOM', label: '自定义' },
 ]
 
-const REVIEW_COLORS = ['var(--warning)', 'var(--brand)', 'var(--success)']
+const REVIEW_COLORS = ['var(--koubai)', 'var(--brand-mist)', 'var(--ink-slate)']
 type PracticeType = 'TRANSLATION' | 'CORRECTION'
 
 export default function LearningStatisticsPage() {
@@ -206,12 +205,25 @@ function StatisticsContent({
   const isTranslation = practiceType === 'TRANSLATION'
   const hasDailyTrends = practice.dailyTrends.some((item) => item.attemptCount > 0 || item.averageTotalScore != null)
   const hasScoreDimensions = scoreDimensions.some((item) => item.score != null)
+  const totalReviewCards = reviewStates.reduce((sum, item) => sum + item.value, 0)
+  const peakScoreDate = useMemo(() => {
+    let bestDate: string | null = null
+    let bestScore = -Infinity
+    for (const item of practice.dailyTrends) {
+      if (item.averageTotalScore != null && item.averageTotalScore >= bestScore) {
+        bestScore = item.averageTotalScore
+        bestDate = item.date
+      }
+    }
+    return bestDate
+  }, [practice.dailyTrends])
   return <>
     <section className="surface statistics-kpi-strip" aria-label={text('学习与练习概览指标', 'Learning and practice overview metrics')}>
       <MetricItem
         label={text('连续打卡', 'Current streak')}
         value={text(`${statistics.checkInOverview.currentStreakDays} 天`, `${statistics.checkInOverview.currentStreakDays} days`)}
-        detail={text('今天尚未学习时保留截至昨天的连续天数', 'Keeps yesterday’s streak until today ends')}
+        detail={text('今天尚未学习时保留截至昨天的连续天数', "Keeps yesterday's streak until today ends")}
+        accentDot
       />
       <MetricItem
         label={text('累计打卡', 'Total check-ins')}
@@ -244,8 +256,8 @@ function StatisticsContent({
           </div>}
         >
           {hasDailyTrends ? <div className="statistics-chart statistics-trend-chart"><ResponsiveContainer width="100%" height="100%">
-              <ComposedChart accessibilityLayer data={practice.dailyTrends} margin={{ top: 8, right: 12, left: -10, bottom: 0 }}>
-                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+              <ComposedChart accessibilityLayer data={practice.dailyTrends} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid stroke="var(--border-soft)" strokeDasharray="3 4" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={formatShortDate} minTickGap={24} tickLine={false} axisLine={false} />
                 <YAxis yAxisId="count" allowDecimals={false} tickLine={false} axisLine={false} />
                 <YAxis yAxisId="score" orientation="right" domain={[0, 100]} tickLine={false} axisLine={false} />
@@ -253,9 +265,34 @@ function StatisticsContent({
                   labelFormatter={formatDateLabel}
                   formatter={(value, name) => String(name) === text('平均总分', 'Average score') ? <ScoreTooltipValue value={value} /> : value}
                 />
-                <Legend />
-                <Bar yAxisId="count" dataKey="attemptCount" name={text('练习次数', 'Attempts')} fill={isTranslation ? 'var(--brand)' : 'var(--success)'} radius={[3, 3, 0, 0]} />
-                <Line yAxisId="score" type="monotone" dataKey="averageTotalScore" name={text('平均总分', 'Average score')} stroke="var(--warning)" strokeWidth={2.5} connectNulls dot={{ r: 3, fill: 'var(--card)', strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                <Legend iconType="circle" iconSize={7} />
+                <Bar yAxisId="count" dataKey="attemptCount" name={text('练习次数', 'Attempts')} fill={isTranslation ? 'var(--brand-border)' : 'var(--success-border)'} maxBarSize={18} radius={[4, 4, 0, 0]} />
+                <Line
+                  yAxisId="score"
+                  type="monotone"
+                  dataKey="averageTotalScore"
+                  name={text('平均总分', 'Average score')}
+                  stroke="var(--primary)"
+                  strokeWidth={2}
+                  connectNulls
+                  dot={(dotProps) => {
+                    const { cx, cy, payload, index } = dotProps
+                    if (typeof cx !== 'number' || typeof cy !== 'number') return <g key={`empty-${index}`} />
+                    const isPeak = payload?.date === peakScoreDate
+                    return (
+                      <circle
+                        key={`dot-${payload?.date ?? index}`}
+                        cx={cx}
+                        cy={cy}
+                        r={isPeak ? 4.2 : 3}
+                        fill={isPeak ? 'var(--accent)' : 'var(--card)'}
+                        stroke={isPeak ? 'var(--accent)' : 'var(--primary)'}
+                        strokeWidth={isPeak ? 1.5 : 1.8}
+                      />
+                    )
+                  }}
+                  activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--card)', strokeWidth: 2 }}
+                />
               </ComposedChart>
             </ResponsiveContainer></div> : <EmptyChart text={text('所选期间暂无练习数据。', 'No practice data for this period.')} />}
           <ScreenReaderDataTable
@@ -271,20 +308,24 @@ function StatisticsContent({
             title={isTranslation ? text('翻译四项能力', 'Translation skill dimensions') : text('纠错四项能力', 'Correction skill dimensions')}
             description={text('已评测练习的各项平均分', 'Average scores across evaluated attempts')}
           >
-            {hasScoreDimensions ? <div className="statistics-chart statistics-skill-chart"><ResponsiveContainer width="100%" height="100%">
-                <BarChart accessibilityLayer layout="vertical" data={scoreDimensions} margin={{ top: 0, right: 26, left: 4, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="name" width={92} interval={0} tickLine={false} axisLine={false} />
-                  <Tooltip formatter={(value) => <ScoreTooltipValue value={value} />} />
-                  <Bar dataKey="score" name={text('平均分', 'Average score')} fill={isTranslation ? 'var(--brand)' : 'var(--success)'} radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer></div> : <EmptyChart text={text('所选期间暂无评分维度数据。', 'No score dimension data for this period.')} />}
-            <ScreenReaderDataTable
-              caption={isTranslation ? text('翻译四项能力数据', 'Translation skill dimension data') : text('纠错四项能力数据', 'Correction skill dimension data')}
-              headers={[text('能力维度', 'Skill dimension'), text('平均分', 'Average score')]}
-              rows={scoreDimensions.map((item) => [item.name, formatScore(item.score)])}
-            />
+            {hasScoreDimensions ? <ul className="skill-ruler-list" aria-label={isTranslation ? text('翻译四项能力', 'Translation skill dimensions') : text('纠错四项能力', 'Correction skill dimensions')}>
+              {scoreDimensions.map((dimension, index) => {
+                const value = dimension.score ?? 0
+                const pct = Math.max(0, Math.min(100, value))
+                return (
+                  <li className="skill-ruler-item" key={dimension.name}>
+                    <span className="skill-ruler-label">{dimension.name}</span>
+                    <span className="skill-ruler-track" aria-hidden="true">
+                      <span
+                        className={`skill-ruler-fill${index % 2 === 1 ? ' is-mist' : ''}${isTranslation ? '' : ' is-correction'}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </span>
+                    <strong className="skill-ruler-value">{dimension.score == null ? '-' : dimension.score.toFixed(1)}</strong>
+                  </li>
+                )
+              })}
+            </ul> : <EmptyChart text={text('所选期间暂无评分维度数据。', 'No score dimension data for this period.')} />}
           </ChartSurface>
 
           <ChartSurface
@@ -294,16 +335,19 @@ function StatisticsContent({
           >
             <div className="statistics-review-compact">
               {reviewStates.length > 0 ? <div className="review-state-chart">
-                <div className="review-state-pie"><ResponsiveContainer width="100%" height="100%">
-                  <PieChart accessibilityLayer>
-                    <Tooltip />
-                    <Pie data={reviewStates} dataKey="value" nameKey="name" innerRadius={24} outerRadius={38} paddingAngle={2}>
-                      {reviewStates.map((item) => <Cell key={item.name} fill={item.color} />)}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer></div>
+                <div className="review-state-pie">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart accessibilityLayer>
+                      <Tooltip />
+                      <Pie data={reviewStates} dataKey="value" nameKey="name" innerRadius={29} outerRadius={39} paddingAngle={3} stroke="none">
+                        {reviewStates.map((item) => <Cell key={item.name} fill={item.color} />)}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <span className="review-donut-total" aria-hidden="true">{totalReviewCards}</span>
+                </div>
                 <div className="review-state-legend" aria-label={text('复习卡片状态图例', 'Review card status legend')}>
-                  {reviewStates.map((item) => <span key={item.name}><i aria-hidden="true" style={{ backgroundColor: item.color }} />{item.name}</span>)}
+                  {reviewStates.map((item) => <span key={item.name}><i aria-hidden="true" style={{ backgroundColor: item.color }} />{item.name} {item.value}</span>)}
                 </div>
               </div> : <EmptyChart text={text('当前暂无复习卡片。', 'No review cards yet.')} />}
               <dl className="review-period-summary">
@@ -323,8 +367,17 @@ function StatisticsContent({
   </>
 }
 
-function MetricItem({ label, value, detail, score }: { label: string; value: string; detail: string; score?: number | null }) {
-  return <div className="statistics-metric-item"><span>{label}</span><strong className={score === undefined ? undefined : scoreToneClassName(score)}>{value}</strong><small>{detail}</small></div>
+function MetricItem({ label, value, detail, score, accentDot }: { label: string; value: string; detail: string; score?: number | null; accentDot?: boolean }) {
+  return (
+    <div className="statistics-metric-item">
+      <span className="statistics-metric-label">
+        {label}
+        {accentDot ? <i className="statistics-metric-dot" aria-hidden="true" /> : null}
+      </span>
+      <strong className={score === undefined ? undefined : scoreToneClassName(score)}>{value}</strong>
+      <small>{detail}</small>
+    </div>
+  )
 }
 
 function ScoreTooltipValue({ value }: { value: unknown }) {

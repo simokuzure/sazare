@@ -452,10 +452,11 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --border: #aaa69d;
-    --border-soft: #aaa69d;
-    --border-strong: #77736b;
-    --muted-foreground: #414b52;
+    /* At least 3:1 against the card and page backgrounds (WCAG non-text contrast) */
+    --border: #7a8a9b;
+    --border-soft: #7a8a9b;
+    --border-strong: #55667a;
+    --muted-foreground: #334154;
   }
 
   button,

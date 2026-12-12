@@ -2,6 +2,224 @@
 
 :root {
   --koubai: #d99a96;
+  /* Slate ink between --brand-mist and --primary, used for the "mastered" share in charts */
+  --ink-slate: #4f6479;
+  /* Shared translucent ice-fog gradient (plain text side, airy winter mist wash) */
+  --ice-fog-wash:
+    radial-gradient(ellipse 45% 90% at 18% 30%, rgba(255, 255, 255, 0.72), transparent 70%),
+    radial-gradient(ellipse 35% 70% at 46% 85%, rgba(255, 255, 255, 0.5), transparent 70%),
+    linear-gradient(100deg, rgba(216, 229, 241, 0.72) 0%, rgba(234, 241, 247, 0.52) 48%, rgba(250, 252, 254, 0.78) 100%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.25 6.25L8 10l3.75-3.75' stroke='%235b6678' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-chevron-active: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.25 6.25L8 10l3.75-3.75' stroke='%23273a58' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Dropdown selects: Snow Country custom chevron & frost surface ---------- */
+
+select,
+.workspace .chat-import-page select {
+  appearance: none;
+  -webkit-appearance: none;
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background:
+    var(--select-chevron) right 10px center / 14px 14px no-repeat,
+    linear-gradient(180deg, var(--card) 0%, #f6f9fc 100%);
+  color: var(--foreground);
+  padding-right: 32px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+select:hover:not(:disabled),
+.workspace .chat-import-page select:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background:
+    var(--select-chevron-active) right 10px center / 14px 14px no-repeat,
+    linear-gradient(180deg, var(--card) 0%, var(--surface-muted) 100%);
+  box-shadow: 0 1px 3px rgba(39, 58, 88, 0.08);
+}
+
+select:focus-visible,
+.workspace .chat-import-page select:focus-visible {
+  border-color: var(--brand);
+  background:
+    var(--select-chevron-active) right 10px center / 14px 14px no-repeat,
+    var(--card);
+  box-shadow: 0 0 0 3px var(--ring);
+  outline: none;
+}
+
+select:disabled,
+.workspace .chat-import-page select:disabled {
+  border-color: var(--border-soft);
+  background:
+    var(--select-chevron) right 10px center / 14px 14px no-repeat,
+    var(--surface-muted);
+  color: var(--muted-foreground);
+  opacity: 0.72;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+select option,
+select optgroup {
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+.page-size-field select {
+  width: auto;
+  min-width: 72px;
+  padding: 5px 28px 5px 10px;
+  background-position: right 8px center, 0 0;
+}
+
+.error-confirmation-modal select.review-severity-select {
+  width: auto;
+  min-width: 84px;
+  padding: 4px 28px 4px 10px;
+  background-position: right 8px center, 0 0;
+}
+
+/* Progressive enhancement (Chrome/Edge 135+): style the opened dropdown menu & options in Snow Country aesthetic */
+@supports (appearance: base-select) {
+  select,
+  .workspace .chat-import-page select {
+    appearance: base-select;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(180deg, var(--card) 0%, #f6f9fc 100%);
+    padding-right: 10px;
+  }
+
+  select:hover:not(:disabled),
+  .workspace .chat-import-page select:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--card) 0%, var(--surface-muted) 100%);
+  }
+
+  select:focus-visible,
+  select:open,
+  .workspace .chat-import-page select:focus-visible,
+  .workspace .chat-import-page select:open {
+    border-color: var(--brand);
+    background: var(--card);
+    box-shadow: 0 0 0 3px var(--ring);
+    outline: none;
+  }
+
+  select:disabled,
+  .workspace .chat-import-page select:disabled {
+    background: var(--surface-muted);
+  }
+
+  .page-size-field select,
+  .error-confirmation-modal select.review-severity-select,
+  .answer-records-page .dossier-filter-bar select,
+  .question-page .anthology-filter-fields select {
+    padding-right: 9px;
+  }
+
+  select::picker-icon,
+  .workspace .chat-import-page select::picker-icon {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    margin-left: auto;
+    background: var(--select-chevron) center / 14px 14px no-repeat;
+    transition: transform 160ms ease;
+  }
+
+  select:hover:not(:disabled)::picker-icon,
+  select:focus-visible::picker-icon,
+  select:open::picker-icon,
+  .workspace .chat-import-page select:hover:not(:disabled)::picker-icon,
+  .workspace .chat-import-page select:focus-visible::picker-icon,
+  .workspace .chat-import-page select:open::picker-icon {
+    background-image: var(--select-chevron-active);
+  }
+
+  select:open::picker-icon,
+  .workspace .chat-import-page select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  select::picker(select),
+  .workspace .chat-import-page select::picker(select) {
+    appearance: base-select;
+    margin-block: 4px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 5px;
+    box-shadow: var(--shadow-md);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    max-height: min(320px, 50dvh);
+    overflow-y: auto;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  select option,
+  .workspace .chat-import-page select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    line-height: 1.45;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  select option:hover,
+  select option:focus-visible,
+  .workspace .chat-import-page select option:hover,
+  .workspace .chat-import-page select option:focus-visible {
+    background: var(--surface-muted);
+    color: var(--primary);
+    outline: none;
+  }
+
+  select option:checked,
+  .workspace .chat-import-page select option:checked {
+    background: var(--brand-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  select option::checkmark,
+  .workspace .chat-import-page select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--primary);
+    font-size: 12px;
+  }
+
+  select optgroup,
+  .workspace .chat-import-page select optgroup {
+    margin-top: 4px;
+    border-top: 1px solid var(--border-soft);
+    padding-top: 4px;
+    color: var(--brand-mist);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  select optgroup:first-child,
+  .workspace .chat-import-page select optgroup:first-child {
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+  }
 }
 
 /* ---------- Page backdrop ---------- */
@@ -97,14 +315,14 @@
 
 /* Score details strip: a translucent ice-fog wash, plain on the text side, a maple sprig fading out on the right.
    The wash lives on the summary row so the opened results keep a clean card background underneath. */
-.answer-panel .review-detail:not(.article-sentence-review-detail) {
+:is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) {
   overflow: hidden;
   border-color: #dce6ef;
   background: var(--card);
   padding: 0;
 }
 
-.answer-panel .review-detail:not(.article-sentence-review-detail) > summary {
+:is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) > summary {
   display: list-item;
   min-height: 0;
   padding: 16px 16px;
@@ -116,11 +334,11 @@
   mask-image: linear-gradient(90deg, #000 85%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-.answer-panel .review-detail[open]:not(.article-sentence-review-detail) > summary {
+:is(.answer-panel, .review-result-score-card) .review-detail[open]:not(.article-sentence-review-detail) > summary {
   border-bottom: 1px solid #e4ebf2;
 }
 
-.answer-panel .review-detail:not(.article-sentence-review-detail) > .review-result {
+:is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) > .review-result {
   margin: 0;
   padding: 12px 14px 14px;
 }
@@ -133,9 +351,95 @@
   }
 }
 
+/* ---------- Base form inputs, textareas & secondary buttons: unified frost refinement ---------- */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea {
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--brand-border);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible,
+textarea:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--ring);
+  outline: none;
+}
+
+button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link):not(.dossier-item-button):not(.review-ghost-action):not(.modal-close):not(.review-fsrs-toggle):not(.dossier-link-action):not(.dossier-expand-button) {
+  border-color: var(--border);
+}
+
+button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link):not(.dossier-item-button):not(.review-ghost-action):not(.modal-close):not(.review-fsrs-toggle):not(.dossier-link-action):not(.dossier-expand-button):hover:not(:disabled) {
+  border-color: var(--brand-border);
+}
+
+/* ---------- Shared ice-fog secondary strips (non-error notices, error softness, review stage states) ---------- */
+
+.notice:not(.is-error):not(:has(> .notice-illustration)) {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--ice-fog-wash);
+  box-shadow: var(--shadow-sm);
+}
+
+.notice.is-error,
+.error-message {
+  border-color: var(--danger-border);
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, rgba(249, 232, 229, 0.86) 0%, rgba(251, 244, 242, 0.72) 55%, rgba(251, 252, 253, 0.9) 100%);
+  color: var(--danger-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.review-state-message {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--ice-fog-wash);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.review-state-message > strong {
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.review-state-message > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+  line-height: 1.7;
+}
+
+.review-state-message > button {
+  margin-top: var(--space-2);
+}
+
 /* ---------- Cards: softer corners and quieter borders ---------- */
 
-.surface {
+.surface,
+.review-page .review-card-table tr,
+.statistics-metric-item,
+.statistics-metric-item + .statistics-metric-item,
+.review-cycle-summary,
+.review-card-heading,
+.review-focus-strip,
+.review-attempt-history,
+.review-attempt-grid,
+.review-answer-comparison,
+.review-error-candidates {
   border-color: var(--border-soft);
   border-radius: var(--radius-lg);
 }
@@ -148,50 +452,53 @@
 
 /* ---------- Question card: empty state ---------- */
 
+.question-panel.is-empty {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+
 .question-panel.is-empty > .question-details {
   display: none;
 }
 
-.question-empty-illustration {
+.question-empty-illustration,
+.practice-grid .question-panel.is-empty > .question-empty-illustration {
   display: block;
-  width: min(360px, 82%);
-  margin: var(--space-2) auto var(--space-4);
+  width: 100%;
+  max-width: 520px;
+  max-height: clamp(200px, 42dvh, 330px);
+  margin: auto auto calc(var(--space-6) * -1);
+  object-fit: contain;
+  object-position: bottom center;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 88%, transparent 100%);
+  mask-composite: intersect;
 }
 
-/* ---------- Score: ring, figure and a vermilion seal over an ink-wash ring ---------- */
+@media (max-width: 640px) {
+  .question-empty-illustration,
+  .practice-grid .question-panel.is-empty > .question-empty-illustration {
+    margin-bottom: calc(var(--space-4) * -1);
+  }
+}
+
+/* ---------- Score: figure and a vermilion seal over an ink-wash ring ---------- */
 
 .score-summary {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-5);
-  min-height: 132px;
+  min-height: 118px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   background: linear-gradient(110deg, var(--card) 0%, var(--surface-muted) 100%);
   padding: var(--space-5) var(--space-6);
-}
-
-.score-ring {
-  width: 64px;
-  height: 64px;
-  transform: rotate(-90deg);
-}
-
-.score-ring circle {
-  fill: none;
-  stroke-width: 5;
-}
-
-.score-ring-track {
-  stroke: var(--brand-soft);
-}
-
-.score-ring-value {
-  stroke: var(--primary);
-  stroke-linecap: round;
 }
 
 .score-summary-copy {
@@ -219,12 +526,31 @@
   font-weight: 400;
 }
 
+.score-summary-badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.score-quality-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  padding: 2px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .score-summary .score-seal {
   position: relative;
   display: grid;
   place-items: center;
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   margin: calc(var(--space-3) * -1) 0;
   background: url("/illustrations/score-ink-ring.webp") center / contain no-repeat;
 }
@@ -232,13 +558,13 @@
 .score-summary .score-seal-mark {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border: 3px solid var(--accent);
   border-radius: 8px;
   color: var(--accent);
   font-family: var(--font-serif);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 1;
   opacity: 0.92;
@@ -249,21 +575,17 @@
   display: none;
 }
 
-/* The score sits in the answer column, which is narrow on phones and in the side-by-side desktop layout */
-.answer-panel {
+/* Narrow containers keep the score legible beside the seal */
+.answer-panel,
+.review-result-score-card {
   container-type: inline-size;
 }
 
-@container (max-width: 560px) {
+@container (max-width: 480px) {
   .score-summary {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-4);
+    gap: var(--space-3);
+    min-height: 100px;
     padding: var(--space-4);
-  }
-
-  .score-ring {
-    width: 48px;
-    height: 48px;
   }
 
   .score-summary .score-summary-copy strong {
@@ -271,13 +593,9 @@
   }
 
   .score-summary .score-seal {
-    position: absolute;
-    top: 50%;
-    right: var(--space-2);
-    width: 88px;
-    height: 88px;
-    margin: 0;
-    transform: translateY(-50%);
+    width: 86px;
+    height: 86px;
+    margin: calc(var(--space-2) * -1) 0;
   }
 
   .score-summary .score-seal-mark {
@@ -290,14 +608,67 @@
 /* ---------- Illustrated empty, finished and failed states ---------- */
 
 .empty-state:has(> .illustration) {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 256px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: var(--space-6) var(--space-6) 0;
   text-align: center;
 }
 
+.table-wrap > .empty-state:has(> .illustration) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.review-page .review-workbench > .empty-state:has(> .illustration) {
+  box-shadow: var(--shadow-md);
+}
+
 .empty-state > .illustration {
-  width: min(340px, 78%);
+  display: block;
+  width: min(560px, 100%);
+  max-height: clamp(190px, 34dvh, 300px);
+  margin-top: calc(var(--space-4) * -1);
+  object-fit: contain;
+  object-position: bottom center;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  .workspace > .page-content > .target-list-panel > .table-wrap:has(> .empty-state) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .workspace > .page-content > .target-list-panel > .table-wrap > .empty-state:has(> .illustration),
+  .review-page .review-workbench > .empty-state:has(> .illustration) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .empty-state:has(> .illustration) {
+    min-height: 220px;
+    padding: var(--space-5) var(--space-4) 0;
+  }
+
+  .empty-state > .illustration {
+    margin-top: calc(var(--space-2) * -1);
+  }
 }
 
 .notice:has(> .notice-illustration) {
@@ -307,8 +678,12 @@
 }
 
 .notice-illustration {
-  width: min(300px, 72%);
+  width: min(340px, 78%);
   margin-bottom: var(--space-2);
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 88%, transparent 100%);
+  mask-composite: intersect;
 }
 
 .error-boundary-surface {
@@ -318,47 +693,2303 @@
 }
 
 .error-boundary-surface > .illustration {
-  width: min(320px, 78%);
+  width: min(340px, 80%);
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 88%, transparent 100%);
+  mask-composite: intersect;
 }
 
-/* Japanese proofreading: a stone on thin ice before anything is submitted */
+/* Japanese proofreading: a stone on thin ice fading softly on the right before submission */
 .japanese-correction-panel:has(> textarea) > .section-title:first-child {
-  min-height: 120px;
+  position: relative;
+  isolation: isolate;
+  min-height: 112px;
+  overflow: hidden;
   padding-right: 200px;
-  background:
-    url("/illustrations/empty-practice-correction.webp") right var(--space-4) center / auto 140px no-repeat,
-    linear-gradient(180deg, var(--surface-muted), var(--card));
+  background: linear-gradient(180deg, var(--surface-muted), var(--card));
+}
+
+.japanese-correction-panel:has(> textarea) > .section-title:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 220px;
+  background: url("/illustrations/empty-practice-correction.webp") right var(--space-3) center / auto 136px no-repeat;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 88%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+  pointer-events: none;
 }
 
 @media (max-width: 640px) {
   .japanese-correction-panel:has(> textarea) > .section-title:first-child {
     min-height: 0;
     padding-right: 0;
-    background: linear-gradient(180deg, var(--surface-muted), var(--card));
+  }
+
+  .japanese-correction-panel:has(> textarea) > .section-title:first-child::after {
+    display: none;
   }
 }
 
-/* Chat import: the snowy post box beside the heading */
-.import-upload-heading {
-  min-height: 170px;
-  padding-right: 280px;
-  background: url("/illustrations/chat-import.webp") right center / auto 190px no-repeat;
+/* Practice micro-details: pebble question selector, pill grammar toggle, book-style article prose */
+.question-selector {
+  gap: 6px;
 }
 
-/* Desktop one-screen import page: a smaller postbox leaves room for the drop zone */
+.question-selector button {
+  min-width: 32px;
+  min-height: 32px;
+  border-color: var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--muted-foreground);
+  padding: 2px 10px;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.question-selector button:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.question-selector button.is-selected,
+.question-selector button.is-selected:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
+}
+
+.grammar-point {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.grammar-point button {
+  min-height: 28px;
+  border-color: var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: rgba(230, 237, 243, 0.55);
+  color: var(--primary);
+  padding: 2px 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.grammar-point button:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: none;
+}
+
+.grammar-point > span {
+  width: 100%;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.article-segment-list li {
+  padding-block: 4px;
+}
+
+.article-segment-list li + li {
+  border-top: 1px dashed var(--border-soft);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.article-segment-list li::marker {
+  color: var(--brand-mist);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Speech input: fine-line mic icon, restrained vermilion pulse while recording, frost draft card */
+.speech-input-toolbar {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.speech-input-controls {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+}
+
+.speech-input-toolbar > :last-child:not(.speech-input-controls) {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.speech-input-toolbar button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.speech-trigger-button,
+.speech-stop-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.speech-mic-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speech-stop-button {
+  border-color: rgba(185, 80, 60, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.speech-stop-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(185, 80, 60, 0.14);
+}
+
+.speech-recording-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: speech-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes speech-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+.speech-input-timer {
+  border: 1px solid rgba(185, 80, 60, 0.25);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 2px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.speech-input-status {
+  color: var(--muted-foreground);
+}
+
+.speech-input-draft {
+  margin-top: var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  padding: 12px 14px;
+}
+
+.speech-input-draft label {
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.speech-input-draft textarea {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.75;
+}
+
+/* ---------- Chat import: Snow Country stationery workbench ---------- */
+
+.chat-import-page .import-upload-stationery {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  min-height: 0;
+}
+
+.chat-import-page .import-upload-dropcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 92% 6%, rgba(198, 212, 225, 0.28), transparent 72%),
+    var(--card);
+  padding: var(--space-6) var(--space-6) 0;
+}
+
+.chat-import-page .import-upload-heading {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  padding-right: 0;
+}
+
+.chat-import-page .import-upload-heading h3 {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.chat-import-page .import-upload-dropzone {
+  position: relative;
+  z-index: 1;
+  /* A generous drop target that still leaves room for the mailbox scene on short screens */
+  min-height: clamp(200px, 40dvh, 280px);
+  margin-top: var(--space-4);
+  border: 1.5px dashed var(--brand-border);
+  border-radius: var(--radius-lg);
+  background: rgba(243, 246, 249, 0.56);
+  padding: var(--space-5) var(--space-4);
+}
+
+.chat-import-page .import-upload-stationery.is-dragging .import-upload-dropzone {
+  border-color: var(--primary);
+  background: var(--brand-soft);
+}
+
+.chat-import-page .import-upload-symbol {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: rgba(230, 237, 243, 0.85);
+}
+
+.chat-import-page .import-upload-symbol svg {
+  width: 28px;
+  height: 28px;
+}
+
+.chat-import-page .import-upload-dropzone h4 {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+}
+
+/* The scene fills whatever height the card has left; cover + a low anchor crops the empty sky
+   at the top of the picture so the mailbox and footprints stay large instead of a distant speck */
+.chat-import-page .import-upload-scene {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  flex: 1 1 0;
+  margin-top: var(--space-3);
+  object-fit: cover;
+  object-position: 50% 88%;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 14%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.chat-import-page .import-upload-guidecard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #f6f9fc 0%, var(--card) 100%);
+  padding: var(--space-6);
+}
+
+.chat-import-page .import-upload-guidecard h4 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+}
+
+.chat-import-page .import-upload-guidecard > p {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.chat-import-page .import-prompt-button {
+  align-self: flex-start;
+  border-color: var(--brand-border);
+  background: var(--card);
+  color: var(--primary);
+}
+
+.chat-import-page .import-upload-example {
+  margin-top: var(--space-5);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: var(--space-4);
+}
+
+.chat-import-page .import-upload-example > span {
+  display: block;
+  color: var(--brand-mist);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+
+.chat-import-page .import-upload-example pre {
+  margin: var(--space-2) 0 0;
+  border: 0;
+  border-left: 2px solid var(--brand-border);
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 0 2px var(--space-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+}
+
+.chat-import-page .import-upload-guidecard > .import-upload-note {
+  margin: auto 0 0;
+  border-top: 1px solid var(--border-soft);
+  padding-top: var(--space-4);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
 @media (min-width: 1100px) and (min-height: 600px) {
-  .import-upload-heading {
-    min-height: 110px;
-    padding-right: 220px;
-    background-size: auto 130px;
+  .chat-import-page > .import-upload-stationery {
+    flex: 1 1 auto;
+    min-height: 0;
   }
+}
+
+@media (max-width: 860px) {
+  .chat-import-page .import-upload-stationery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chat-import-page .import-file-info .import-file-icon {
+  border-color: var(--brand-border);
+  border-radius: 6px;
+  background: var(--brand-soft);
+}
+
+.chat-import-page .import-file-menu summary,
+.chat-import-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.chat-import-page select,
+.chat-import-page textarea,
+.chat-import-page .import-method,
+.chat-import-page .import-source-dialog pre {
+  border-radius: var(--radius-sm);
+}
+
+.chat-import-page .import-file-menu summary {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.chat-import-page .import-source-dialog pre {
+  border: 1px solid var(--border-soft);
+  background: var(--surface-muted);
+}
+
+.chat-import-page .import-method {
+  border: 1px solid var(--border-soft);
+  background: var(--surface-muted);
+}
+
+.chat-import-page .import-method label:has(input:checked) {
+  border-radius: 6px;
+}
+
+.chat-import-page .import-file-panel {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--ice-fog-wash);
+}
+
+.chat-import-page .import-file-panel.is-dragging {
+  border-color: var(--primary);
+  background: var(--brand-soft);
+}
+
+.chat-import-page .import-complete {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--ice-fog-wash);
+  padding: var(--space-4) var(--space-5);
+}
+
+.chat-import-page .import-progress,
+.chat-import-page .import-impact {
+  border: 1px solid var(--border-soft);
+  border-left-width: 1px;
+  border-radius: var(--radius-sm);
+  background: var(--ice-fog-wash);
+}
+
+.chat-import-page .import-evidence blockquote,
+.chat-import-page .import-correction,
+.chat-import-page .import-target-info {
+  border-radius: var(--radius-sm);
+}
+
+.chat-import-page .import-source-dialog {
+  border-color: var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.chat-import-page .import-source-dialog::backdrop {
+  background: rgba(28, 39, 56, 0.34);
+  backdrop-filter: blur(4px);
+}
+
+/* Chat import step 2: three-column Snow Country analysis & editor workbench */
+.chat-import-page .import-workspace {
+  grid-template-columns: 252px minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: var(--space-4);
+}
+
+.chat-import-page .import-panel-heading {
+  border-bottom-color: var(--border-soft);
+  background: linear-gradient(180deg, var(--surface-muted) 0%, var(--card) 100%);
+  padding: 10px var(--space-4);
+}
+
+.chat-import-page .import-panel-heading h3 {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.chat-import-page .import-filters {
+  border-bottom-color: var(--border-soft);
+  background: rgba(243, 246, 249, 0.45);
+  padding: 10px 12px;
+}
+
+.chat-import-page .import-candidate-list li {
+  border-bottom-color: var(--border-soft);
+  transition: background-color 140ms ease;
+}
+
+.chat-import-page .import-candidate-list li:hover {
+  background: rgba(243, 246, 249, 0.72);
+}
+
+.chat-import-page .import-candidate-list li.is-selected {
+  background: rgba(230, 241, 234, 0.5);
+}
+
+.chat-import-page .import-candidate-list li.is-active {
+  background: rgba(230, 237, 243, 0.68);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.chat-import-page .import-candidate-list li strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.chat-import-page .import-detail-title h4 {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.chat-import-page .import-detail-title > span {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-pill);
+  padding: 1px 9px;
+}
+
+.chat-import-page .import-evidence blockquote {
+  border: 1px solid var(--border-soft);
+  border-left: 2.5px solid var(--brand-mist);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 11px 14px;
+}
+
+.chat-import-page .import-evidence blockquote p,
+.chat-import-page .import-correction p,
+.chat-import-page textarea[lang="ja"] {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.8;
+}
+
+.chat-import-page .import-correction {
+  border: 1px solid var(--success-border);
+  border-left: 2.5px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg, rgba(230, 241, 234, 0.68) 0%, rgba(251, 252, 253, 0.88) 100%);
+  padding: 12px 14px;
+}
+
+.chat-import-page .import-target-info {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 12px 14px;
+}
+
+.chat-import-page .import-dialog-heading h3 {
+  font-family: var(--font-serif);
+}
+
+.chat-import-page .import-source-dialog pre {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 1099px) {
+  .chat-import-page .import-workspace {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .chat-import-page .import-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Learning analytics: Snow Country monograph ---------- */
+
+.learning-statistics-page .statistics-range-buttons {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 252, 253, 0.84);
+  padding: 3px;
+}
+
+.learning-statistics-page .statistics-range-buttons button {
+  border-radius: var(--radius-pill);
+  min-height: 30px;
+  padding: 4px 14px;
+  font-size: var(--text-sm);
+}
+
+.learning-statistics-page .statistics-range-buttons button.is-active,
+.learning-statistics-page .statistics-range-buttons button.is-active:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+
+.learning-statistics-page .statistics-custom-range-panel {
+  margin-top: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: rgba(251, 252, 253, 0.88);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Recharts tooltip: frosted Snow Country floating card instead of default sharp white box */
+.learning-statistics-page .recharts-default-tooltip {
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--radius) !important;
+  background: rgba(251, 252, 253, 0.96) !important;
+  padding: 9px 13px !important;
+  box-shadow: var(--shadow-md);
+  color: var(--foreground);
+  font-size: var(--text-xs);
+}
+
+.learning-statistics-page .recharts-tooltip-label {
+  margin-bottom: 4px !important;
+  color: var(--brand-mist);
+  font-weight: 600;
+}
+
+.learning-statistics-page .recharts-tooltip-item {
+  padding-block: 2px !important;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+}
+
+.statistics-metric-item::before {
+  display: none;
+}
+
+.statistics-metric-item,
+.statistics-metric-item + .statistics-metric-item {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(198, 212, 225, 0.16), transparent 62%),
+    var(--card);
+}
+
+.statistics-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statistics-metric-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.statistics-metric-item strong {
+  font-weight: 500;
+}
+
+.learning-statistics-page {
+  gap: var(--space-4);
+}
+
+.learning-statistics-page .statistics-kpi-strip,
+.learning-statistics-page .surface.statistics-kpi-strip {
+  gap: var(--space-3);
+}
+
+.learning-statistics-page .statistics-metric-item,
+.learning-statistics-page .statistics-metric-item + .statistics-metric-item {
+  padding: 12px var(--space-5);
+}
+
+.learning-statistics-page .statistics-dashboard-grid {
+  gap: var(--space-4);
+}
+
+/* Two columns only above the tablet breakpoint; narrower screens keep the single-column stack */
+@media (min-width: 861px) {
+  .learning-statistics-page .statistics-dashboard-grid {
+    grid-template-columns: minmax(0, 1.62fr) minmax(300px, 1fr);
+  }
+}
+
+.learning-statistics-page .statistics-side-stack {
+  gap: var(--space-3);
+}
+
+.learning-statistics-page .statistics-chart-surface {
+  gap: 8px;
+  padding: 14px var(--space-5);
+}
+
+.learning-statistics-page .statistics-skill-panel {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.learning-statistics-page .statistics-chart-surface .section-title strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.skill-ruler-list {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: space-evenly;
+  gap: clamp(6px, 1.2dvh, 14px);
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-ruler-item {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.25;
+}
+
+.skill-ruler-label {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.skill-ruler-track {
+  position: relative;
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+}
+
+.skill-ruler-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-mist), var(--brand));
+  transition: width 260ms ease;
+}
+
+.skill-ruler-fill.is-mist {
+  background: linear-gradient(90deg, #b8c9d9, var(--brand-mist));
+}
+
+.skill-ruler-fill.is-correction {
+  background: linear-gradient(90deg, #98bfa7, var(--success));
+}
+
+.skill-ruler-value {
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.learning-statistics-page .statistics-review-compact .review-state-chart {
+  grid-template-rows: 78px auto;
+  height: auto;
+}
+
+.learning-statistics-page .review-state-pie {
+  position: relative;
+  height: 78px;
+}
+
+.review-donut-total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.learning-statistics-page .review-state-legend i {
+  border-radius: 50%;
+}
+
+.learning-statistics-page .review-period-summary {
+  border-left-color: var(--border-soft);
+  padding-left: var(--space-4);
+}
+
+.learning-statistics-page .review-period-summary div + div {
+  border-top-color: var(--border-soft);
+}
+
+/* ---------- Review cards: Tanzaku wall, adaptive pebbles & open-notebook study ---------- */
+
+.review-page .review-list-modes {
+  gap: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.review-page .review-list-modes button {
+  border-radius: 0;
+  padding: 8px 16px;
+}
+
+.review-page .review-list-modes button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+}
+
+.review-page .review-list-modes button.is-selected,
+.review-page .review-list-modes button.is-selected:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+/* Decorative plus sign: kept out of the accessible name so screen readers announce just the action */
+.button-plus {
+  margin-right: 0.3em;
+  font-weight: 500;
+}
+
+.review-import-trigger {
+  border-color: var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 252, 253, 0.88);
+  color: var(--primary);
+  padding-inline: 16px;
+}
+
+/* Tanzaku cards: thin watercolor edge on the left instead of a thick colored top stripe */
+.review-page .review-card-table tr {
+  padding: var(--space-5) var(--space-5) var(--space-4) calc(var(--space-5) + 4px);
+}
+
+.review-page .review-card-table tr::before {
+  inset: 0 auto 0 0;
+  width: 3px;
+  height: auto;
+  background: var(--border-strong);
+}
+
+.review-page .review-card-table tr:has(.review-state-badge.is-ready)::before {
+  background: linear-gradient(180deg, var(--accent), var(--koubai));
+}
+
+.review-page .review-card-table tr:has(.review-state-badge.is-waiting)::before {
+  background: linear-gradient(180deg, var(--brand-mist), var(--brand-border));
+}
+
+.review-page .review-card-table tr:has(.review-state-badge.is-mastered)::before {
+  background: linear-gradient(180deg, var(--success), var(--success-border));
+}
+
+.review-page .review-card-table td:nth-child(1) {
+  padding-right: 64px;
+}
+
+.review-page .review-card-table td:nth-child(3) {
+  position: static;
+}
+
+.review-page .review-card-table .review-state-badge {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-family: var(--font-serif);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.review-page .review-card-table .review-state-badge.is-ready {
+  border: 1px solid rgba(185, 80, 60, 0.55);
+  background: rgba(185, 80, 60, 0.06);
+  color: var(--accent);
+}
+
+.review-page .review-card-table .review-state-badge.is-waiting {
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.review-page .review-card-table .review-state-badge.is-mastered {
+  border: 1px solid var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* Adaptive pebble progress (dots for <= 7 targets, hairline ink track with terminal stone for > 7) */
+.review-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.review-progress.is-hairline {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(64px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-pebble-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.review-pebble-row i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background-color 180ms ease;
+}
+
+.review-pebble-row i.is-filled {
+  background: var(--primary);
+}
+
+.review-progress.is-hairline .review-progress-track {
+  position: relative;
+  height: 3px;
+  overflow: visible;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+}
+
+.review-progress.is-hairline .review-progress-track > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+}
+
+.review-progress.is-hairline .review-progress-track > span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  transform: translateY(-50%);
+}
+
+.review-progress small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.review-page .review-card-table .review-card-actions {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.review-page .review-card-table .review-card-actions .primary-button {
+  flex: 0 0 auto;
+  min-width: 96px;
+}
+
+.review-card-secondary-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.review-ghost-action {
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 4px 10px;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  box-shadow: none;
+}
+
+.review-ghost-action:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  box-shadow: none;
+}
+
+.review-ghost-action.is-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.review-page .review-workbench .pagination-bar {
+  margin-top: var(--space-3);
+  border: 0;
+  background: transparent;
+  padding-inline: var(--space-1);
+  box-shadow: none;
+}
+
+/* Compact frosted FSRS cycle ribbon */
+.review-cycle-summary {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: visible;
+  background: linear-gradient(100deg, rgba(230, 237, 243, 0.52) 0%, rgba(251, 252, 253, 0.92) 55%, var(--card) 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.review-cycle-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--space-4);
+  padding: 9px var(--space-4);
+}
+
+.review-cycle-ribbon .review-cycle-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-5);
+}
+
+.review-cycle-ribbon .review-cycle-metrics > div {
+  display: inline-flex !important;
+  min-height: 0;
+  align-items: center;
+  gap: 8px;
+  border-right: 0;
+  padding: 2px 0;
+}
+
+.review-fsrs-toggle {
+  display: inline-flex;
+  min-height: 28px;
+  margin-left: auto;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 252, 253, 0.9);
+  color: var(--brand);
+  padding: 2px 11px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  box-shadow: none;
+}
+
+.review-fsrs-toggle:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.review-fsrs-caret {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 160ms ease;
+}
+
+.review-fsrs-caret.is-open {
+  transform: rotate(180deg);
+}
+
+.review-cycle-schedule.review-cycle-schedule-drawer {
+  justify-content: flex-start;
+  gap: 8px 16px;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: rgba(243, 246, 249, 0.72);
+  padding: 10px var(--space-4) 12px;
+}
+
+.review-cycle-schedule.review-cycle-schedule-drawer div {
+  flex-wrap: wrap;
+}
+
+/* Open-notebook two-column Review Result */
+.review-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  min-height: 0;
+  align-items: stretch;
+}
+
+.review-result-comparison-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow: hidden;
+  background:
+    radial-gradient(90% 100% at 0% 0%, rgba(198, 212, 225, 0.14), transparent 60%),
+    var(--card);
+}
+
+.review-result-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.review-focus-pill {
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.review-focus-pill.is-mastered {
+  border: 1px solid var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.review-focus-pill.is-needs-practice {
+  border: 1px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.review-result-comparison-card .review-answer-comparison {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.review-result-score-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.review-result-feedback {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  line-height: 1.75;
+}
+
+.review-focus-explanation {
+  margin: var(--space-3) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.review-result-score-card .review-error-candidates {
+  margin-top: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  padding: var(--space-4);
+  box-shadow: none;
+}
+
+/* Review study, overview & history sub-views: calm Snow Country surfaces */
+.review-page .review-attempt-grid {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(60% 60% at 0% 0%, rgba(198, 212, 225, 0.14), transparent 60%),
+    var(--card);
+}
+
+.review-page .review-answer-block {
+  border-left-color: var(--border-soft);
+}
+
+.review-page .review-answer-helper {
+  margin: var(--space-2) 0 0;
+  border-top: 0;
+  padding: 0 var(--space-1);
+  color: var(--brand-mist);
+  font-size: var(--text-xs);
+}
+
+.review-page .review-attempt-history-list > li + li {
+  border-top-color: var(--border-soft);
+}
+
+.review-page .review-attempt-result {
+  border-radius: var(--radius-pill);
+  padding: 1px 9px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.review-page .review-attempt-result.is-pass {
+  border: 1px solid var(--success-border);
+  background: var(--success-soft) !important;
+  color: var(--success);
+}
+
+.review-page .review-attempt-result.is-fail {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-soft) !important;
+  color: var(--danger);
+}
+
+.review-page .review-attempt-history-content {
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.review-page .review-attempt-history-content > div,
+.review-page .review-attempt-reference {
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.review-page .review-attempt-history-content > .review-attempt-reference {
+  background: rgba(230, 237, 243, 0.56);
+  box-shadow: inset 2px 0 0 var(--brand-mist);
+}
+
+.review-page .review-attempt-history-content > .review-attempt-answer {
+  background: var(--surface-muted);
+  box-shadow: inset 2px 0 0 var(--border-strong);
+}
+
+.review-result-comparison-card .review-result-row {
+  border-bottom: 1px solid var(--border-soft);
+  padding: 12px 0;
+}
+
+.review-result-comparison-card .review-result-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.review-result-comparison-card .review-result-row > span {
+  color: var(--brand-mist);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.review-result-comparison-card .review-result-row > p {
+  margin-top: 4px;
+  font-size: var(--text-md);
+  line-height: 1.85;
+}
+
+.review-result-comparison-card .review-result-standard-answer {
+  margin: 4px 0;
+  border: 1px solid var(--border-soft);
+  border-left: 2.5px solid var(--brand-mist);
+  border-radius: var(--radius-sm);
+  background: rgba(230, 237, 243, 0.36);
+  padding: 10px 14px;
+}
+
+/* ---------- Practice & Review score details, error lists, review card modal & question form ---------- */
+
+.score-grid > div {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 10px 12px;
+}
+
+.score-grid dt {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.score-grid dd {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.submitted-answer,
+.article-revised-answer,
+.article-overall-comment,
+.answer-reference,
+.review-section {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.article-revised-answer {
+  border-left: 2.5px solid var(--brand-mist);
+  background: linear-gradient(100deg, rgba(230, 237, 243, 0.42), var(--surface-muted));
+}
+
+.review-list > li {
+  border-color: var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.review-list > li strong {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+.article-sentence-review-detail {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.article-sentence-review-detail > summary {
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+/* Add / Edit Review Card Modal */
+.modal-backdrop {
+  background: rgba(28, 39, 56, 0.34);
+}
+
+@supports (backdrop-filter: blur(5px)) {
+  .modal-backdrop {
+    backdrop-filter: blur(5px);
+  }
+}
+
+.error-confirmation-modal {
+  border-color: var(--border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.error-confirmation-modal .modal-header {
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--ice-fog-wash);
+}
+
+.error-confirmation-modal .modal-header .section-title strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.error-confirmation-intro .candidate-count {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--primary);
+  padding: 2px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.candidate-error-item {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+}
+
+.candidate-error-item.is-selected {
+  border-color: var(--brand-border);
+  background: rgba(243, 246, 249, 0.56);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.candidate-error-content strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.candidate-error-controls .choice-grid {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 3px;
+}
+
+.candidate-error-controls .choice-grid label:has(input:checked) {
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.custom-review-card-section {
+  border-color: var(--border-soft);
+  border-radius: var(--radius);
+  background: rgba(243, 246, 249, 0.52);
+}
+
+.custom-review-card-header .section-title strong {
+  font-family: var(--font-serif);
+}
+
+.custom-review-recommendations {
+  border: 1px solid var(--border-soft);
+  border-left: 2.5px solid var(--brand-mist);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  padding: 10px 14px;
+}
+
+.custom-review-recommendations li {
+  font-family: var(--font-serif);
+  line-height: 1.7;
+}
+
+.custom-review-card-form textarea {
+  font-family: var(--font-serif);
+  line-height: 1.75;
+}
+
+.error-confirmation-footer {
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--card);
+}
+
+/* Question Create / Edit Form */
+.question-form-panel {
+  border-color: var(--border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(60% 45% at 100% 0%, rgba(198, 212, 225, 0.16), transparent 65%),
+    var(--card);
+}
+
+.question-form-panel textarea {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: 1.8;
+}
+
+.question-form-panel .checkbox-field {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  padding: 6px 14px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.question-form-panel .checkbox-field:has(input:checked) {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  .workspace:has(> .review-subview-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-bottom: var(--space-6);
+  }
+
+  .workspace > .review-subview-page,
+  .review-subview-page > .review-surface {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .review-subview-page > .review-surface > * {
+    flex-shrink: 0;
+  }
+
+  .review-subview-page .review-result-grid,
+  .review-subview-page .review-attempt-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .review-subview-page .review-result-comparison-card,
+  .review-subview-page .review-result-score-card,
+  .review-subview-page .review-attempt-history {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .review-subview-page .review-attempt-history {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 960px) {
+  .review-result-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Full-width literary list & Snow Country full detail (Answer History & Question Management) ---------- */
+
+.dossier-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.answer-records-page .dossier-filter-bar,
+.question-page .anthology-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: rgba(251, 252, 253, 0.88);
+  padding: 10px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  .page-content > .target-list-panel > .dossier-list-pane,
+  .page-content > .target-list-panel > .dossier-empty-card {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .review-page .review-workbench > .table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px 2px 8px;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* Keep full-width detail pages inside one desktop screen with smooth internal scrolling */
+  .workspace:has(> .page-content > .full-detail-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-bottom: var(--space-6);
+  }
+
+  .workspace > .page-content:has(> .full-detail-page),
+  .page-content > .full-detail-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    gap: var(--space-4);
+  }
+
+  .full-detail-page > * {
+    flex-shrink: 0;
+  }
+
+  .full-detail-page > .question-detail-panel,
+  .full-detail-page > .answer-record-detail-workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* New / edit question: the card fills the screen, the fields scroll inside it and the save row stays in reach */
+  .workspace:has(> .page-content > .question-form-panel) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-bottom: var(--space-6);
+  }
+
+  .workspace > .page-content:has(> .question-form-panel) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    gap: var(--space-4);
+  }
+
+  .page-content:has(> .question-form-panel) > * {
+    flex-shrink: 0;
+  }
+
+  .page-content > .question-form-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .question-form-panel > .question-edit-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    margin: -4px;
+    padding: 4px;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .question-form-panel > .question-edit-form > .action-row {
+    position: sticky;
+    z-index: 1;
+    bottom: -4px;
+    background: linear-gradient(180deg, rgba(251, 252, 253, 0) 0%, var(--card) 35%);
+    padding: var(--space-4) 0 4px;
+  }
+}
+
+.dossier-filter-bar label,
+.anthology-filter-fields label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.dossier-filter-bar label > span,
+.anthology-filter-fields label > span {
+  white-space: nowrap;
+}
+
+.dossier-filter-bar select,
+.dossier-filter-bar input,
+.anthology-filter-fields select,
+.anthology-filter-fields input {
+  width: auto;
+  min-width: 78px;
+  min-height: 32px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font-size: var(--text-sm);
+}
+
+.dossier-filter-bar input,
+.anthology-filter-fields input {
+  background: var(--card);
+}
+
+.dossier-filter-bar select,
+.anthology-filter-fields select {
+  padding-right: 30px;
+  background-position: right 9px center, 0 0;
+}
+
+.dossier-filter-bar input {
+  width: 74px;
+}
+
+.anthology-filter-bar {
+  justify-content: space-between;
+}
+
+.anthology-type-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.anthology-type-tabs button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 4px 12px 6px;
+  font-size: var(--text-sm);
+  box-shadow: none;
+}
+
+.anthology-type-tabs button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.anthology-type-tabs button.is-active {
+  color: var(--primary);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.anthology-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.anthology-filter-fields input {
+  width: 96px;
+}
+
+.dossier-empty-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dossier-empty-card > .empty-state {
+  flex: 1 1 auto;
+  min-height: 260px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dossier-list-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dossier-pane-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 12px var(--space-5);
+}
+
+.dossier-pane-header strong {
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.dossier-pane-header > span {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.dossier-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.dossier-item {
+  border-bottom: 1px solid var(--border-soft);
+  transition: background-color 140ms ease;
+}
+
+.dossier-item:last-child {
+  border-bottom: 0;
+}
+
+.dossier-item:hover {
+  background: rgba(236, 242, 248, 0.62);
+}
+
+.dossier-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-5);
+}
+
+.dossier-item-button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 14px var(--space-5);
+  text-align: left;
+  box-shadow: none;
+}
+
+.dossier-item-row .dossier-item-button {
+  padding-right: 0;
+}
+
+.dossier-item-button:hover:not(:disabled),
+.dossier-item-button:active:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.dossier-item-main {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 5px;
+}
+
+.dossier-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.dossier-type-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  color: var(--brand-strong);
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.dossier-type-pill.is-article {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+
+.dossier-type-pill.is-correction {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dossier-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+}
+
+.dossier-status-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.dossier-status-dot.is-enabled::before {
+  background: var(--success);
+}
+
+.dossier-item-primary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dossier-item-secondary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.dossier-item-aside {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.dossier-score-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dossier-score-readout > strong {
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.dossier-mini-seal {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dossier-mini-seal.is-good {
+  border-color: var(--brand-mist);
+  color: var(--brand);
+}
+
+.dossier-mini-seal.is-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.dossier-row-chevron {
+  color: var(--brand-mist);
+  font-size: 18px;
+  line-height: 1;
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.dossier-item:hover .dossier-row-chevron {
+  color: var(--primary);
+  transform: translateX(2px);
+}
+
+.dossier-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.dossier-practice-btn {
+  min-height: 30px;
+  margin-right: 4px;
+  border-color: var(--brand-border);
+  background: var(--card);
+  color: var(--primary);
+  padding: 3px 12px;
+  font-size: var(--text-xs);
+}
+
+.dossier-list-pane > .pagination-bar,
+.dossier-empty-card > .pagination-bar {
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: transparent;
+  padding: 10px var(--space-5);
+  box-shadow: none;
+}
+
+/* ---------- Full-width detail pages (Snow Country aesthetic, zero horizontal scroll) ---------- */
+
+.detail-pager-group {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 252, 253, 0.88);
+  padding: 2px;
+}
+
+.detail-pager-group button {
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 4px 12px;
+  font-size: var(--text-xs);
+  box-shadow: none;
+}
+
+.detail-pager-group button:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--foreground);
+  box-shadow: none;
+}
+
+/* Question detail card: delicate bamboo sprig in the quiet corner instead of repeating susuki */
+.question-page .full-detail-page > .question-detail-panel {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    url("/illustrations/ornament-bamboo.webp") right -18px bottom -14px / 150px auto no-repeat,
+    var(--card);
+  padding: 0;
+  box-shadow: var(--shadow-md);
+}
+
+/* The detail card fills the screen height; without this the grid rows stretch and pad the meta strip */
+.question-page .short-question-detail,
+.question-page .article-question-detail {
+  align-content: start;
+}
+
+.question-page .question-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: linear-gradient(100deg, rgba(230, 237, 243, 0.52) 0%, rgba(251, 252, 253, 0.92) 55%, var(--card) 100%);
+  padding: 13px var(--space-6);
+}
+
+.question-page .question-meta-tags {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.question-page .question-meta-tags .tag-chip-row {
+  flex-wrap: wrap;
+}
+
+.question-page .question-detail-notes {
+  border-bottom-color: var(--border-soft);
+}
+
+.question-page .question-detail-notes > div + div {
+  border-left-color: var(--border-soft);
+}
+
+.question-page .short-question-comparison,
+.question-page .article-question-comparison {
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.question-page .short-question-comparison-row {
+  border-top-color: var(--border-soft);
+}
+
+.question-page .short-question-text p,
+.question-page .short-question-additional-answer p,
+.question-page .article-question-segment-text p {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+/* Answer record detail card */
+.answer-records-page .answer-record-detail-workspace {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+}
+
+.answer-records-page .answer-record-meta-strip {
+  border-bottom-color: var(--border-soft);
+  background: linear-gradient(100deg, rgba(230, 237, 243, 0.52) 0%, rgba(251, 252, 253, 0.92) 55%, var(--card) 100%);
+  padding: 12px var(--space-6);
+}
+
+/* Compact single-row Snow Country score band */
+.answer-records-page .answer-record-score-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px var(--space-5);
+  border-bottom: 1px solid var(--border-soft);
+  background: linear-gradient(100deg, var(--card) 0%, var(--surface-muted) 100%);
+  padding: 11px var(--space-6);
+}
+
+.answer-record-score-compact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.answer-record-score-label {
+  color: var(--brand-mist);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.answer-record-score-compact > strong {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.answer-record-score-compact > strong small {
+  margin-left: 4px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.answer-record-score-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  align-self: center;
+  border: 1.5px solid var(--accent);
+  border-radius: 5px;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-6deg);
+}
+
+.answer-record-score-seal.is-good {
+  border-color: var(--brand-mist);
+  color: var(--brand);
+}
+
+.answer-record-score-seal.is-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.answer-records-page .answer-record-dimension-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-5);
+}
+
+.answer-records-page .answer-record-dimension-scores > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.answer-records-page .answer-record-dimension-scores > div + div {
+  border-left: 1px solid var(--border-soft);
+  padding-left: var(--space-4);
+}
+
+.answer-records-page .answer-record-dimension-scores dt {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.answer-records-page .answer-record-dimension-scores dd {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.answer-records-page .answer-record-overall-feedback {
+  background:
+    url("/illustrations/ornament-maple.webp") right -10px top -32px / 160px auto no-repeat,
+    linear-gradient(100deg, rgba(216, 229, 241, 0.45) 0%, rgba(234, 241, 247, 0.28) 50%, rgba(251, 252, 253, 0.6) 100%);
+  padding: 12px var(--space-6);
+  padding-right: 160px;
+}
+
+.answer-records-page .answer-record-content-row {
+  border-bottom-color: var(--border-soft);
+  padding: 14px var(--space-6);
+}
+
+.answer-records-page .answer-record-content-row p,
+.answer-records-page .answer-record-aligned-source p,
+.answer-records-page .answer-record-aligned-responses p {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.answer-records-page .answer-record-aligned-row + .answer-record-aligned-row,
+.answer-records-page .answer-record-aligned-header,
+.answer-records-page .answer-record-aligned-responses {
+  border-color: var(--border-soft);
 }
 
 @media (max-width: 640px) {
-  .import-upload-heading {
-    min-height: 0;
-    padding-right: 0;
-    background: none;
+  /* The four row actions would squeeze the question text to a sliver, so they drop below it */
+  .dossier-item-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .dossier-item-row .dossier-item-button {
+    padding: 14px 0 var(--space-2);
+  }
+
+  .dossier-row-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  .dossier-filter-bar,
+  .anthology-filter-bar {
+    padding: 12px;
+  }
+
+  .dossier-filter-bar select,
+  .dossier-filter-bar input,
+  .anthology-filter-fields select,
+  .anthology-filter-fields input {
+    min-height: 44px;
+  }
+
+  .anthology-type-tabs button,
+  .dossier-practice-btn,
+  .dossier-row-actions .review-ghost-action {
+    min-height: 44px;
+  }
+
+  .answer-records-page .answer-record-dimension-scores > div + div {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .answer-records-page .answer-record-overall-feedback {
+    padding-right: var(--space-4);
+    background: linear-gradient(100deg, rgba(216, 229, 241, 0.45) 0%, rgba(251, 252, 253, 0.7) 100%);
   }
 }
 
@@ -388,13 +3019,14 @@
 /*
  * The header keeps its natural height so the title lines up with every other page; the banner
  * instead reaches up into the workspace padding and down into the gap below the header.
+ * Full-width detail pages (answer history, question management) nest their header one level deeper.
  */
-.page-content > .page-header {
+:is(.page-content, .full-detail-page) > .page-header {
   position: relative;
   isolation: isolate;
 }
 
-.page-content > .page-header::before {
+:is(.page-content, .full-detail-page) > .page-header::before {
   content: "";
   position: absolute;
   top: calc(var(--space-5) * -1);
@@ -410,20 +3042,19 @@
 }
 
 @media (min-width: 1100px) {
-  .page-content > .page-header::before {
+  :is(.page-content, .full-detail-page) > .page-header::before {
     top: calc(var(--space-8) * -1);
   }
 }
 
-/* Pull the weathered wood of these two scenes toward the cool palette of the rest of the page */
-.page-content:has(> .page-header .practice-tabs) > .page-header::before,
-.question-page > .page-header::before {
+/* Pull the weathered wood of the practice veranda toward the cool palette of the rest of the page */
+.page-content:has(> .page-header .practice-tabs) > .page-header::before {
   filter: saturate(0.55) brightness(1.04);
 }
 
 /* On narrow screens the header wraps over the scenery, so the text would sit on top of it */
 @media (max-width: 860px) {
-  .page-content > .page-header::before {
+  :is(.page-content, .full-detail-page) > .page-header::before {
     display: none;
   }
 }

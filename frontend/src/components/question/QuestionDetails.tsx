@@ -10,17 +10,20 @@ type QuestionDetailProps = {
 }
 
 function QuestionMetaStrip({ question, english, text }: QuestionDetailProps) {
+  const hasFlags = question.spoken || question.business || question.exam
   return (
     <dl className="question-meta-strip" aria-label={text('题目信息', 'Question information')}>
       <div><dt>{text('题型', 'Type')}</dt><dd>{formatQuestionType(question.questionType, english)}</dd></div>
       <div><dt>{text('等级/难度', 'Level / difficulty')}</dt><dd>{question.level} / {question.difficulty}</dd></div>
       <div><dt>{text('来源', 'Source')}</dt><dd><span className={question.sourceType === 'AI' ? 'data-badge is-brand' : 'data-badge'}>{formatQuestionSourceType(question.sourceType, english)}</span></dd></div>
       <div><dt>{text('状态', 'Status')}</dt><dd><span className={question.enabled ? 'data-badge is-success' : 'data-badge'}>{question.enabled ? text('启用', 'Enabled') : text('停用', 'Disabled')}</span></dd></div>
-      <div><dt>{text('属性', 'Properties')}</dt><dd>{formatQuestionFlags(question, english)}</dd></div>
-      <div className="question-meta-tags">
-        <dt>{text('标签', 'Tags')}</dt>
-        <dd><span className="tag-chip-row">{question.tags.map((tag) => <span key={tag.id}>{getTagDisplayName(tag, english)}</span>)}</span></dd>
-      </div>
+      {hasFlags ? <div><dt>{text('属性', 'Properties')}</dt><dd>{formatQuestionFlags(question, english)}</dd></div> : null}
+      {question.tags.length > 0 ? (
+        <div className="question-meta-tags">
+          <dt>{text('标签', 'Tags')}</dt>
+          <dd><span className="tag-chip-row">{question.tags.map((tag) => <span key={tag.id}>{getTagDisplayName(tag, english)}</span>)}</span></dd>
+        </div>
+      ) : null}
     </dl>
   )
 }
