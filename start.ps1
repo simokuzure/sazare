@@ -185,8 +185,10 @@ try {
     }
 
     Write-Host '检查 Docker 引擎……'
-    $engine = Invoke-CheckedCommand -Name 'docker-info' -FilePath 'docker.exe' `
-        -Arguments @('info', '--format', '{{.OSType}}') -TimeoutSeconds 10 -AllowFailure
+    # docker info 会枚举 CLI 插件，在部分机器上接近 10 秒；docker version 只询问引擎，足以判断是否就绪和容器类型。
+    $engineArguments = @('version', '--format', '{{.Server.Os}}')
+    $engine = Invoke-CheckedCommand -Name 'docker-engine' -FilePath 'docker.exe' `
+        -Arguments $engineArguments -TimeoutSeconds 30 -AllowFailure
     if (-not $engine) {
         Write-Host '自动启动 Docker Desktop，最多等待 120 秒……'
         try {
@@ -196,7 +198,7 @@ try {
             throw "Docker Desktop 未能启动，请先处理其窗口中的错误再重试。$($_.Exception.Message)"
         }
         $engine = Invoke-CheckedCommand -Name 'docker-ready' -FilePath 'docker.exe' `
-            -Arguments @('info', '--format', '{{.OSType}}') -TimeoutSeconds 10
+            -Arguments $engineArguments -TimeoutSeconds 30
     }
     if ($engine.Trim() -ne 'linux') { throw '本项目需要 Linux 容器，请将 Docker Desktop 切换到 Linux 容器模式。' }
 
