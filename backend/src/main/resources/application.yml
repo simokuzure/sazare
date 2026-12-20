@@ -20,6 +20,11 @@ spring:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
       idle-timeout: 60000
       connection-timeout: 30000
+  flyway:
+    # 引入 Flyway 前的数据库已由 schema.sql 与 seed.sql 初始化，对应 V1、V2。
+    # 基线定在 V2：避免已有库重跑 V2 的 upsert，覆盖本地修改过的默认数据。
+    baseline-on-migrate: true
+    baseline-version: 2
 
 app:
   access:

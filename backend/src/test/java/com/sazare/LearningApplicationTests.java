@@ -10,7 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest
+// 只验证容器装配，不连接数据库；数据库迁移由 *DatabaseTest 在测试库上覆盖。
+@SpringBootTest(properties = "spring.flyway.enabled=false")
 class LearningApplicationTests {
 
 	@MockitoBean

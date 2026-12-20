@@ -27,6 +27,7 @@ class SecurityConfigTest {
 
     @Nested
     @SpringBootTest(properties = {
+            "spring.flyway.enabled=false",
             "app.access.username=" + USERNAME,
             "app.access.password=" + PASSWORD,
             "app.access.remember-me-key=test-remember-me-key-with-32-chars!!",
@@ -97,7 +98,7 @@ class SecurityConfigTest {
     }
 
     @Nested
-    @SpringBootTest
+    @SpringBootTest(properties = "spring.flyway.enabled=false")
     @AutoConfigureMockMvc
     class WhenPasswordNotConfigured {
 

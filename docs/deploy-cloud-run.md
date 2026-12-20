@@ -239,19 +239,29 @@ gcloud run services update sazare --region $Region --min-instances 0
 
 ## 7. 预算提醒与到期处理
 
-1. 在控制台 **Billing → Budgets & alerts** 创建预算，金额 5 美元，提醒阈值设为 20%（1 美元）和 100%。
+1. 创建只覆盖本项目的月度预算，金额约 5 美元（结算账号币种为日元时填 800 JPY），提醒阈值设为 20%、100% 和预测 100%。抵扣项只保留免费额度和折扣，**不计入试用赠金**，否则赠金抵扣后的净额始终为 0，提醒永远不会触发：
+
+   ```powershell
+   gcloud services enable billingbudgets.googleapis.com
+   gcloud billing budgets create --billing-account=<结算账号 ID> --display-name=sazare-monthly `
+     --budget-amount=800JPY --calendar-period=month --filter-projects=projects/<项目 ID> `
+     --credit-types-treatment=include-specified-credits `
+     --filter-credit-types=DISCOUNT,FREE_TIER,SUSTAINED_USAGE_DISCOUNT,COMMITTED_USAGE_DISCOUNT,COMMITTED_USAGE_DISCOUNT_DOLLAR_BASE,SUBSCRIPTION_BENEFIT `
+     --threshold-rule=percent=0.2 --threshold-rule=percent=1.0 --threshold-rule=percent=1.0,basis=forecasted-spend
+   ```
+
+   预算只发邮件，不会停服务。
 2. 在日历中设置试用到期前一周的提醒：升级为付费账号，并确认 `min-instances` 为 0。
 
 ## 8. 日常运维
 
 ### 数据库结构变更
 
-云端没有自动迁移。修改表结构后，把 SQL 文件拷进本地容器，对 Neon 执行：
+表结构由 Flyway 管理。在 `backend/src/main/resources/db/migration/` 新增 `V3__<说明>.sql` 这类文件，重新构建并部署即可：新实例启动时会先在 Neon 上执行尚未执行的迁移，再开始接收请求。本地后端启动时同样会迁移本地库。
 
-```powershell
-docker cp .\backend\src\main\resources\db\migrations\<文件>.sql sazare-postgres:/tmp/migration.sql
-docker compose exec -T -e NEON_URL postgres sh -c 'psql "$NEON_URL" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/migration.sql'
-```
+- 已执行过的迁移文件不要再改，Flyway 会校验其内容，改了会导致启动失败。
+- 迁移失败时新版本启动不起来，Cloud Run 会继续使用上一个版本，线上不受影响。修正后重新部署即可。
+- 从本地库迁过去的 Neon 没有迁移记录，第一次启动时 Flyway 会按配置把它登记为 V2 基线，不会重跑建表和默认数据。
 
 ### 把 Neon 数据备份到本地
 
