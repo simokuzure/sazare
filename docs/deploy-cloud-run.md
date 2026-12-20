@@ -30,11 +30,23 @@
 
 ## 1. 创建 Neon 数据库
 
-1. 在 Neon 控制台新建项目，区域选 **AWS US East (N. Virginia)**，Postgres 版本选 16（与本地一致）。
-2. 在 Connection Details 中关闭 **Connection pooling**，复制直连地址（主机名不含 `-pooler`），形如：
+1. 在 Neon 控制台新建项目，区域选 **AWS US East (N. Virginia)**。Postgres 版本可以用 Neon 的默认值（目前是 18）：本地 16 的数据可以直接导入更高版本。
+2. 点项目首页的 **Connect**，关闭 **Connection pooling**，复制直连地址（主机名不含 `-pooler`），形如：
 
    ```
-   postgresql://neondb_owner:<密码>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://neondb_owner:<密码>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+
+3. 用记事本把地址保存到仓库根目录的 `.env.neon`（单行，已被 git 忽略），避免密码留在 PowerShell 历史记录里：
+
+   ```powershell
+   notepad .env.neon
+   ```
+
+   后续命令通过环境变量引用它：
+
+   ```powershell
+   $env:NEON_URL = (Get-Content .env.neon -Raw).Trim()
    ```
 
 ## 2. 迁移本地数据
@@ -55,13 +67,13 @@ docker compose exec -T postgres pg_dump -U sazare_user -d sazare --no-owner --no
 docker cp sazare-postgres:/tmp/sazare.dump .\sazare_local.dump
 ```
 
-用同一个容器里的 `pg_restore` 导入 Neon（把地址换成第 1 步复制的直连地址）：
+用同一个容器里的 `pg_restore` 导入 Neon。单事务执行，中途出错会整体回滚：
 
 ```powershell
-docker compose exec -T postgres pg_restore --no-owner --no-privileges --exit-on-error -d "postgresql://neondb_owner:<密码>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require" /tmp/sazare.dump
+docker compose exec -T -e NEON_URL postgres sh -c 'pg_restore --no-owner --no-privileges --single-transaction --exit-on-error -d "$NEON_URL" /tmp/sazare.dump'
 ```
 
-分别在本地和 Neon 执行下面的查询，两边结果应完全一致：
+分别在本地和 Neon（`psql "$NEON_URL"`）执行下面的查询，两边结果应完全一致。Neon 的默认排序规则与本地不同，结果行的先后顺序可能不一样，按表名对照即可：
 
 ```sql
 select 'questions' as table_name, count(*) from questions
@@ -109,6 +121,7 @@ Remove-Item .\cleanup-policy.json
 ### 创建密钥
 
 数据库用户名、连接地址不算机密，用普通环境变量传入；只有 4 个值放进 Secret Manager，控制在免费的 6 个版本以内。
+如果文本功能使用 OpenAI（`AI_PROVIDER=openai`），再加一个 `sazare-openai-api-key`，共 5 个。
 
 下面的函数把值写进临时文件再上传。不要用管道传值：Windows PowerShell 会在末尾追加换行符，导致口令不匹配。
 
@@ -140,20 +153,22 @@ New-SazareSecret 'sazare-google-ai-api-key' '<Gemini API Key>'
 - 轮换密钥时，用 `gcloud secrets versions add` 添加新版本，再用 `gcloud secrets versions destroy` 销毁旧版本，否则会超出免费的 6 个版本。
 - 更换 remember-me 密钥或登录口令，所有设备都需要重新登录。
 
-允许 Cloud Run 的运行身份读取密钥：
+允许 Cloud Run 的运行身份读取这些密钥。按单个密钥授权，不影响项目里的其他密钥：
 
 ```powershell
 $ProjectNumber = gcloud projects describe $Project --format='value(projectNumber)'
-gcloud projects add-iam-policy-binding $Project --member="serviceAccount:$ProjectNumber-compute@developer.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+foreach ($name in 'sazare-access-password', 'sazare-remember-me-key', 'sazare-db-password', 'sazare-google-ai-api-key') {
+    gcloud secrets add-iam-policy-binding $name --member="serviceAccount:$ProjectNumber-compute@developer.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+}
 ```
 
 ## 4. 构建镜像
 
-用 Cloud Build 构建并推送（`.gitignore` 中的 `.env` 不会被上传）：
+用 Cloud Build 构建并推送。`.gcloudignore` 沿用 `.gitignore` 和 `.dockerignore` 的规则，`.env*` 不会被上传，可以先用 `gcloud meta list-files-for-upload .` 确认：
 
 ```powershell
 $Tag = git rev-parse --short HEAD
-gcloud builds submit --tag "$Repo/sazare:$Tag" --timeout=20m
+gcloud builds submit --region=$Region --tag "$Repo/sazare:$Tag" --timeout=30m
 ```
 
 Cloud Build 会把源码包存到 `gs://<项目 ID>_cloudbuild` 存储桶，这个桶不在 Always Free 范围内。构建完成后建议加一条生命周期规则，自动删除 7 天前的源码包：
@@ -187,6 +202,8 @@ gcloud run deploy sazare `
   --set-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require,SPRING_DATASOURCE_USERNAME=neondb_owner,APP_ACCESS_USERNAME=sazare" `
   --set-secrets "SPRING_DATASOURCE_PASSWORD=sazare-db-password:latest,GOOGLE_AI_API_KEY=sazare-google-ai-api-key:latest,APP_ACCESS_PASSWORD=sazare-access-password:latest,APP_REMEMBER_ME_KEY=sazare-remember-me-key:latest"
 ```
+
+文本功能使用 OpenAI 时，在 `--set-env-vars` 里加上 `AI_PROVIDER=openai` 和模型名，在 `--set-secrets` 里加上 `OPENAI_API_KEY=sazare-openai-api-key:latest`。`.env` 里的其他非密钥配置（如 `SPEECH_TRANSCRIPTION_MODE`、模型名）也要同样带上。
 
 参数说明：
 
@@ -233,14 +250,17 @@ gcloud run services update sazare --region $Region --min-instances 0
 
 ```powershell
 docker cp .\backend\src\main\resources\db\migrations\<文件>.sql sazare-postgres:/tmp/migration.sql
-docker compose exec -T postgres psql "<Neon 直连地址>" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/migration.sql
+docker compose exec -T -e NEON_URL postgres sh -c 'psql "$NEON_URL" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/migration.sql'
 ```
 
 ### 把 Neon 数据备份到本地
 
+`pg_dump` 不能导出比自己版本更高的服务器，本地容器是 16，所以要用与 Neon 主版本一致的客户端镜像（下面以 18 为例）：
+
 ```powershell
-docker compose exec -T postgres pg_dump "<Neon 直连地址>" --no-owner --no-privileges -Fc -f /tmp/neon-backup.dump
-docker cp sazare-postgres:/tmp/neon-backup.dump ".\neon-backup-$(Get-Date -Format yyyyMMdd).dump"
+$env:NEON_URL = (Get-Content .env.neon -Raw).Trim()
+$Backup = 'C:\Users\Administrator\Documents\Codex\sazare-backups'
+docker run --rm -e NEON_URL -v "${Backup}:/backup" postgres:18-alpine sh -c 'pg_dump "$NEON_URL" --no-owner --no-privileges -Fc -f /backup/neon-$(date +%Y%m%d).dump'
 ```
 
 ### 后台标签补全

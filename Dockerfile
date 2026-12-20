@@ -11,7 +11,8 @@ FROM eclipse-temurin:25-jdk AS backend
 WORKDIR /build/backend
 COPY backend/.mvn .mvn
 COPY backend/mvnw backend/pom.xml ./
-RUN ./mvnw -B -q dependency:go-offline
+# 从 Windows 上传的源码会丢失可执行权限
+RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 COPY backend/src src
 COPY --from=frontend /build/frontend/dist src/main/resources/static
 RUN ./mvnw -B -q package -DskipTests
