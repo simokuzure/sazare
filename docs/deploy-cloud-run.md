@@ -1,0 +1,273 @@
+# 部署到 Google Cloud Run + Neon
+
+单容器部署：前端打包产物由 Spring Boot 在根路径托管，接口位于 `/api`，数据库使用 Neon 免费版。
+本地开发不受影响：不设置 `APP_ACCESS_PASSWORD` 时不启用登录保护，`start.ps1` 照常使用。
+
+```
+浏览器 ──HTTPS──> Cloud Run（us-east4，单实例）──JDBC/SSL──> Neon（aws-us-east-1）
+                         │
+                         └──HTTPS──> Gemini API
+浏览器 ──wss（临时 token）──> Gemini Live（语音转写）
+```
+
+## 费用说明
+
+| 资源 | 免费额度 | 本方案用量 |
+| --- | --- | --- |
+| Cloud Run（按请求计费） | 每月 180,000 vCPU 秒、360,000 GiB 秒、200 万请求 | 个人使用远低于额度 |
+| Artifact Registry | 0.5 GiB 存储 | 清理策略只保留最近 2 个镜像 |
+| Secret Manager | 6 个有效版本、每月 1 万次访问 | 4 个密钥 |
+| Neon Free | 每项目每月 100 CU 小时、1 GB 存储 | 空闲 5 分钟自动挂起 |
+
+注意：
+
+- 300 美元试用赠金**不能**支付 AI Studio 的 Gemini API 费用，AI 调用仍走 Gemini API 自己的免费档或付费档。
+- 预算提醒只发通知，不会停止服务；真正的费用上限是 `--max-instances=1`。
+- 试用 90 天到期前必须升级为付费账号，否则账号关闭，30 天后资源被删除。升级后剩余赠金仍可使用。
+- 在中国大陆访问 `*.run.app` 和 Gemini 语音地址需要代理。
+
+以下命令均在仓库根目录的 PowerShell 中执行。
+
+## 1. 创建 Neon 数据库
+
+1. 在 Neon 控制台新建项目，区域选 **AWS US East (N. Virginia)**，Postgres 版本选 16（与本地一致）。
+2. 在 Connection Details 中关闭 **Connection pooling**，复制直连地址（主机名不含 `-pooler`），形如：
+
+   ```
+   postgresql://neondb_owner:<密码>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+   ```
+
+## 2. 迁移本地数据
+
+先确认本地数据库不超过 Neon 免费版的 1 GB：
+
+```powershell
+docker compose exec -T postgres psql -U sazare_user -d sazare -c "select pg_size_pretty(pg_database_size('sazare'));"
+```
+
+在容器内导出（不要用 `>` 重定向：Windows PowerShell 会把二进制 dump 当文本重新编码，导致文件损坏）：
+
+```powershell
+docker compose exec -T postgres pg_dump -U sazare_user -d sazare --no-owner --no-privileges -Fc -f /tmp/sazare.dump
+```
+
+```powershell
+docker cp sazare-postgres:/tmp/sazare.dump .\sazare_local.dump
+```
+
+用同一个容器里的 `pg_restore` 导入 Neon（把地址换成第 1 步复制的直连地址）：
+
+```powershell
+docker compose exec -T postgres pg_restore --no-owner --no-privileges --exit-on-error -d "postgresql://neondb_owner:<密码>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require" /tmp/sazare.dump
+```
+
+分别在本地和 Neon 执行下面的查询，两边结果应完全一致：
+
+```sql
+select 'questions' as table_name, count(*) from questions
+union all select 'question_tags', count(*) from question_tags
+union all select 'question_answers', count(*) from question_answers
+union all select 'question_embeddings', count(*) from question_embeddings
+union all select 'user_answers', count(*) from user_answers
+union all select 'user_answer_errors', count(*) from user_answer_errors
+union all select 'review_cards', count(*) from review_cards
+union all select 'review_attempts', count(*) from review_attempts
+union all select 'tags', count(*) from tags
+union all select 'error_types', count(*) from error_types
+order by table_name;
+```
+
+`sazare_local.dump` 是迁移前的完整备份，请妥善保存，不要提交到 Git。
+
+## 3. 准备 GCP 资源
+
+```powershell
+$Project = '<你的项目 ID>'
+$Region = 'us-east4'
+$Repo = "$Region-docker.pkg.dev/$Project/sazare"
+gcloud config set project $Project
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com cloudbuild.googleapis.com
+```
+
+创建镜像仓库，并配置清理策略：只保留最近 2 个镜像，其余删除：
+
+```powershell
+gcloud artifacts repositories create sazare --repository-format=docker --location=$Region
+```
+
+```powershell
+@'
+[
+  {"name": "keep-latest-2", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 2}},
+  {"name": "delete-others", "action": {"type": "Delete"}, "condition": {"tagState": "any"}}
+]
+'@ | Set-Content -Encoding ascii .\cleanup-policy.json
+gcloud artifacts repositories set-cleanup-policies sazare --location=$Region --policy=.\cleanup-policy.json --no-dry-run
+Remove-Item .\cleanup-policy.json
+```
+
+### 创建密钥
+
+数据库用户名、连接地址不算机密，用普通环境变量传入；只有 4 个值放进 Secret Manager，控制在免费的 6 个版本以内。
+
+下面的函数把值写进临时文件再上传。不要用管道传值：Windows PowerShell 会在末尾追加换行符，导致口令不匹配。
+
+```powershell
+function New-SazareSecret([string]$Name, [string]$Value) {
+    $file = New-TemporaryFile
+    [IO.File]::WriteAllText($file.FullName, $Value)
+    gcloud secrets create $Name --data-file=$($file.FullName)
+    Remove-Item $file.FullName
+}
+
+function New-RandomSecret([int]$Bytes) {
+    $buffer = New-Object byte[] $Bytes
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
+    return [Convert]::ToBase64String($buffer)
+}
+
+$AccessPassword = New-RandomSecret 24
+New-SazareSecret 'sazare-access-password' $AccessPassword
+New-SazareSecret 'sazare-remember-me-key' (New-RandomSecret 48)
+New-SazareSecret 'sazare-db-password' '<Neon 密码>'
+New-SazareSecret 'sazare-google-ai-api-key' '<Gemini API Key>'
+"登录口令：$AccessPassword"   # 记到密码管理器里
+```
+
+说明：
+
+- 登录口令至少 16 位，remember-me 密钥至少 32 位，否则应用拒绝启动。应用没有登录失败限流，安全性全靠口令足够长。
+- 轮换密钥时，用 `gcloud secrets versions add` 添加新版本，再用 `gcloud secrets versions destroy` 销毁旧版本，否则会超出免费的 6 个版本。
+- 更换 remember-me 密钥或登录口令，所有设备都需要重新登录。
+
+允许 Cloud Run 的运行身份读取密钥：
+
+```powershell
+$ProjectNumber = gcloud projects describe $Project --format='value(projectNumber)'
+gcloud projects add-iam-policy-binding $Project --member="serviceAccount:$ProjectNumber-compute@developer.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+```
+
+## 4. 构建镜像
+
+用 Cloud Build 构建并推送（`.gitignore` 中的 `.env` 不会被上传）：
+
+```powershell
+$Tag = git rev-parse --short HEAD
+gcloud builds submit --tag "$Repo/sazare:$Tag" --timeout=20m
+```
+
+Cloud Build 会把源码包存到 `gs://<项目 ID>_cloudbuild` 存储桶，这个桶不在 Always Free 范围内。构建完成后建议加一条生命周期规则，自动删除 7 天前的源码包：
+
+```powershell
+@'
+{"rule": [{"action": {"type": "Delete"}, "condition": {"age": 7}}]}
+'@ | Set-Content -Encoding ascii .\lifecycle.json
+gcloud storage buckets update "gs://$($Project)_cloudbuild" --lifecycle-file=.\lifecycle.json
+Remove-Item .\lifecycle.json
+```
+
+也可以在本地构建后直接推送，不经过 Cloud Build：
+
+```powershell
+gcloud auth configure-docker "$Region-docker.pkg.dev"
+docker build -t "$Repo/sazare:$Tag" .
+docker push "$Repo/sazare:$Tag"
+```
+
+## 5. 部署
+
+```powershell
+gcloud run deploy sazare `
+  --image "$Repo/sazare:$Tag" `
+  --region $Region `
+  --allow-unauthenticated `
+  --memory 1Gi --cpu 1 --cpu-boost `
+  --min-instances 0 --max-instances 1 `
+  --timeout 360 `
+  --set-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require,SPRING_DATASOURCE_USERNAME=neondb_owner,APP_ACCESS_USERNAME=sazare" `
+  --set-secrets "SPRING_DATASOURCE_PASSWORD=sazare-db-password:latest,GOOGLE_AI_API_KEY=sazare-google-ai-api-key:latest,APP_ACCESS_PASSWORD=sazare-access-password:latest,APP_REMEMBER_ME_KEY=sazare-remember-me-key:latest"
+```
+
+参数说明：
+
+- `--allow-unauthenticated`：访问控制由应用内的口令登录负责（Spring Security）。
+- `--max-instances 1`：防止意外扩容，同时是费用上限。
+- `--timeout 360`：覆盖 AI 请求最长 300 秒的超时。
+- 不要设置 `DB_POOL_MIN_IDLE`：保持 0 才能让 Neon 在空闲时挂起。常驻连接会让 Neon 一个月用掉约 186 CU 小时，超过免费的 100。
+
+部署完成后打开命令输出的 `https://sazare-xxx.run.app`：
+
+1. 未登录时应跳转到登录页，用户名 `sazare`，口令为上面生成的值。
+2. 登录后核对历史作答、复习卡片。
+3. 实测 AI 出题、评分，以及手机麦克风语音转写。
+
+后续更新只需重新执行第 4、5 步；第 5 步可简化为 `gcloud run deploy sazare --image "$Repo/sazare:$Tag" --region $Region`，其余配置会保留。
+
+## 6. 可选：试用期内消除冷启动
+
+试用期内可以常驻 1 个实例，费用由赠金支付：
+
+```powershell
+gcloud run services update sazare --region $Region --min-instances 1
+```
+
+它只能消除 Java 的启动时间：Neon 仍会在 5 分钟无查询后挂起，下一条查询需要约 1 秒唤醒。
+按请求计费时，空闲实例的 CPU 同样被限流，后台标签补全仍依赖启动补偿。
+
+**试用到期前**务必切回 0，否则升级为付费账号后会持续扣费：
+
+```powershell
+gcloud run services update sazare --region $Region --min-instances 0
+```
+
+## 7. 预算提醒与到期处理
+
+1. 在控制台 **Billing → Budgets & alerts** 创建预算，金额 5 美元，提醒阈值设为 20%（1 美元）和 100%。
+2. 在日历中设置试用到期前一周的提醒：升级为付费账号，并确认 `min-instances` 为 0。
+
+## 8. 日常运维
+
+### 数据库结构变更
+
+云端没有自动迁移。修改表结构后，把 SQL 文件拷进本地容器，对 Neon 执行：
+
+```powershell
+docker cp .\backend\src\main\resources\db\migrations\<文件>.sql sazare-postgres:/tmp/migration.sql
+docker compose exec -T postgres psql "<Neon 直连地址>" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/migration.sql
+```
+
+### 把 Neon 数据备份到本地
+
+```powershell
+docker compose exec -T postgres pg_dump "<Neon 直连地址>" --no-owner --no-privileges -Fc -f /tmp/neon-backup.dump
+docker cp sazare-postgres:/tmp/neon-backup.dump ".\neon-backup-$(Get-Date -Format yyyyMMdd).dump"
+```
+
+### 后台标签补全
+
+复习衍生题的标签由 AI 在后台补全。Cloud Run 按请求计费时，响应返回后 CPU 会被限流，补全可能中断。
+应用每次启动时会重新补全缺少标签的复习题（每次最多 50 道），所以最迟在下次冷启动后补齐。
+
+### 本地验证镜像
+
+```powershell
+docker build -t sazare .
+docker run --rm -p 8080:8080 `
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/sazare `
+  -e APP_ACCESS_PASSWORD=local-test-password-123 `
+  -e APP_REMEMBER_ME_KEY=local-test-remember-me-key-0123456789 `
+  sazare
+```
+
+打开 <http://localhost:8080>，应先跳转到登录页（用户名 `sazare`）。
+
+### 清理本地旧的 Redis 容器
+
+项目已不再使用 Redis，旧容器和数据卷可以删除：
+
+```powershell
+docker rm -f sazare-redis
+docker volume ls --filter name=redis_data
+```
+
+确认卷名后再执行 `docker volume rm <卷名>`。

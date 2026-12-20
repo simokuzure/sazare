@@ -34,6 +34,8 @@ public interface QuestionMapper {
 
     List<Question> selectQuestionsByIds(@Param("ids") List<Long> ids);
 
+    List<Long> selectUntaggedReviewDerivedQuestionIds(@Param("limit") int limit);
+
     int updateQuestion(Question question);
 
     int updateEnabled(
