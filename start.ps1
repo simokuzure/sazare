@@ -196,7 +196,7 @@ try {
     }
     if ($engine.Trim() -ne 'linux') { throw '本项目需要 Linux 容器，请将 Docker Desktop 切换到 Linux 容器模式。' }
 
-    Write-Host '启动 PostgreSQL 和 Redis，并等待健康检查……'
+    Write-Host '启动 PostgreSQL，并等待健康检查……'
     $null = Invoke-CheckedCommand -Name 'compose-up' -FilePath 'docker.exe' `
         -Arguments @('compose', 'up', '-d', '--wait', '--wait-timeout', '120') -TimeoutSeconds 600
     # 数据库结构与默认数据由后端启动时的 Flyway 迁移负责。
@@ -219,7 +219,7 @@ try {
     Wait-ServiceReady -Process $frontend -Name '前端' -Url 'http://localhost:5173'
 
     Write-Host '项目已启动：http://localhost:5173' -ForegroundColor Green
-    Write-Host '后端：http://localhost:8080/api | 按 Ctrl+C 停止前后端；PostgreSQL 和 Redis 保留运行。'
+    Write-Host '后端：http://localhost:8080/api | 按 Ctrl+C 停止前后端；PostgreSQL 保留运行。'
     while ($true) {
         foreach ($service in @($backend, $frontend)) {
             if ($service.HasExited) { throw "服务意外退出（退出码 $($service.ExitCode)），请查看 $logDirectory。" }

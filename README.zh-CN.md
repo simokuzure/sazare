@@ -79,7 +79,7 @@ AI 返回内容始终作为候选数据；错误分析只有在用户主动确�
 | --- | --- |
 | 后端 | Java 25、Spring Boot 4.0.7、Spring MVC、MyBatis 4.0.1、Maven Wrapper |
 | 前端 | React 19、TypeScript 5、Vite 7、Recharts 3、Oxlint |
-| 数据 | PostgreSQL 16、pgvector 0.8.6、Redis 7 |
+| 数据 | PostgreSQL 16、pgvector 0.8.6 |
 | 本地开发 | Docker Compose、Windows PowerShell |
 | AI | Google Gemini API |
 
@@ -95,7 +95,7 @@ sazare/
 │     ├─ db/migration/         Flyway 迁移脚本（结构与默认数据）
 │     └─ mapper/               MyBatis XML
 ├─ frontend/                   React 前端
-├─ docker-compose.yml          PostgreSQL 与 Redis
+├─ docker-compose.yml          PostgreSQL
 ├─ README.md                   英文项目说明（默认）
 ├─ README.zh-CN.md             中文项目说明
 └─ README.ja.md                日文项目说明
@@ -122,11 +122,11 @@ git clone https://github.com/simokuzure/sazare.git
 
 1. 首次复制 `.env.example` 为 `.env`，填写 AI 密钥；无密钥时可设 `AI_PROVIDER=mock`。
 2. 双击 `start.cmd`，或执行 `pwsh -File .\start.ps1`，自动启动全部服务。访问 `http://localhost:5173`。
-3. 按 `Ctrl+C` 停止前后端；PostgreSQL 和 Redis 保留运行。
+3. 按 `Ctrl+C` 停止前后端；PostgreSQL 保留运行。
 
 日志位于 `.codex-tmp/start/`。以下为手动启动步骤。
 
-### 2. 启动 PostgreSQL 和 Redis
+### 2. 启动 PostgreSQL
 
 ```powershell
 docker compose up -d
@@ -138,7 +138,6 @@ docker compose ps
 | 服务 | 地址 | Compose 服务名 |
 | --- | --- | --- |
 | PostgreSQL | `localhost:5432` | `postgres` |
-| Redis | `localhost:6379` | `redis` |
 
 停止基础服务：
 

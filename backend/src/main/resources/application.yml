@@ -1,7 +1,7 @@
 server:
-  port: 8080
-  servlet:
-    context-path: /api
+  port: ${PORT:8080}
+  # Cloud Run 在前端终止 HTTPS，需信任 X-Forwarded-* 才能生成正确的跳转地址和 Secure Cookie。
+  forward-headers-strategy: framework
 
 spring:
   servlet:
@@ -14,18 +14,25 @@ spring:
     username: sazare_user
     password: sazare_password
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # 空闲连接归零，Neon 才能在无访问时自动挂起，节省免费计算额度。
+      minimum-idle: ${DB_POOL_MIN_IDLE:0}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      idle-timeout: 60000
+      connection-timeout: 30000
   flyway:
     # 引入 Flyway 前的数据库已由 schema.sql 与 seed.sql 初始化，对应 V1、V2。
     # 基线定在 V2：避免已有库重跑 V2 的 upsert，覆盖本地修改过的默认数据。
     baseline-on-migrate: true
     baseline-version: 2
-  data:
-    redis:
-      host: localhost
-      port: 6379
 
-dictionary-cache:
-  ttl: 24h
+app:
+  access:
+    # 未设置口令时不启用登录保护，本地开发保持原样。
+    username: ${APP_ACCESS_USERNAME:sazare}
+    password: ${APP_ACCESS_PASSWORD:}
+    remember-me-key: ${APP_REMEMBER_ME_KEY:}
+    remember-me-validity: ${APP_REMEMBER_ME_VALIDITY:30d}
 
 ai:
   provider: ${AI_PROVIDER:google}

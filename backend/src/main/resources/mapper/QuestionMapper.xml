@@ -121,6 +121,20 @@
           and deleted = false
     </select>
 
+    <select id="selectUntaggedReviewDerivedQuestionIds" resultType="long">
+        select q.id
+        from questions q
+        where q.source_type = 'REVIEW_DERIVED'
+          and q.deleted = false
+          and not exists (
+              select 1
+              from question_tags qt
+              where qt.question_id = q.id
+          )
+        order by q.id
+        limit #{limit}
+    </select>
+
     <select id="selectQuestionForUpdateById" resultType="com.sazare.entity.Question">
         select
             <include refid="questionColumns" />

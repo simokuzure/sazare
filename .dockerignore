@@ -1,0 +1,21 @@
+# 只把构建需要的源码发送给 Docker / Cloud Build，杜绝 .env 等密钥进入镜像。
+.git
+.env
+.env.*
+.agents
+.claude
+.codex-tmp
+.vscode
+assets
+README*.md
+start.cmd
+start.ps1
+**/node_modules
+**/target
+**/dist
+**/*.log
+frontend/tests
+frontend/DESIGN-HANDOVER.md
+backend/HELP.md
+backend/docs
+backend/scripts

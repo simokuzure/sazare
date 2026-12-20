@@ -79,7 +79,7 @@ AIの出力は常に未検証の候補データとして扱います。ユーザ
 | --- | --- |
 | バックエンド | Java 25、Spring Boot 4.0.7、Spring MVC、MyBatis 4.0.1、Maven Wrapper |
 | フロントエンド | React 19、TypeScript 5、Vite 7、Recharts 3、Oxlint |
-| データ | PostgreSQL 16、pgvector 0.8.6、Redis 7 |
+| データ | PostgreSQL 16、pgvector 0.8.6 |
 | ローカル開発 | Docker Compose、Windows PowerShell |
 | AI | Google Gemini API |
 
@@ -95,7 +95,7 @@ sazare/
 │     ├─ db/migration/         Flywayマイグレーション（スキーマと初期データ）
 │     └─ mapper/               MyBatis XMLファイル
 ├─ frontend/                   Reactフロントエンド
-├─ docker-compose.yml          PostgreSQLとRedis
+├─ docker-compose.yml          PostgreSQL
 ├─ README.md                   英語ドキュメント（デフォルト）
 ├─ README.zh-CN.md             中国語ドキュメント
 └─ README.ja.md                日本語ドキュメント
@@ -121,11 +121,11 @@ git clone https://github.com/simokuzure/sazare.git
 
 1. 初回は `.env.example` を `.env` にコピーし、AI キーを設定します。実際のキーがない場合は `AI_PROVIDER=mock` を使用します。
 2. `start.cmd` をダブルクリックするか、`pwsh -File .\start.ps1` を実行して全サービスを起動し、`http://localhost:5173` を開きます。
-3. `Ctrl+C` でフロントエンドとバックエンドを停止します。PostgreSQL と Redis は動作を続けます。
+3. `Ctrl+C` でフロントエンドとバックエンドを停止します。PostgreSQL は動作を続けます。
 
 ログは `.codex-tmp/start/` に保存されます。以下は手動起動の手順です。
 
-### 2. PostgreSQL と Redis を起動
+### 2. PostgreSQL を起動
 
 ```powershell
 docker compose up -d
@@ -137,7 +137,6 @@ docker compose ps
 | サービス | アドレス | Compose サービス名 |
 | --- | --- | --- |
 | PostgreSQL | `localhost:5432` | `postgres` |
-| Redis | `localhost:6379` | `redis` |
 
 サービスを停止するには、次のコマンドを実行します。
 

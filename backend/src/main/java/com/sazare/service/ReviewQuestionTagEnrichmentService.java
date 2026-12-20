@@ -15,6 +15,8 @@ import com.sazare.service.ai.validation.ReviewAiResponseValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,8 @@ public class ReviewQuestionTagEnrichmentService {
     private static final String TAG_TYPE_SCENE = "SCENE";
     private static final String TAG_TYPE_FUNCTION = "FUNCTION";
     private static final int MAX_ATTEMPTS = 3;
+    // 不超过补全线程池的队列容量（100），避免启动补偿时任务被拒绝。
+    private static final int RESUME_BATCH_SIZE = 50;
     private static final List<Duration> RETRY_DELAYS = List.of(
             Duration.ofMinutes(1),
             Duration.ofMinutes(3)
@@ -80,7 +84,38 @@ public class ReviewQuestionTagEnrichmentService {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTagEnrichmentRequested(ReviewQuestionTagEnrichmentRequestedEvent event) {
-        Long questionId = event.questionId();
+        requestEnrichment(event.questionId());
+    }
+
+    /**
+     * 云端按请求计费时，响应返回后 CPU 会被限流，实例也可能随时缩容，
+     * 后台补全和延迟重试都可能中途丢失。每次启动重新补全遗漏的复习题作为补偿：
+     * 冷启动由用户请求触发，补全可以和随后的请求一起获得 CPU。
+     * 放到线程池里执行，避免数据库不可用时拖慢或阻断启动。
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void resumePendingEnrichments() {
+        try {
+            taskExecutor.execute(this::requestPendingEnrichments);
+        } catch (RuntimeException exception) {
+            log.warn("复习题标签补全补偿任务提交失败: reason={}", exception.toString());
+        }
+    }
+
+    private void requestPendingEnrichments() {
+        try {
+            List<Long> questionIds = questionMapper.selectUntaggedReviewDerivedQuestionIds(RESUME_BATCH_SIZE);
+            if (questionIds.isEmpty()) {
+                return;
+            }
+            log.info("启动补偿：重新补全 {} 道缺少标签的复习题", questionIds.size());
+            questionIds.forEach(this::requestEnrichment);
+        } catch (RuntimeException exception) {
+            log.warn("查询缺少标签的复习题失败，本次启动跳过补偿: reason={}", exception.toString());
+        }
+    }
+
+    private void requestEnrichment(Long questionId) {
         if (!inFlightQuestionIds.add(questionId)) {
             return;
         }

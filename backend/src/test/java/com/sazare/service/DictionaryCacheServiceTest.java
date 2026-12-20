@@ -6,56 +6,34 @@ import com.sazare.mapper.ErrorTypeMapper;
 import com.sazare.mapper.TagMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
-import tools.jackson.databind.ObjectMapper;
 
-import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
 
 class DictionaryCacheServiceTest {
 
-    private static final String ERROR_TYPE_CACHE_KEY = "dictionary:error-types:enabled-leaf:v2";
-    private static final Duration CACHE_TTL = Duration.ofHours(24);
-
-    private StringRedisTemplate stringRedisTemplate;
-    private ValueOperations<String, String> valueOperations;
     private TagMapper tagMapper;
     private ErrorTypeMapper errorTypeMapper;
     private DictionaryCacheService dictionaryCacheService;
 
     @BeforeEach
     void setUp() {
-        stringRedisTemplate = mock(StringRedisTemplate.class);
-        valueOperations = mock(ValueOperations.class);
         tagMapper = mock(TagMapper.class);
         errorTypeMapper = mock(ErrorTypeMapper.class);
-        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        dictionaryCacheService = new DictionaryCacheService(
-                stringRedisTemplate, new ObjectMapper(), tagMapper, errorTypeMapper, CACHE_TTL);
+        dictionaryCacheService = new DictionaryCacheService(tagMapper, errorTypeMapper);
     }
 
     @Test
-    void shouldLoadErrorTypesFromDatabaseThenReadTheCachedValue() {
+    void shouldLoadErrorTypesFromDatabaseOnlyOnce() {
         List<AiErrorTypeOptionDTO> errorTypes = List.of(errorType("PARTICLE"));
         when(errorTypeMapper.selectEnabledLeafOptions()).thenReturn(errorTypes);
 
         List<AiErrorTypeOptionDTO> first = dictionaryCacheService.getEnabledLeafErrorTypes();
-
-        ArgumentCaptor<String> valueCaptor = ArgumentCaptor.forClass(String.class);
-        verify(valueOperations).set(eq(ERROR_TYPE_CACHE_KEY), valueCaptor.capture(), eq(CACHE_TTL));
-        when(valueOperations.get(ERROR_TYPE_CACHE_KEY)).thenReturn(valueCaptor.getValue());
-
         List<AiErrorTypeOptionDTO> second = dictionaryCacheService.getEnabledLeafErrorTypes();
 
         assertThat(first).containsExactlyElementsOf(errorTypes);
@@ -67,32 +45,17 @@ class DictionaryCacheServiceTest {
     void shouldCacheAnEmptyTagList() {
         when(tagMapper.selectEnabledTagsByType("SCENE")).thenReturn(List.of());
 
-        List<Tag> tags = dictionaryCacheService.getEnabledTagsByType("SCENE");
+        assertThat(dictionaryCacheService.getEnabledTagsByType("SCENE")).isEmpty();
+        assertThat(dictionaryCacheService.getEnabledTagsByType("SCENE")).isEmpty();
 
-        assertThat(tags).isEmpty();
-        verify(valueOperations).set(
-                eq("dictionary:tags:SCENE:enabled:v2"), eq("[]"), eq(CACHE_TTL));
+        verify(tagMapper, times(1)).selectEnabledTagsByType("SCENE");
     }
 
     @Test
-    void shouldReadCachedTagsWithoutCallingTheMapper() {
-        Tag tag = new Tag();
-        tag.setId(1L);
-        tag.setTagType("FUNCTION");
-        tag.setCode("FUNCTION_REQUEST");
-        tag.setName("请求");
-        tag.setDescription("请求功能标签");
-        tag.setNameEn("Request");
-        tag.setDescriptionEn("Request tag");
-        when(tagMapper.selectEnabledTagsByType("FUNCTION")).thenReturn(List.of(tag));
+    void shouldReadCachedTagsWithoutCallingTheMapperAgain() {
+        when(tagMapper.selectEnabledTagsByType("FUNCTION")).thenReturn(List.of(functionTag()));
 
         dictionaryCacheService.getEnabledTagsByType("FUNCTION");
-
-        ArgumentCaptor<String> valueCaptor = ArgumentCaptor.forClass(String.class);
-        verify(valueOperations).set(
-                eq("dictionary:tags:FUNCTION:enabled:v2"), valueCaptor.capture(), eq(CACHE_TTL));
-        when(valueOperations.get("dictionary:tags:FUNCTION:enabled:v2")).thenReturn(valueCaptor.getValue());
-
         List<Tag> cached = dictionaryCacheService.getEnabledTagsByType("FUNCTION");
 
         assertThat(cached).extracting(Tag::getCode).containsExactly("FUNCTION_REQUEST");
@@ -102,28 +65,36 @@ class DictionaryCacheServiceTest {
     }
 
     @Test
-    void shouldDeleteMalformedCachedValueAndReloadFromDatabase() {
-        when(valueOperations.get(ERROR_TYPE_CACHE_KEY)).thenReturn("not-json");
-        when(errorTypeMapper.selectEnabledLeafOptions()).thenReturn(List.of(errorType("WORD_ORDER")));
+    void shouldNotLetCallersModifyCachedTags() {
+        when(tagMapper.selectEnabledTagsByType("FUNCTION")).thenReturn(List.of(functionTag()));
 
-        List<AiErrorTypeOptionDTO> result = dictionaryCacheService.getEnabledLeafErrorTypes();
+        dictionaryCacheService.getEnabledTagsByType("FUNCTION").getFirst().setName("被修改");
 
-        assertThat(result).extracting(AiErrorTypeOptionDTO::code).containsExactly("WORD_ORDER");
-        verify(stringRedisTemplate).delete(ERROR_TYPE_CACHE_KEY);
-        verify(errorTypeMapper).selectEnabledLeafOptions();
+        assertThat(dictionaryCacheService.getEnabledTagsByType("FUNCTION"))
+                .extracting(Tag::getName)
+                .containsExactly("请求");
     }
 
     @Test
-    void shouldFallBackToDatabaseWhenRedisIsUnavailable() {
-        when(valueOperations.get(ERROR_TYPE_CACHE_KEY)).thenThrow(new IllegalStateException("Redis 不可用"));
-        doThrow(new IllegalStateException("Redis 不可用"))
-                .when(valueOperations).set(eq(ERROR_TYPE_CACHE_KEY), anyString(), eq(CACHE_TTL));
-        when(errorTypeMapper.selectEnabledLeafOptions()).thenReturn(List.of(errorType("PARTICLE")));
+    void shouldNotCacheNonDictionaryTagTypes() {
+        when(tagMapper.selectEnabledTagsByType("OTHER")).thenReturn(List.of());
 
-        List<AiErrorTypeOptionDTO> result = dictionaryCacheService.getEnabledLeafErrorTypes();
+        dictionaryCacheService.getEnabledTagsByType("OTHER");
+        dictionaryCacheService.getEnabledTagsByType("OTHER");
 
-        assertThat(result).extracting(AiErrorTypeOptionDTO::code).containsExactly("PARTICLE");
-        verify(errorTypeMapper).selectEnabledLeafOptions();
+        verify(tagMapper, times(2)).selectEnabledTagsByType("OTHER");
+    }
+
+    private Tag functionTag() {
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setTagType("FUNCTION");
+        tag.setCode("FUNCTION_REQUEST");
+        tag.setName("请求");
+        tag.setDescription("请求功能标签");
+        tag.setNameEn("Request");
+        tag.setDescriptionEn("Request tag");
+        return tag;
     }
 
     private AiErrorTypeOptionDTO errorType(String code) {

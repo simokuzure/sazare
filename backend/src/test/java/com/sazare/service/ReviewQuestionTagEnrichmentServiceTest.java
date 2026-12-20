@@ -227,6 +227,39 @@ class ReviewQuestionTagEnrichmentServiceTest {
         verify(taskScheduler, never()).schedule(any(Runnable.class), any(Instant.class));
     }
 
+    @Test
+    void startupShouldResumeEnrichmentForUntaggedReviewQuestions() {
+        runTasksImmediately();
+        when(questionMapper.selectUntaggedReviewDerivedQuestionIds(50)).thenReturn(List.of(500L, 501L));
+
+        service.resumePendingEnrichments();
+
+        verify(questionMapper).selectQuestionById(500L);
+        verify(questionMapper).selectQuestionById(501L);
+    }
+
+    @Test
+    void startupShouldSkipQuestionsAlreadyBeingEnriched() {
+        when(questionMapper.selectUntaggedReviewDerivedQuestionIds(50)).thenReturn(List.of(500L));
+        service.onTagEnrichmentRequested(new ReviewQuestionTagEnrichmentRequestedEvent(500L));
+        runTasksImmediately();
+
+        service.resumePendingEnrichments();
+
+        verify(questionMapper, never()).selectQuestionById(500L);
+    }
+
+    @Test
+    void startupShouldIgnoreDatabaseFailures() {
+        runTasksImmediately();
+        when(questionMapper.selectUntaggedReviewDerivedQuestionIds(50))
+                .thenThrow(new IllegalStateException("数据库不可用"));
+
+        service.resumePendingEnrichments();
+
+        verify(questionMapper, never()).selectQuestionById(any());
+    }
+
     private void runTasksImmediately() {
         doAnswer(invocation -> {
             invocation.<Runnable>getArgument(0).run();

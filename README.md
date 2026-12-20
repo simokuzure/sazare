@@ -79,7 +79,7 @@ AI-generated output is always treated as unverified candidate data. Only error a
 | --- | --- |
 | Backend | Java 25, Spring Boot 4.0.7, Spring MVC, MyBatis 4.0.1, Maven Wrapper |
 | Frontend | React 19, TypeScript 5, Vite 7, Recharts 3, Oxlint |
-| Data | PostgreSQL 16, pgvector 0.8.6, Redis 7 |
+| Data | PostgreSQL 16, pgvector 0.8.6 |
 | Local development | Docker Compose, Windows PowerShell |
 | AI | Google Gemini API |
 
@@ -95,7 +95,7 @@ sazare/
 │     ├─ db/migration/         Flyway migrations (schema and default data)
 │     └─ mapper/               MyBatis XML files
 ├─ frontend/                   React frontend
-├─ docker-compose.yml          PostgreSQL and Redis
+├─ docker-compose.yml          PostgreSQL
 ├─ README.md                   English documentation (default)
 ├─ README.zh-CN.md             Simplified Chinese documentation
 └─ README.ja.md                Japanese documentation
@@ -121,11 +121,11 @@ git clone https://github.com/simokuzure/sazare.git
 
 1. Copy `.env.example` to `.env` and fill in your AI keys. Use `AI_PROVIDER=mock` without real keys.
 2. Double-click `start.cmd`, or run `pwsh -File .\start.ps1`, to start all services. Open `http://localhost:5173`.
-3. Press `Ctrl+C` to stop the frontend and backend. PostgreSQL and Redis remain running.
+3. Press `Ctrl+C` to stop the frontend and backend. PostgreSQL remains running.
 
 Logs are saved in `.codex-tmp/start/`. Manual startup steps follow.
 
-### 2. Start PostgreSQL and Redis
+### 2. Start PostgreSQL
 
 ```powershell
 docker compose up -d
@@ -137,7 +137,6 @@ Default services:
 | Service | Address | Compose service name |
 | --- | --- | --- |
 | PostgreSQL | `localhost:5432` | `postgres` |
-| Redis | `localhost:6379` | `redis` |
 
 Stop the services:
 

@@ -1,0 +1,6 @@
+# gcloud builds submit 上传源码时沿用 git 与 Docker 的忽略规则，确保 .env* 等密钥文件不会被上传。
+.gcloudignore
+.git
+.gitignore
+#!include:.gitignore
+#!include:.dockerignore

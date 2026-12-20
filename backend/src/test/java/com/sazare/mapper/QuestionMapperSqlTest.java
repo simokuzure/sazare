@@ -43,6 +43,19 @@ class QuestionMapperSqlTest {
     }
 
     @Test
+    void untaggedReviewDerivedQuestionSqlShouldOnlyPickActiveQuestionsWithoutTags() throws Exception {
+        BoundSql boundSql = loadConfiguration()
+                .getMappedStatement("com.sazare.mapper.QuestionMapper.selectUntaggedReviewDerivedQuestionIds")
+                .getBoundSql(Map.of("limit", 50));
+
+        assertThat(boundSql.getSql())
+                .contains("q.source_type = 'REVIEW_DERIVED'")
+                .contains("q.deleted = false")
+                .contains("not exists")
+                .contains("limit ?");
+    }
+
+    @Test
     void randomQuestionSqlShouldExcludeReviewDerivedQuestionsAndUseRequestedLimit() throws Exception {
         Configuration configuration = loadConfiguration();
         QuestionQueryRequest request = new QuestionQueryRequest(
