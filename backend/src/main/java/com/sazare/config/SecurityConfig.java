@@ -68,12 +68,15 @@ public class SecurityConfig {
         if (!properties.enabled()) {
             return new InMemoryUserDetailsManager();
         }
-        // remember-me 签名包含 UserDetails#getPassword()。BCrypt 每次启动盐值不同，
-        // 会让冷启动前签发的 Cookie 全部失效，所以这里用 {noop} 保存；口令本就来自明文环境变量。
-        return new InMemoryUserDetailsManager(User.withUsername(properties.username())
+        // remember-me 签名包含 UserDetails#getPassword()，口令必须在每次启动后保持一致：
+        // 1. 用 {noop} 保存。BCrypt 每次启动盐值不同；口令本就来自明文环境变量。
+        // 2. 只暴露查询方法。InMemoryUserDetailsManager 同时实现 UserDetailsPasswordService，
+        //    登录成功后会被自动升级为 BCrypt，签发的 Cookie 在实例重启后就会失效。
+        InMemoryUserDetailsManager owner = new InMemoryUserDetailsManager(User.withUsername(properties.username())
                 .password("{noop}" + properties.password())
                 .roles(OWNER_ROLE)
                 .build());
+        return owner::loadUserByUsername;
     }
 
     @Bean

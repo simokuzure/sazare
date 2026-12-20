@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -41,6 +42,9 @@ class SecurityConfigTest {
 
         @Autowired
         private MockMvc mockMvc;
+
+        @Autowired
+        private UserDetailsService userDetailsService;
 
         @Test
         void apiRequestWithoutLoginReturnsUnifiedJson() throws Exception {
@@ -88,6 +92,17 @@ class SecurityConfigTest {
             mockMvc.perform(get(PROTECTED_API).cookie(rememberMe))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.code").value(0));
+        }
+
+        @Test
+        void loginDoesNotUpgradeStoredPassword() throws Exception {
+            mockMvc.perform(post("/login").param("username", USERNAME).param("password", PASSWORD))
+                    .andExpect(status().isFound());
+
+            // remember-me 签名包含口令。若登录后被自动升级为 BCrypt（随机盐），
+            // 实例重启后口令恢复原值，重启前签发的 Cookie 会全部失效。
+            assertThat(userDetailsService.loadUserByUsername(USERNAME).getPassword())
+                    .isEqualTo("{noop}" + PASSWORD);
         }
 
         @Test
