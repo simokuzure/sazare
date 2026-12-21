@@ -62,6 +62,20 @@ test('all current controller and request DTO validation messages have specific E
   assert.ok(count > 100)
 })
 
+test('all ErrorCode messages have English equivalents', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../backend/src/main/java/com/sazare/exception/ErrorCode.java'), 'utf8')
+  // 「业务处理失败」本身就是通用提示，允许对应通用英文。
+  const generic = new Set(['业务处理失败'])
+  let count = 0
+  for (const [, message] of source.matchAll(/\(\s*\d+\s*,\s*"([^"]+)"\s*\)/g)) {
+    const translated = englishErrorMessage(message)
+    assert.doesNotMatch(translated, /\p{Script=Han}/u, message)
+    if (!generic.has(message)) assert.notEqual(translated, REQUEST_FAILED_EN, message)
+    count++
+  }
+  assert.ok(count > 0)
+})
+
 test('backend validation retains field paths, bounds, enum choices and actionable errors', () => {
   assert.equal(englishErrorMessage('items[0].name: 复习重点名称不能超过 128 字符'), 'items[0].name: Review focus name must not exceed 128 characters.')
   assert.equal(englishErrorMessage('difficulty 必须在 1 到 5 之间'), 'difficulty must be between 1 and 5.')

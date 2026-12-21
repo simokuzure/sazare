@@ -2,6 +2,12 @@ server:
   port: ${PORT:8080}
   # Cloud Run 在前端终止 HTTPS，需信任 X-Forwarded-* 才能生成正确的跳转地址和 Secure Cookie。
   forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        # Tomcat 按容器层的连接判断是否 HTTPS，看不到 framework 策略还原的协议，
+        # JSESSIONID 不会自动带 Secure。云端只走 HTTPS，部署时设为 true；本地 http 开发保持 false。
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
   servlet:

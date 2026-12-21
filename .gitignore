@@ -8,6 +8,8 @@ AGENTS.md
 .codex-tmp/
 *.iml
 *.log
+# 数据库备份含个人数据，不能提交，也不能随源码上传到 Cloud Build
+*.dump
 .DS_Store
 
 # Local environment configuration
