@@ -199,7 +199,7 @@ gcloud run deploy sazare `
   --memory 1Gi --cpu 1 --cpu-boost `
   --min-instances 0 --max-instances 1 `
   --timeout 360 `
-  --set-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require,SPRING_DATASOURCE_USERNAME=neondb_owner,APP_ACCESS_USERNAME=sazare" `
+  --set-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require,SPRING_DATASOURCE_USERNAME=neondb_owner,APP_ACCESS_USERNAME=sazare,SESSION_COOKIE_SECURE=true" `
   --set-secrets "SPRING_DATASOURCE_PASSWORD=sazare-db-password:latest,GOOGLE_AI_API_KEY=sazare-google-ai-api-key:latest,APP_ACCESS_PASSWORD=sazare-access-password:latest,APP_REMEMBER_ME_KEY=sazare-remember-me-key:latest"
 ```
 
@@ -210,6 +210,7 @@ gcloud run deploy sazare `
 - `--allow-unauthenticated`：访问控制由应用内的口令登录负责（Spring Security）。
 - `--max-instances 1`：防止意外扩容，同时是费用上限。
 - `--timeout 360`：覆盖 AI 请求最长 300 秒的超时。
+- `SESSION_COOKIE_SECURE=true`：让 `JSESSIONID` 带上 `Secure`，只通过 HTTPS 发送。
 - 不要设置 `DB_POOL_MIN_IDLE`：保持 0 才能让 Neon 在空闲时挂起。常驻连接会让 Neon 一个月用掉约 186 CU 小时，超过免费的 100。
 
 部署完成后打开命令输出的 `https://sazare-xxx.run.app`：

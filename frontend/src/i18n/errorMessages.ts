@@ -10,6 +10,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   '语音转写会话创建失败，请检查 Google 配置或稍后重试': 'Could not create a transcription session. Check the Google configuration or try again later.',
   '语音转写会话响应格式错误': 'The transcription session response has an invalid format.',
   'Google AI 实时转写模型未配置': 'The Google live transcription model is not configured.',
+  '登录已失效，请刷新页面重新登录': 'Your session has expired. Refresh the page to sign in again.',
   '参数错误': 'Invalid request parameters.',
   '请求参数不合法': 'Invalid request parameters.',
   '业务处理失败': REQUEST_FAILED_EN,
