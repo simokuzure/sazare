@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import ScoreSummary from '../components/ScoreSummary'
+import GradedAnswer from '../components/GradedAnswer'
 import Illustration from '../components/Illustration'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
@@ -22,7 +22,7 @@ import type { Tag } from '../types/tag'
 import type { UserErrorType } from '../types/userError'
 import { useLanguage } from '../i18n/LanguageContext'
 import { splitArticleParagraphs } from '../utils/article'
-import { formatScore, scoreToneClassName } from '../utils/score'
+import { formatScore } from '../utils/score'
 import { getTagDisplayName } from '../utils/tag'
 
 type ArticleAnswerSession = {
@@ -325,7 +325,18 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
           <div className="answer-result">
             {session.answerNotice && (!session.answerReview || session.answerNotice.kind === 'error') ? <StatusNotice notice={session.answerNotice} /> : null}
             {session.answerScoring ? <div className="notice" role="status" aria-live="polite"><strong>{text('评分中', 'Scoring')}</strong><p>{text('正在按中文原句分析完整译文。', 'Analyzing the complete translation against the English source.')}</p></div> : null}
-            <section className="submitted-answer pre-wrap-text"><span className="label">{text('你的完整译文', 'Your complete translation')}</span><p>{session.answerText}</p></section>
+            <GradedAnswer
+              label={text('你的完整译文', 'Your complete translation')}
+              answer={session.answerText}
+              review={session.answerReview}
+              scoreLabels={{
+                grammarVocabularyScore: text('语法用词', 'Grammar'),
+                naturalFluencyScore: text('自然连贯', 'Fluency'),
+                scenarioAdaptationScore: text('体裁语域', 'Register'),
+                informationCompletenessScore: text('忠实完整', 'Fidelity'),
+              }}
+              suggestion={session.answerReview ? { label: text('完整修订译文', 'Complete revision'), content: session.answerReview.revisedAnswer || text('本次未返回完整修订译文。', 'No complete revision was returned.') } : null}
+            />
             {session.answerReview ? <ArticleReviewResult
               review={session.answerReview}
               contextText={question?.contextText ?? ''}
@@ -372,9 +383,7 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
   const { review, candidates } = props
   return (
     <>
-      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
       <section className="review-section article-overall-comment"><strong>{text('全文总评', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
-      <section className="article-revised-answer pre-wrap-text"><strong>{text('完整修订译文', 'Complete revision')}</strong><p>{review.revisedAnswer || text('本次未返回完整修订译文。', 'No complete revision was returned.')}</p></section>
 
       <details className="review-detail article-sentence-review-detail">
         <summary>{text(`逐句对照（${review.sentenceReviews.length} 句）`, `Sentence comparison (${review.sentenceReviews.length})`)}</summary>
@@ -396,7 +405,6 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
       <details className="review-detail">
         <summary>{text('详细评分与错误', 'Detailed scores and errors')}</summary>
         <div className="review-result">
-          <dl className="score-grid"><div><dt>{text('语法与用词', 'Grammar & word choice')}</dt><dd className={scoreToneClassName(review.scores.grammarVocabularyScore)}>{review.scores.grammarVocabularyScore}</dd></div><div><dt>{text('自然度与篇章连贯', 'Fluency & coherence')}</dt><dd className={scoreToneClassName(review.scores.naturalFluencyScore)}>{review.scores.naturalFluencyScore}</dd></div><div><dt>{text('体裁与语域', 'Genre & register')}</dt><dd className={scoreToneClassName(review.scores.scenarioAdaptationScore)}>{review.scores.scenarioAdaptationScore}</dd></div><div><dt>{text('忠实度与完整性', 'Fidelity & completeness')}</dt><dd className={scoreToneClassName(review.scores.informationCompletenessScore)}>{review.scores.informationCompletenessScore}</dd></div></dl>
           <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{review.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{review.comments.vocabularyComment}</dd></div><div><dt>{text('自然度与篇章', 'Fluency & coherence')}</dt><dd>{review.comments.naturalnessComment}</dd></div><div><dt>{text('体裁与语域', 'Genre & register')}</dt><dd>{review.comments.scenarioComment}</dd></div></dl>
           <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
           <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={review.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>

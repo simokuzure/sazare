@@ -705,20 +705,22 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
             ) : null}
 
             {viewMode === 'create' || viewMode === 'edit' ? (
-              <section className="surface question-form-panel" aria-label="question form">
-                <PageHeader
-                  eyebrow={viewMode === 'edit' ? text('整体更新', 'Edit') : text('人工录入', 'Manual entry')}
-                  title={viewMode === 'edit' && editingQuestion ? text(`编辑${formatQuestionType(editingQuestion.questionType, false)} #${editingQuestion.id}`, `Edit ${formatQuestionType(editingQuestion.questionType, true)} #${editingQuestion.id}`) : text('新建短句', 'New sentence')}
-                  actions={<>
-                    <button type="button" onClick={handleBackToQuestionList}>{text('返回列表', 'Back to list')}</button>
-                    {viewMode === 'edit' && editingQuestion ? (
-                    <button type="button" onClick={() => handleSelectManagedQuestion(editingQuestion.id)}>
-                      {text('查看详情', 'View details')}
-                    </button>
-                    ) : null}
-                  </>}
-                />
+              <PageHeader
+                eyebrow={viewMode === 'edit' ? text('整体更新', 'Edit') : text('人工录入', 'Manual entry')}
+                title={viewMode === 'edit' && editingQuestion ? text(`编辑${formatQuestionType(editingQuestion.questionType, false)} #${editingQuestion.id}`, `Edit ${formatQuestionType(editingQuestion.questionType, true)} #${editingQuestion.id}`) : text('新建短句', 'New sentence')}
+                actions={<>
+                  <button type="button" onClick={handleBackToQuestionList}>{text('返回列表', 'Back to list')}</button>
+                  {viewMode === 'edit' && editingQuestion ? (
+                  <button type="button" onClick={() => handleSelectManagedQuestion(editingQuestion.id)}>
+                    {text('查看详情', 'View details')}
+                  </button>
+                  ) : null}
+                </>}
+              />
+            ) : null}
 
+            {viewMode === 'create' || viewMode === 'edit' ? (
+              <section className="surface question-form-panel" aria-label="question form">
                 <form className="question-edit-form" onSubmit={(event) => event.preventDefault()}>
                   {viewMode === 'edit' && editingQuestion ? (
                     <label>

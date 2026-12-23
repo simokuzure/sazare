@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import ScoreSummary from '../../components/ScoreSummary'
+import GradedAnswer from '../../components/GradedAnswer'
 import Illustration from '../../components/Illustration'
 import SpeechInput from '../../components/SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
@@ -23,7 +23,7 @@ import type { AiQuestionGenerationPayload, Question, RandomQuestionFilter } from
 import type { AnswerReview } from '../../types/review'
 import type { Tag } from '../../types/tag'
 import type { UserErrorType } from '../../types/userError'
-import { formatScore, scoreToneClassName } from '../../utils/score'
+import { formatScore } from '../../utils/score'
 import { getTagDisplayName } from '../../utils/tag'
 
 type AnswerSessionState = {
@@ -112,6 +112,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
     errorConfirmationOpen,
     savedExpressions,
   } = answerSession
+  const bestExpression = answerReview?.expressionVariants?.politenessLevels.find((item) => item.current)?.expression ?? answerReview?.revisedAnswer
   const answerInputNotice = answerNotice ?? practiceNotice
   const selectedErrorCount = errorCandidates.filter((candidate) => candidate.selected && !candidate.saved).length
   const questionLoading = questionGenerating || questionRandomizing
@@ -460,9 +461,19 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
             <div className="answer-result">
               {answerNotice && (!answerReview || answerNotice.kind === 'error') ? <StatusNotice notice={answerNotice} /> : null}
               {answerScoring ? <div className="notice" role="status" aria-live="polite"><strong>{text('评分中', 'Scoring')}</strong><p>{text('正在分析本次作答。', 'Analyzing your answer.')}</p></div> : null}
-              <section className="submitted-answer"><span className="label">{text('你的答案', 'Your answer')}</span><p>{answerText}</p></section>
+              <GradedAnswer
+                label={text('你的答案', 'Your answer')}
+                answer={answerText}
+                review={answerReview}
+                scoreLabels={{
+                  grammarVocabularyScore: text('语法词汇', 'Grammar'),
+                  naturalFluencyScore: text('自然流畅', 'Fluency'),
+                  scenarioAdaptationScore: text('场景适配', 'Context'),
+                  informationCompletenessScore: text('信息完整', 'Complete'),
+                }}
+                suggestion={bestExpression ? { label: text('推荐说法', 'Suggested'), content: bestExpression } : null}
+              />
               {answerReview ? <>
-                <ScoreSummary label={text('总分', 'Total score')} score={answerReview.totalScore} />
                 {errorConfirmationOpen ? (
                   <ErrorConfirmationModal
                     analyses={answerReview.errorAnalysis}
@@ -492,7 +503,6 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
                   onSaved={(cardKey, expression) => updateAnswerSession(selectedQuestion.id, (session) => ({ ...session, savedExpressions: { ...session.savedExpressions, [cardKey]: expression } }))}
                 /> : null}
                 <details className="review-detail"><summary>{text('详细评分说明', 'Detailed score')}</summary><div className="review-result">
-                  <dl className="score-grid"><div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(answerReview.scores.grammarVocabularyScore)}>{answerReview.scores.grammarVocabularyScore}</dd></div><div><dt>{text('自然流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(answerReview.scores.naturalFluencyScore)}>{answerReview.scores.naturalFluencyScore}</dd></div><div><dt>{text('场景适配度', 'Context fit')}</dt><dd className={scoreToneClassName(answerReview.scores.scenarioAdaptationScore)}>{answerReview.scores.scenarioAdaptationScore}</dd></div><div><dt>{text('信息完整性', 'Completeness')}</dt><dd className={scoreToneClassName(answerReview.scores.informationCompletenessScore)}>{answerReview.scores.informationCompletenessScore}</dd></div></dl>
                   <section className="review-section"><strong>{text('总评', 'Overall feedback')}</strong><p>{answerReview.overallComment}</p></section>
                   <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{answerReview.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{answerReview.comments.vocabularyComment}</dd></div><div><dt>{text('自然度', 'Naturalness')}</dt><dd>{answerReview.comments.naturalnessComment}</dd></div><div><dt>{text('场景', 'Context')}</dt><dd>{answerReview.comments.scenarioComment}</dd></div></dl>
                   <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={answerReview.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>

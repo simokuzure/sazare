@@ -11,6 +11,7 @@ import {
 import { confirmUserAnswerErrors, fetchUserErrorTypes } from '../api/userErrorApi'
 import ErrorConfirmationModal from '../components/ErrorConfirmationModal'
 import PageHeader from '../components/PageHeader'
+import CardRack from '../components/review/CardRack'
 import StatusNotice from '../components/StatusNotice'
 import {
   buildErrorConfirmations,
@@ -472,7 +473,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       {listLoading ? <p className="loading-text" role="status" aria-live="polite">{text('正在加载复习卡片...', 'Loading review cards...')}</p> : null}
       {!listLoading && !listError && cards.items.length === 0 ? <div className="empty-state" role="status"><Illustration name="empty-reviews" />{text(emptyListText(filters.mode), 'No review cards in this view. Try another view or add cards from a practice result.')}</div> : null}
 
-      {!listLoading && !listError && cards.items.length > 0 ? <div className="table-scroll">
+      {!listLoading && !listError && cards.items.length > 0 ? <CardRack key={`${filters.mode}-${filters.focusType}-${filters.page}`}>
         <table className="responsive-list-table review-card-table">
           <caption className="sr-only">{text('复习卡片列表', 'Review card list')}</caption>
           <thead><tr><th>{text('复习重点', 'Learning focus')}</th><th>{text('全局分类', 'Category')}</th><th>{text('到期状态', 'Due status')}</th><th>{text('周期进度', 'Cycle progress')}</th><th>{text('原题', 'Original')}</th><th>{text('待重试', 'Retries')}</th><th>{text('最近活动', 'Latest activity')}</th><th>{text('操作', 'Actions')}</th></tr></thead>
@@ -491,7 +492,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
             </tr>
           })}</tbody>
         </table>
-      </div> : null}
+      </CardRack> : null}
 
       <div className="pagination-bar">
         <div className="pagination-summary"><span>{listLoading ? text('加载中', 'Loading') : text(`第 ${filters.page} / ${totalPages} 页 · ${firstItemNo}-${lastItemNo} / ${cards.total}`, `Page ${filters.page} / ${totalPages} · ${firstItemNo}-${lastItemNo} / ${cards.total}`)}</span><label className="page-size-field"><span>{text('每页数量', 'Page size')}</span><select value={filters.size} onChange={(event) => changePageSize(Number(event.target.value))}><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option><option value={100}>100</option></select></label></div>

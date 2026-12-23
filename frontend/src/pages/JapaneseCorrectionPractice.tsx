@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ScoreSummary from '../components/ScoreSummary'
+import GradedAnswer from '../components/GradedAnswer'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
 import { getErrorMessage } from '../api/client'
@@ -17,7 +17,7 @@ import type { PracticeNotice } from '../types/api'
 import type { JapaneseCorrectionReview } from '../types/review'
 import type { UserErrorType } from '../types/userError'
 import { useLanguage } from '../i18n/LanguageContext'
-import { formatScore, scoreToneClassName } from '../utils/score'
+import { formatScore } from '../utils/score'
 
 type CorrectionSession = {
   text: string
@@ -211,7 +211,18 @@ export default function JapaneseCorrectionPractice({ active = true }: { active?:
           <div className="answer-result">
             {session.notice && (!session.review || session.notice.kind === 'error') ? <StatusNotice notice={session.notice} /> : null}
             {session.correcting ? <div className="notice" role="status" aria-live="polite"><strong>{text('纠错中', 'Checking')}</strong><p>{text('正在检查日语文本并生成修订稿。', 'Checking the Japanese text and preparing a revision.')}</p></div> : null}
-            <section className="submitted-answer pre-wrap-text"><span className="label">{text('你的日语原文', 'Your Japanese text')}</span><p>{session.text}</p></section>
+            <GradedAnswer
+              label={text('你的日语原文', 'Your Japanese text')}
+              answer={session.text}
+              review={session.review}
+              scoreLabels={{
+                grammarVocabularyScore: text('语法词汇', 'Grammar'),
+                naturalFluencyScore: text('自然连贯', 'Fluency'),
+                scenarioAdaptationScore: text('语体风格', 'Style'),
+                informationCompletenessScore: text('表记完整', 'Writing'),
+              }}
+              suggestion={session.review ? { label: text('完整纠正文稿', 'Complete revision'), content: session.review.revisedText } : null}
+            />
             {session.review ? <CorrectionResult
               review={session.review}
               candidates={session.candidates}
@@ -261,20 +272,12 @@ function CorrectionResult(props: CorrectionResultProps) {
   const { text } = useLanguage()
   const { review, candidates } = props
   return (
-    <>
-      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
+    <div className="correction-feedback">
       <section className="review-section article-overall-comment"><strong>{text('总体评价', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
-      <section className="article-revised-answer pre-wrap-text"><strong>{text('完整纠正文稿', 'Complete revision')}</strong><p>{review.revisedText}</p></section>
 
       <details className="review-detail">
         <summary>{text('详细评分与错误', 'Detailed scores and errors')}</summary>
         <div className="review-result">
-          <dl className="score-grid">
-            <div><dt>{text('语法与词汇准确性', 'Grammar & vocabulary accuracy')}</dt><dd className={scoreToneClassName(review.scores.grammarVocabularyScore)}>{review.scores.grammarVocabularyScore}</dd></div>
-            <div><dt>{text('自然度与篇章连贯', 'Fluency & coherence')}</dt><dd className={scoreToneClassName(review.scores.naturalFluencyScore)}>{review.scores.naturalFluencyScore}</dd></div>
-            <div><dt>{text('语体与风格一致性', 'Register & style consistency')}</dt><dd className={scoreToneClassName(review.scores.scenarioAdaptationScore)}>{review.scores.scenarioAdaptationScore}</dd></div>
-            <div><dt>{text('表记与输入完整性', 'Writing & input completeness')}</dt><dd className={scoreToneClassName(review.scores.informationCompletenessScore)}>{review.scores.informationCompletenessScore}</dd></div>
-          </dl>
           <dl className="comment-list">
             <div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd>{review.comments.grammarVocabularyComment}</dd></div>
             <div><dt>{text('自然度与篇章', 'Fluency & coherence')}</dt><dd>{review.comments.naturalFluencyComment}</dd></div>
@@ -306,6 +309,6 @@ function CorrectionResult(props: CorrectionResultProps) {
         onCustomSaved={props.onCustomSaved}
         onClose={props.onCloseConfirmation}
       /> : null}
-    </>
+    </div>
   )
 }

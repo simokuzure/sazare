@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { GradedScores } from '../GradedAnswer'
 import ScoreSummary from '../ScoreSummary'
 import SpeechInput from '../SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
@@ -192,10 +193,6 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
   const { text } = useLanguage()
   const passed = result.result === 'PASS'
   const savedCount = candidates.filter((candidate) => candidate.saved).length
-  const dimensionSummary = text(
-    `详细评分说明 · 语法 ${result.scores.grammarVocabularyScore} / 流畅 ${result.scores.naturalFluencyScore} / 场景 ${result.scores.scenarioAdaptationScore} / 完整 ${result.scores.informationCompletenessScore}`,
-    `Detailed score · Grammar ${result.scores.grammarVocabularyScore} / Fluency ${result.scores.naturalFluencyScore} / Context ${result.scores.scenarioAdaptationScore} / Complete ${result.scores.informationCompletenessScore}`,
-  )
   return <section className="page-content target-page review-page review-subview-page" aria-label={text('复习结果', 'Review result')}>
     <PageHeader
       eyebrow={text('复习卡片', 'Review cards')}
@@ -231,29 +228,28 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
             <span className="label">{passed ? text('回答通过', 'Passed') : text('需要重试', 'Retry needed')}</span>
             <strong>{text('本次评分结果', 'Score result')}</strong>
           </div>
-          <ScoreSummary
-            label={passed ? text('本次评分 · 通过', 'Score · Passed') : text('本次评分 · 需重试', 'Score · Retry needed')}
-            score={result.totalScore}
-            badge={<span className="score-quality-pill">{text(`复习质量 ${result.quality} / 5`, `Review quality ${result.quality} / 5`)}</span>}
-          />
+          <div className="graded-answer">
+            <ScoreSummary
+              label={passed ? text('本次评分 · 通过', 'Score · Passed') : text('本次评分 · 需重试', 'Score · Retry needed')}
+              score={result.totalScore}
+              badge={<span className="score-quality-pill">{text(`复习质量 ${result.quality} / 5`, `Review quality ${result.quality} / 5`)}</span>}
+            />
+            <GradedScores
+              scores={result.scores}
+              labels={{
+                grammarVocabularyScore: text('语法词汇', 'Grammar'),
+                naturalFluencyScore: text('自然流畅', 'Fluency'),
+                scenarioAdaptationScore: text('场景适配', 'Context'),
+                informationCompletenessScore: text('信息完整', 'Complete'),
+              }}
+            />
+          </div>
           {result.feedback ? <p className="review-result-feedback">{result.feedback}</p> : null}
-
-          <details className="review-detail">
-            <summary>{dimensionSummary}</summary>
-            <div className="review-result">
-              <dl className="score-grid review-score-grid">
-                <div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(result.scores.grammarVocabularyScore)}>{result.scores.grammarVocabularyScore}</dd></div>
-                <div><dt>{text('自然流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(result.scores.naturalFluencyScore)}>{result.scores.naturalFluencyScore}</dd></div>
-                <div><dt>{text('场景适配度', 'Context fit')}</dt><dd className={scoreToneClassName(result.scores.scenarioAdaptationScore)}>{result.scores.scenarioAdaptationScore}</dd></div>
-                <div><dt>{text('信息完整性', 'Completeness')}</dt><dd className={scoreToneClassName(result.scores.informationCompletenessScore)}>{result.scores.informationCompletenessScore}</dd></div>
-              </dl>
-              <p className="review-focus-explanation">
-                {result.targetErrorResolved
-                  ? text('本次回答已经体现当前复习重点。', 'This answer demonstrates the current review focus.')
-                  : text('下一次仍会优先重试这道题。', 'This question will remain a priority for the next attempt.')}
-              </p>
-            </div>
-          </details>
+          <p className="review-focus-explanation">
+            {result.targetErrorResolved
+              ? text('本次回答已经体现当前复习重点。', 'This answer demonstrates the current review focus.')
+              : text('下一次仍会优先重试这道题。', 'This question will remain a priority for the next attempt.')}
+          </p>
 
           <section className="review-error-candidates">
             <ReviewList title={text('候选新错误', 'Candidate errors')} emptyText={text('本次未发现需要确认的新错误。', 'No new errors require confirmation.')} items={result.errorAnalysis}>

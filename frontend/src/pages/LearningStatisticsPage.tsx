@@ -2,12 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Bar,
   CartesianGrid,
-  Cell,
   ComposedChart,
   Legend,
   Line,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -16,6 +13,7 @@ import {
 import { fetchLearningStatistics } from '../api/learningStatisticsApi'
 import { getErrorMessage } from '../api/client'
 import PageHeader from '../components/PageHeader'
+import ReviewStateBar from '../components/ReviewStateBar'
 import type {
   LearningStatistics,
   LearningStatisticsFilters,
@@ -205,7 +203,6 @@ function StatisticsContent({
   const isTranslation = practiceType === 'TRANSLATION'
   const hasDailyTrends = practice.dailyTrends.some((item) => item.attemptCount > 0 || item.averageTotalScore != null)
   const hasScoreDimensions = scoreDimensions.some((item) => item.score != null)
-  const totalReviewCards = reviewStates.reduce((sum, item) => sum + item.value, 0)
   const peakScoreDate = useMemo(() => {
     let bestDate: string | null = null
     let bestScore = -Infinity
@@ -334,22 +331,7 @@ function StatisticsContent({
             description={text('卡片状态为实时数据，复习表现按所选期间统计', 'Card status is real time; review performance follows the selected period')}
           >
             <div className="statistics-review-compact">
-              {reviewStates.length > 0 ? <div className="review-state-chart">
-                <div className="review-state-pie">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart accessibilityLayer>
-                      <Tooltip />
-                      <Pie data={reviewStates} dataKey="value" nameKey="name" innerRadius={29} outerRadius={39} paddingAngle={3} stroke="none">
-                        {reviewStates.map((item) => <Cell key={item.name} fill={item.color} />)}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <span className="review-donut-total" aria-hidden="true">{totalReviewCards}</span>
-                </div>
-                <div className="review-state-legend" aria-label={text('复习卡片状态图例', 'Review card status legend')}>
-                  {reviewStates.map((item) => <span key={item.name}><i aria-hidden="true" style={{ backgroundColor: item.color }} />{item.name} {item.value}</span>)}
-                </div>
-              </div> : <EmptyChart text={text('当前暂无复习卡片。', 'No review cards yet.')} />}
+              {reviewStates.length > 0 ? <ReviewStateBar groups={reviewStates} /> : <EmptyChart text={text('当前暂无复习卡片。', 'No review cards yet.')} />}
               <dl className="review-period-summary">
                 <div><dt>{text('期间复习', 'Reviews in period')}</dt><dd>{text(`${statistics.reviewOverview.periodReviewAttemptCount} 次`, String(statistics.reviewOverview.periodReviewAttemptCount))}</dd></div>
                 <div><dt>{text('期间通过率', 'Pass rate')}</dt><dd>{formatScore(statistics.reviewOverview.periodReviewPassRate, '%')}</dd></div>
