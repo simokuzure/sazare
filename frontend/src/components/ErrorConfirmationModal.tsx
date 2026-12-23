@@ -8,8 +8,8 @@ import type { ErrorCandidateState } from './errorConfirmation'
 import { useLanguage } from '../i18n/LanguageContext'
 
 export type ReviewCardSource =
-  | { kind: 'FIXED', sourceText: string }
-  | { kind: 'ARTICLE', segments: Array<{ index: number, text: string, referenceText: string }> }
+  | { kind: 'FIXED', sourceText: string, contextText: string, originalExpression: string }
+  | { kind: 'ARTICLE', contextText: string, segments: Array<{ index: number, text: string, referenceText: string, answerExcerpt: string | null }> }
   | { kind: 'CORRECTION' }
 
 export default function ErrorConfirmationModal({ analyses, candidates, userErrorTypes, userErrorTypesLoading, notice, confirming, selectedCount, userAnswerId, reviewCardSource, recommendedExpressions, onUpdate, onConfirm, onCustomSaved, onClose }: {
@@ -34,9 +34,12 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
   const [customSaving, setCustomSaving] = useState(false)
   const [savingAll, setSavingAll] = useState(false)
   const [customName, setCustomName] = useState('')
-  const [customSeverity, setCustomSeverity] = useState<AnswerErrorAnalysis['severity']>('MEDIUM')
   const severityOptions = <><option value="LOW">{text('低', 'Low')}</option><option value="MEDIUM">{text('中', 'Medium')}</option><option value="HIGH">{text('高', 'High')}</option></>
   const [targetExpression, setTargetExpression] = useState('')
+  const initialOriginalExpression = reviewCardSource.kind === 'FIXED' ? reviewCardSource.originalExpression : ''
+  const initialContextText = reviewCardSource.kind === 'CORRECTION' ? '' : reviewCardSource.contextText
+  const [originalExpression, setOriginalExpression] = useState(initialOriginalExpression)
+  const [contextText, setContextText] = useState(initialContextText)
   const [sourceSegmentIndex, setSourceSegmentIndex] = useState('')
   const [reviewSourceText, setReviewSourceText] = useState('')
   const [customNotice, setCustomNotice] = useState<PracticeNotice | null>(null)
@@ -94,10 +97,17 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
 
   function resetCustomForm() {
     setCustomName('')
-    setCustomSeverity('MEDIUM')
     setTargetExpression('')
+    setOriginalExpression(initialOriginalExpression)
+    setContextText(initialContextText)
     setSourceSegmentIndex('')
     setReviewSourceText('')
+  }
+
+  function selectSourceSegment(value: string) {
+    setSourceSegmentIndex(value)
+    if (reviewCardSource.kind !== 'ARTICLE') return
+    setOriginalExpression(reviewCardSource.segments.find((item) => String(item.index) === value)?.answerExcerpt ?? '')
   }
 
   function cancelCustomEditing() {
@@ -131,8 +141,9 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
     try {
       const card = await createReviewCard(userAnswerId, {
         name: customName.trim(),
-        severity: customSeverity,
         targetExpression: targetExpression.trim(),
+        originalExpression: originalExpression.trim(),
+        contextText: contextText.trim(),
         ...(reviewCardSource.kind === 'ARTICLE' ? { sourceSegmentIndex: Number(sourceSegmentIndex) } : {}),
         ...(reviewCardSource.kind === 'CORRECTION' ? { reviewSourceText: reviewSourceText.trim() } : {}),
       })
@@ -186,18 +197,20 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
 
         <section className="custom-review-card-section">
           {customNotice ? <div className={customNotice.kind === 'error' ? 'notice is-error' : 'notice'} role={customNotice.kind === 'error' ? 'alert' : 'status'}><strong>{customNotice.title}</strong><p>{customNotice.message}</p></div> : null}
-          {!customEditing ? <button type="button" className="primary-button" disabled={busy} onClick={() => { setCustomEditing(true); setCustomNotice(null) }}>{analyses.length > 0 ? text('添加自定义复习卡片', 'Add custom review card') : text('添加复习卡片', 'Add review card')}</button> : <div className="custom-review-card-form">
+          {!customEditing ? <button type="button" className="primary-button" disabled={busy} onClick={() => { setCustomEditing(true); setCustomNotice(null) }}>{text('添加表达卡片', 'Add expression card')}</button> : <div className="custom-review-card-form">
             <div className="custom-review-card-header">
-              <div className="section-title"><span className="label">{text('自定义', 'Custom')}</span><strong>{text('添加自定义复习卡片', 'Add custom review card')}</strong></div>
-              <label className="custom-review-card-severity"><span>{text('级别', 'Severity')}</span><select className="review-severity-select" value={customSeverity} disabled={busy} onChange={(event) => setCustomSeverity(event.target.value as AnswerErrorAnalysis['severity'])}>{severityOptions}</select></label>
+              <div className="section-title"><span className="label">{text('自定义', 'Custom')}</span><strong>{text('添加表达卡片', 'Add expression card')}</strong></div>
             </div>
+            <p className="error-confirmation-hint">{text('记录想掌握的说法，复习时练习主动用出来；写回原来的说法不算通过。', 'Save a phrasing you want to master. Repeating your original phrasing will not count as a pass.')}</p>
             <label><span>{text('复习重点', 'Review focus')}</span><input value={customName} maxLength={128} disabled={busy} onChange={(event) => setCustomName(event.target.value)} /></label>
             {reviewCardSource.kind === 'FIXED' ? <label><span>{text('复习题中文', 'Review source')}</span><textarea value={reviewCardSource.sourceText} readOnly /></label> : null}
-            {reviewCardSource.kind === 'ARTICLE' ? <label><span>{text('选择中文原句', 'Select an English source sentence')}</span><select value={sourceSegmentIndex} disabled={busy} onChange={(event) => setSourceSegmentIndex(event.target.value)}><option value="">{text('请选择', 'Select')}</option>{reviewCardSource.segments.map((segment) => <option key={segment.index} value={segment.index}>{text(`第 ${segment.index + 1} 句：`, `Sentence ${segment.index + 1}: `)}{segment.text}</option>)}</select></label> : null}
+            {reviewCardSource.kind === 'ARTICLE' ? <label><span>{text('选择中文原句', 'Select an English source sentence')}</span><select value={sourceSegmentIndex} disabled={busy} onChange={(event) => selectSourceSegment(event.target.value)}><option value="">{text('请选择', 'Select')}</option>{reviewCardSource.segments.map((segment) => <option key={segment.index} value={segment.index}>{text(`第 ${segment.index + 1} 句：`, `Sentence ${segment.index + 1}: `)}{segment.text}</option>)}</select></label> : null}
             {reviewCardSource.kind === 'CORRECTION' ? <label><span>{text('复习题中文', 'Review source')}</span><textarea value={reviewSourceText} maxLength={1000} disabled={busy} placeholder={text('输入用于中译日复习的中文题面', 'Enter an English prompt for English-to-Japanese review')} onChange={(event) => setReviewSourceText(event.target.value)} /></label> : null}
             {visibleRecommendedExpressions.length > 0 ? <div className="custom-review-recommendations"><span>{reviewCardSource.kind === 'ARTICLE' ? text('所选原句的日语翻译答案', 'Japanese answer for the selected source sentence') : text('推荐日语表达', 'Recommended Japanese expressions')}</span><ul>{visibleRecommendedExpressions.map((expression) => <li key={expression}>{expression}</li>)}</ul></div> : null}
             <label><span>{text('目标日语表达', 'Target Japanese expression')}</span><textarea value={targetExpression} maxLength={2000} disabled={busy} placeholder={text('输入希望掌握的完整日语表达', 'Enter the complete Japanese expression to learn')} onChange={(event) => setTargetExpression(event.target.value)} /></label>
-            <div className="custom-review-card-actions"><button type="button" disabled={busy} onClick={cancelCustomEditing}>{text('取消添加自定义卡片', 'Cancel')}</button></div>
+            <label><span>{text('原来的说法（选填）', 'Original phrasing (optional)')}</span><textarea value={originalExpression} maxLength={5000} disabled={busy} onChange={(event) => setOriginalExpression(event.target.value)} /></label>
+            <label><span>{text('使用语境（选填）', 'Context (optional)')}</span><textarea value={contextText} maxLength={1000} disabled={busy} placeholder={text('说明说话对象和场合；不填时只判断是否自然', 'Describe the listener and situation. If blank, only naturalness is judged.')} onChange={(event) => setContextText(event.target.value)} /></label>
+            <div className="custom-review-card-actions"><button type="button" disabled={busy} onClick={cancelCustomEditing}>{text('取消添加表达卡片', 'Cancel')}</button></div>
           </div>}
         </section>
       </div>

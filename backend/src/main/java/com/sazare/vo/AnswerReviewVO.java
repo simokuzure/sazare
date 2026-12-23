@@ -18,6 +18,7 @@ public record AnswerReviewVO(
         List<AnswerErrorAnalysisVO> errorAnalysis,
         List<String> revisionSuggestions,
         List<AnswerRecommendedExpressionVO> recommendedExpressions,
+        ExpressionVariantsVO expressionVariants,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {

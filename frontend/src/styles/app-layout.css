@@ -12,9 +12,12 @@
 .brand-link,
 .brand-link:hover:not(:disabled),
 .brand-link:active:not(:disabled) {
-  gap: var(--space-3);
   box-shadow: none;
   transform: none;
+}
+
+.brand-link {
+  gap: var(--space-3);
 }
 
 .brand-logo-image {
@@ -524,9 +527,12 @@
   letter-spacing: 0.02em;
 }
 
-.question-panel > .section-title:first-child + .question-details,
-.question-panel > .section-title:first-child + .question-selector {
+.question-panel > .section-title:first-child + .question-details {
   margin-top: 0;
+}
+
+.question-panel > .section-title:first-child + .question-selector {
+  padding-block: var(--space-3);
 }
 
 .article-segment-list li {
@@ -805,7 +811,8 @@
 .review-page .review-card-table tr {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.4fr);
+  /* The last column holds a full date and time, which must not be cut off on narrow cards */
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(116px, 1.4fr);
   /* Extra height goes under the category so actions line up across a row of cards */
   grid-template-rows: auto 1fr auto auto auto auto;
   gap: var(--space-3) var(--space-4);

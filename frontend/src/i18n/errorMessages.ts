@@ -74,7 +74,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   '仅已评分的作答可以添加复习卡片': 'Review cards can only be added for scored answers.',
   '没有适用于日语纠错的二级错误类型': 'No second-level error categories are available for Japanese correction.',
   '没有可用的二级错误类型': 'No second-level error categories are available.',
-  '自定义复习卡片分类不可用': 'The category for custom review cards is unavailable.',
   '同名复习卡片已存在，请使用其他复习重点': 'A review card with this name already exists. Choose a different review focus.',
   '同名用户错误类型已归档，请选择已有类型': 'An archived review focus already has this name. Select the existing focus.',
   '用户错误类型不存在或已归档': 'The review focus does not exist or was archived.',
@@ -129,6 +128,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   'dueOnly 与 waitingOnly 不能同时为 true': 'dueOnly and waitingOnly cannot both be true.',
   'waitingOnly 仅适用于 ACTIVE 状态': 'waitingOnly only applies to the ACTIVE status.',
   '当前周期缺少原题': 'The current cycle is missing its original question.',
+  '复习卡片已存在': 'This review card already exists.',
+  '表达卡片不能追加错误记录': 'Errors cannot be added to an expression card.',
+  '表达卡片缺少目标说法': 'The expression card has no target expression.',
+  '目标日语表达不能与原来的说法相同': 'The target expression must differ from your original phrasing.',
   '复习原题不存在': 'The original review question does not exist.',
   '导入复习题不能为空': 'Select review questions to import.',
   'minTotalScore 不能大于 maxTotalScore': 'The minimum score must not exceed the maximum score.',
@@ -146,7 +149,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 const FIELD_NAMES: Record<string, string> = {
   '复习重点': 'Review focus', '复习重点名称': 'Review focus name', '复习重点说明': 'Review focus description',
   '复习题面': 'Review prompt', '复习题中文': 'Review prompt', '日语参考答案': 'Japanese reference answer',
-  '目标日语表达': 'Target Japanese expression', '中文原句索引': 'Source sentence index', '学习模式': 'Learning mode',
+  '目标日语表达': 'Target Japanese expression', '其他说法': 'Alternative expressions', '原来的说法': 'Original phrasing',
+  '使用语境': 'Context', '中文原句索引': 'Source sentence index', '学习模式': 'Learning mode',
   '严重程度': 'Severity', '错误级别': 'Severity', '错误分类 ID': 'Error category ID',
   '用户错误类型 ID': 'Review focus ID', '确认方式': 'Confirmation method', '候选': 'Candidates', '答案': 'Answer',
 }

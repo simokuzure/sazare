@@ -8,6 +8,7 @@ import { fetchRandomQuestions, generateQuestions, submitQuestionAnswer } from '.
 import { fetchAllTags } from '../../api/tagApi'
 import { confirmUserAnswerErrors, fetchUserErrorTypes } from '../../api/userErrorApi'
 import ErrorConfirmationModal from '../../components/ErrorConfirmationModal'
+import ExpressionVariantsPanel, { type SavedExpressions } from '../../components/ExpressionVariantsPanel'
 import ReviewList from '../../components/ReviewList'
 import StatusNotice from '../../components/StatusNotice'
 import TagCascadeSelect from '../../components/TagCascadeSelect'
@@ -34,6 +35,7 @@ type AnswerSessionState = {
   errorCandidates: ErrorCandidateState[]
   errorConfirmationNotice: PracticeNotice | null
   errorConfirmationOpen: boolean
+  savedExpressions: SavedExpressions
 }
 
 const EMPTY_ANSWER_SESSION: AnswerSessionState = {
@@ -45,6 +47,7 @@ const EMPTY_ANSWER_SESSION: AnswerSessionState = {
   errorCandidates: [],
   errorConfirmationNotice: null,
   errorConfirmationOpen: false,
+  savedExpressions: {},
 }
 
 export default function ShortSentencePractice({ active = true, initialQuestion = null }: { active?: boolean; initialQuestion?: Question | null }) {
@@ -107,6 +110,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
     errorCandidates,
     errorConfirmationNotice,
     errorConfirmationOpen,
+    savedExpressions,
   } = answerSession
   const answerInputNotice = answerNotice ?? practiceNotice
   const selectedErrorCount = errorCandidates.filter((candidate) => candidate.selected && !candidate.saved).length
@@ -235,6 +239,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
       errorCandidates: [],
       errorConfirmationNotice: null,
       errorConfirmationOpen: false,
+      savedExpressions: {},
     }))
     setPracticeNotice(null)
 
@@ -349,6 +354,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
       errorCandidates: [],
       errorConfirmationNotice: null,
       errorConfirmationOpen: false,
+      savedExpressions: {},
     }))
     setPracticeNotice(null)
   }
@@ -404,7 +410,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
               childLabel={text('场景二级', 'Subscene')}
               parentPlaceholder={practiceTagsLoading ? text('加载中', 'Loading') : text('不限场景', 'Any')}
               childPlaceholder={practiceTagsLoading ? text('加载中', 'Loading') : text('不限场景', 'Any')}
-              selectParentFirstText={text('请先选择一级场景', 'Select a scene')}
+              selectParentFirstText={text('请先选一级', 'Select a scene')}
               onParentChange={setSceneParentId}
               onTagChange={setSceneTagCode}
             />
@@ -467,21 +473,30 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
                     confirming={errorConfirming}
                     selectedCount={selectedErrorCount}
                     userAnswerId={answerReview.userAnswerId}
-                    reviewCardSource={{ kind: 'FIXED', sourceText: selectedQuestion?.sourceText ?? '' }}
-                    recommendedExpressions={answerReview.recommendedExpressions.map((item) => item.expression)}
+                    reviewCardSource={{ kind: 'FIXED', sourceText: selectedQuestion?.sourceText ?? '', contextText: selectedQuestion?.contextText ?? '', originalExpression: answerText }}
+                    recommendedExpressions={answerReview.expressionVariants?.alternatives.map((item) => item.expression) ?? []}
                     onUpdate={updateErrorCandidate}
                     onConfirm={handleConfirmErrors}
                     onCustomSaved={() => void loadActiveUserErrorTypes()}
                     onClose={() => updateSelectedAnswerSession((session) => ({ ...session, errorConfirmationOpen: false }))}
                   />
                 ) : null}
+                {answerReview.errorAnalysis.length > 0 ? <button type="button" className="error-count-link" onClick={handleOpenErrorConfirmation}>{text(`发现 ${answerReview.errorAnalysis.length} 处可改进`, `${answerReview.errorAnalysis.length} point(s) to improve`)}</button> : null}
+                {selectedQuestion && answerReview.expressionVariants ? <ExpressionVariantsPanel
+                  key={answerReview.userAnswerId}
+                  variants={answerReview.expressionVariants}
+                  question={selectedQuestion}
+                  userAnswerId={answerReview.userAnswerId}
+                  answerText={answerText}
+                  saved={savedExpressions}
+                  onSaved={(cardKey, expression) => updateAnswerSession(selectedQuestion.id, (session) => ({ ...session, savedExpressions: { ...session.savedExpressions, [cardKey]: expression } }))}
+                /> : null}
                 <details className="review-detail"><summary>{text('详细评分说明', 'Detailed score')}</summary><div className="review-result">
                   <dl className="score-grid"><div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd className={scoreToneClassName(answerReview.scores.grammarVocabularyScore)}>{answerReview.scores.grammarVocabularyScore}</dd></div><div><dt>{text('自然流畅度', 'Fluency')}</dt><dd className={scoreToneClassName(answerReview.scores.naturalFluencyScore)}>{answerReview.scores.naturalFluencyScore}</dd></div><div><dt>{text('场景适配度', 'Context fit')}</dt><dd className={scoreToneClassName(answerReview.scores.scenarioAdaptationScore)}>{answerReview.scores.scenarioAdaptationScore}</dd></div><div><dt>{text('信息完整性', 'Completeness')}</dt><dd className={scoreToneClassName(answerReview.scores.informationCompletenessScore)}>{answerReview.scores.informationCompletenessScore}</dd></div></dl>
                   <section className="review-section"><strong>{text('总评', 'Overall feedback')}</strong><p>{answerReview.overallComment}</p></section>
                   <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{answerReview.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{answerReview.comments.vocabularyComment}</dd></div><div><dt>{text('自然度', 'Naturalness')}</dt><dd>{answerReview.comments.naturalnessComment}</dd></div><div><dt>{text('场景', 'Context')}</dt><dd>{answerReview.comments.scenarioComment}</dd></div></dl>
                   <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={answerReview.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
                   <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={answerReview.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
-                  <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={answerReview.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong>{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
                 </div></details>
                 <div className="error-record-action">
                   <span>{answerReview.errorAnalysis.length > 0 ? text(`${errorCandidates.filter((candidate) => candidate.saved).length} / ${answerReview.errorAnalysis.length} 项已加入复习卡片`, `${errorCandidates.filter((candidate) => candidate.saved).length} / ${answerReview.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span>

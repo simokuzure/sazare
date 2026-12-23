@@ -1,5 +1,7 @@
 package com.sazare.vo;
 
+import com.sazare.common.ReviewFocusType;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -7,8 +9,10 @@ import java.util.List;
 public record ReviewCardDetailVO(
         Long id,
         Long userErrorTypeId,
+        ReviewFocusType focusType,
         String userErrorTypeName,
         String userErrorTypeDescription,
+        String originalExpression,
         Long errorTypeId,
         String errorTypeCode,
         String errorTypeName,

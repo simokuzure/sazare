@@ -3,6 +3,7 @@ import ScoreSummary from '../ScoreSummary'
 import SpeechInput from '../SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
 import PageHeader from '../PageHeader'
+import Illustration from '../Illustration'
 import ReviewList from '../ReviewList'
 import StatusNotice from '../StatusNotice'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -86,7 +87,7 @@ export function ReviewDetailView({ detail, loading, error, answerText, submittin
         {detail.reviewState === 'WAITING' ? <StateMessage title={text('等待下次复习', 'Waiting for next review')} message={text(`下次到期时间：${formatDateTime(detail.dueAt)}。到期前不能提交答案。`, `Next due: ${formatDateTime(detail.dueAt)}. Answers cannot be submitted before then.`)} /> : null}
         {detail.reviewState === 'DERIVED_GENERATION_REQUIRED' ? <StateMessage title={text('需要生成衍生题', 'Generate a derived question')} message={detail.progress
           ? text(`本周期原题已通过，当前净成功 ${detail.progress.netSuccessCount} 次，尚未达到目标 ${detail.progress.targetSuccessCount} 次。生成一道衍生题继续积累净成功。`, `The original question passed. Current net successes: ${detail.progress.netSuccessCount}; target: ${detail.progress.targetSuccessCount}. Generate a derived question to continue.`)
-          : text('本周期原题已通过，生成一道衍生题继续积累净成功。', 'The original question passed. Generate a derived question to continue.')} actionLabel={derivedGenerating ? text('生成中', 'Generating') : text('生成衍生题', 'Generate question')} actionDisabled={derivedGenerating} onAction={onGenerate} /> : null}
+          : text('本周期原题已通过，生成一道衍生题继续积累净成功。', 'The original question passed. Generate a derived question to continue.')} actionLabel={derivedGenerating ? text('生成中', 'Generating') : text('生成衍生题', 'Generate question')} actionDisabled={derivedGenerating || loading} onAction={onGenerate} /> : null}
         {detail.reviewState === 'MASTERED' ? <StateMessage title={text('本周期已掌握', 'Cycle mastered')} message={text(`完成时间：${formatDateTime(detail.masteredAt)}。再次在普通练习中记录同一复习重点时，会开启下一周期。`, `Completed: ${formatDateTime(detail.masteredAt)}. Saving the same focus from regular practice starts a new cycle.`)} /> : null}
       </> : null}
     </section>
@@ -95,7 +96,11 @@ export function ReviewDetailView({ detail, loading, error, answerText, submittin
 
 function ReviewCardHeading({ detail, showDescription, action }: { detail: ReviewCardDetail; showDescription: boolean; action?: ReactNode }) {
   const { text } = useLanguage()
-  return <div className="review-card-heading"><div><span className="label">{detail.errorTypeName} · {detail.errorTypeCode}</span><h2>{detail.userErrorTypeName}</h2>{showDescription ? <p>{detail.userErrorTypeDescription || text('暂无说明', 'No description')}</p> : null}</div>{action}</div>
+  const expression = detail.focusType === 'EXPRESSION'
+  const description = expression
+    ? detail.originalExpression && text(`原来的说法：${detail.originalExpression}`, `Original phrasing: ${detail.originalExpression}`)
+    : detail.userErrorTypeDescription
+  return <div className="review-card-heading"><div><span className="label">{expression ? text('表达', 'Expression') : `${detail.errorTypeName} · ${detail.errorTypeCode}`}</span><h2>{detail.userErrorTypeName}</h2>{showDescription ? <p>{description || text('暂无说明', 'No description')}</p> : null}</div>{action}</div>
 }
 
 function ReviewOverviewAction({ detail, onStart, onStartEarly }: { detail: ReviewCardDetail; onStart: () => void; onStartEarly: () => void }) {
@@ -106,7 +111,7 @@ function ReviewOverviewAction({ detail, onStart, onStartEarly }: { detail: Revie
   return <div className="review-overview-action"><span>{text('当前卡片已掌握', 'This card is mastered')}</span></div>
 }
 
-function ReviewCycleSummary({ detail, progress, dueAt }: { detail: ReviewCardDetail | null; progress: ReviewCycleProgress; dueAt?: string | null }) {
+function ReviewCycleSummary({ detail, progress, dueAt, derivedGenerated = false }: { detail: ReviewCardDetail | null; progress: ReviewCycleProgress; dueAt?: string | null; derivedGenerated?: boolean }) {
   const { text } = useLanguage()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const fsrs = detail?.schedulingAlgorithm === 'FSRS6'
@@ -124,6 +129,7 @@ function ReviewCycleSummary({ detail, progress, dueAt }: { detail: ReviewCardDet
         <div><span>{text('待处理', 'Pending')}</span><strong>{progress.retryQuestionCount + progress.pendingQuestionCount}</strong></div>
         {resolvedDueAt ? <div><span>{text('下次到期', 'Next due')}</span><strong>{formatDateTime(resolvedDueAt)}</strong></div> : null}
       </div>
+      {derivedGenerated ? <span className="review-derived-ready" role="status">{text('衍生题已生成', 'Derived question ready')}</span> : null}
       {hasScheduleDetails ? (
         <button
           type="button"
@@ -155,7 +161,7 @@ function ReviewAttemptHistoryList({ attempts }: { attempts: ReviewAttemptHistory
   const { text } = useLanguage()
   return <section className="review-attempt-history" aria-label={text('复习记录', 'Review history')}>
     <div className="review-history-heading"><div className="section-title"><span className="label">{text('历史', 'History')}</span><strong>{text('复习记录', 'Review history')}</strong></div><span>{text(`共 ${attempts.length} 次`, `${attempts.length} attempts`)}</span></div>
-    {attempts.length === 0 ? <p className="empty-inline">{text('暂无正式复习记录。', 'No formal review attempts yet.')}</p> : <ol className="review-attempt-history-list">
+    {attempts.length === 0 ? <div className="empty-state"><Illustration name="empty-reviews" />{text('还没有复习记录，完成第一次复习后会显示在这里。', 'No reviews yet. Your first attempt will appear here.')}</div> : <ol className="review-attempt-history-list">
       {attempts.map((attempt, index) => <li key={attempt.id}>
         <div className="review-attempt-history-header">
           <div className="review-attempt-history-meta"><span className="review-attempt-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><time dateTime={attempt.createdAt}>{formatDateTime(attempt.createdAt)}</time><span>{text(`第 ${attempt.cycleNo} 周期`, `Cycle ${attempt.cycleNo}`)}</span><span aria-hidden="true">·</span><span>{attempt.questionRole === 'DERIVED' ? text('衍生题', 'Derived') : text('原题', 'Original')}</span></div>
@@ -198,10 +204,9 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
       actions={<><button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onBack}>{text('返回列表', 'Back to list')}</button>{result.cardStatus === 'ACTIVE' ? <button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onContinueEarly}>{text('继续提前复习', 'Review early again')}</button> : null}<button type="button" className="primary-button" disabled={nextCardLoading || derivedGenerating} onClick={onNext}>{nextCardLoading ? text('加载中', 'Loading') : text('复习下一张', 'Review next card')}</button></>}
     />
     <section className="surface review-surface review-result-surface">
-      <ReviewCycleSummary detail={card} progress={result.progress} dueAt={result.nextDueAt} />
+      <ReviewCycleSummary detail={card} progress={result.progress} dueAt={result.nextDueAt} derivedGenerated={result.derivedGenerationStatus === 'SUCCEEDED'} />
       {notice ? <StatusNotice notice={notice} className="review-notice" /> : null}
       {result.derivedGenerationStatus === 'FAILED' ? <div className="review-generation-row"><div><strong>{text('衍生题生成失败', 'Derived question generation failed')}</strong><p>{text('本次评分和复习进度已经保存，可单独重试生成。', 'The score and progress were saved. You can retry generation separately.')}</p></div><button type="button" className="primary-button" disabled={derivedGenerating} onClick={onGenerate}>{derivedGenerating ? text('生成中', 'Generating') : text('重试生成', 'Retry generation')}</button></div> : null}
-      {result.derivedGenerationStatus === 'SUCCEEDED' ? <div className="notice" role="status"><strong>{text('衍生题已生成', 'Derived question generated')}</strong><p>{text('已刷新卡片，可以继续本周期复习。', 'The card was refreshed. You can continue this review cycle.')}</p></div> : null}
 
       <div className="review-result-grid">
         <section className="surface review-result-comparison-card" aria-label={text('原题与对照', 'Prompt and comparison')}>

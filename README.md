@@ -57,6 +57,7 @@ AI-generated output is always treated as unverified candidate data. Only error a
 - Receive a fully revised version of Japanese text together with dimension scores, candidate errors, and revision suggestions.
 - Import Markdown chat history for AI analysis of errors and expression improvements, then confirm them to save as review cards.
 - Scoring results include a total score, dimension-level feedback, error analysis, recommended expressions, and full reference answers.
+- See other natural ways to say the same sentence, including casual, polite, and formal versions, and save any of them as a review card.
 - Use voice input to transcribe recordings into Japanese text for editing and submission.
 
 ### AI and question bank
@@ -68,7 +69,7 @@ AI-generated output is always treated as unverified candidate data. Only error a
 
 ### Review and analytics
 
-- Review and confirm potential errors identified by AI, or manually save expressions that need improvement.
+- Review and confirm potential errors identified by AI, or manually save expressions you want to master as expression cards.
 - Review cards support review history, derived questions, soft deletion, and FSRS-6 scheduling with dynamic review targets.
 - View sentence, article, and Japanese proofreading results in a unified answer history.
 - Track the current streak, total study days, practice trends, score dimensions, card status, and review performance.

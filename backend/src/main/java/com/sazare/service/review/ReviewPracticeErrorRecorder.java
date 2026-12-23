@@ -1,5 +1,6 @@
 package com.sazare.service.review;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.entity.ReviewCard;
 import com.sazare.entity.ReviewCycle;
 import com.sazare.entity.ReviewCycleQuestion;
@@ -75,6 +76,7 @@ public class ReviewPracticeErrorRecorder {
         if (userErrorType == null) {
             throw business("用户错误类型不存在或不属于当前用户");
         }
+        requireErrorFocus(userErrorType);
         entityLoader.requireQuestion(questionId);
 
         ReviewCard card = reviewCardMapper.selectForUpdateByUserErrorTypeId(userErrorTypeId);
@@ -160,6 +162,7 @@ public class ReviewPracticeErrorRecorder {
         if (type == null) {
             throw business("用户错误类型不存在或不属于当前用户");
         }
+        requireErrorFocus(type);
         List<Long> ids = questionIds.stream().distinct().toList();
         if (ids.isEmpty()) {
             throw business("导入复习题不能为空");
@@ -273,7 +276,7 @@ public class ReviewPracticeErrorRecorder {
                 .orElse(ReviewTargetPolicy.baseTarget(DEFAULT_SEVERITY));
     }
 
-    private ReviewCard newReviewCard(Long userId, Long userErrorTypeId, LocalDateTime now) {
+    static ReviewCard newReviewCard(Long userId, Long userErrorTypeId, LocalDateTime now) {
         ReviewCard card = new ReviewCard();
         card.setUserId(userId);
         card.setUserErrorTypeId(userErrorTypeId);
@@ -305,6 +308,12 @@ public class ReviewPracticeErrorRecorder {
         question.setCreatedAt(now);
         question.setUpdatedAt(now);
         return question;
+    }
+
+    private void requireErrorFocus(UserErrorType type) {
+        if (type.getFocusType() == ReviewFocusType.EXPRESSION) {
+            throw business("表达卡片不能追加错误记录");
+        }
     }
 
     private BusinessException business(String message) {

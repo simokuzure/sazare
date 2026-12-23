@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,12 +63,12 @@ class ReviewCardCreateRequestTest {
     }
 
     @Test
-    void severityShouldDefaultToMediumAndRejectInvalidValues() {
-        assertThat(new ReviewCardCreateRequest("重点", "表現", null, null, null).severity())
-                .isEqualTo("MEDIUM");
-        assertThat(validator.validate(new ReviewCardCreateRequest("重点", "表現", null, null, "INVALID")))
+    void alternativesShouldDefaultToEmptyAndRejectInvalidItems() {
+        assertThat(new ReviewCardCreateRequest("重点", "表現です", null, null).alternativeExpressions()).isEmpty();
+        assertThat(validator.validate(new ReviewCardCreateRequest(
+                "重点", "表現です", List.of("一", "二", "三", "四", "五", " "), "x".repeat(5001), "x".repeat(1001), null, null)))
                 .extracting(ConstraintViolation::getMessage)
-                .contains("错误级别只能是 LOW、MEDIUM 或 HIGH");
+                .contains("其他说法最多 5 条", "其他说法不能包含空值", "原来的说法长度不能超过 5000", "使用语境长度不能超过 1000");
     }
 
     @Test

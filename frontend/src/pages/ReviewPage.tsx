@@ -61,6 +61,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
   const [answerText, setAnswerText] = useState('')
   const [submittedAnswer, setSubmittedAnswer] = useState('')
   const [submittedQuestionSource, setSubmittedQuestionSource] = useState('')
+  const [submittedQuestionContext, setSubmittedQuestionContext] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [attemptResult, setAttemptResult] = useState<ReviewAttemptResult | null>(null)
   const [actionNotice, setActionNotice] = useState<PracticeNotice | null>(null)
@@ -117,6 +118,10 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
 
   function changeMode(mode: ReviewCardListMode) {
     setFilters((current) => ({ ...current, mode, page: 1 }))
+  }
+
+  function changeFocusType(value: string) {
+    setFilters((current) => ({ ...current, focusType: value === 'ERROR' || value === 'EXPRESSION' ? value : undefined, page: 1 }))
   }
 
   function changePageSize(size: number) {
@@ -236,7 +241,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       return
     }
 
-    const questionSource = detail.currentQuestion.sourceText
+    const { sourceText: questionSource, contextText: questionContext } = detail.currentQuestion
     setSubmitting(true)
     setActionNotice(null)
     try {
@@ -247,6 +252,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       })
       setSubmittedAnswer(normalizedAnswer)
       setSubmittedQuestionSource(questionSource)
+      setSubmittedQuestionContext(questionContext)
       setAttemptResult(result)
       setErrorCandidates(result.errorAnalysis.map(toErrorCandidateState))
       setErrorConfirmationNotice(null)
@@ -268,9 +274,6 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     try {
       await generateDerivedReviewQuestion(selectedCardId)
       setAttemptResult((current) => current ? { ...current, derivedGenerationStatus: 'SUCCEEDED' } : current)
-      if (view !== 'RESULT') {
-        setActionNotice({ kind: 'info', title: text('衍生题已生成', 'Derived question generated'), message: text('已刷新卡片，可以继续本周期复习。', 'The card was refreshed. You can continue this review cycle.') })
-      }
       setAnswerText('')
       setDetailReloadToken((value) => value + 1)
       setListReloadToken((value) => value + 1)
@@ -286,7 +289,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     setNextCardLoading(true)
     setActionNotice(null)
     try {
-      const dueCards = await fetchReviewCards({ learningMode, mode: 'DUE', page: 1, size: 100 })
+      const dueCards = await fetchReviewCards({ learningMode, mode: 'DUE', focusType: filters.focusType, page: 1, size: 100 })
       const nextCard = dueCards.items.find((card) => card.id !== selectedCardId)
       if (!nextCard) {
         setActionNotice({ kind: 'info', title: text('本轮已完成', 'Review round complete'), message: text('目前没有其他到期卡片。', 'There are no other due cards.'), illustration: 'reviews-complete' })
@@ -436,7 +439,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
         confirming={errorConfirming}
         selectedCount={selectedErrorCount}
         userAnswerId={attemptResult.userAnswerId}
-        reviewCardSource={{ kind: 'FIXED', sourceText: submittedQuestionSource }}
+        reviewCardSource={{ kind: 'FIXED', sourceText: submittedQuestionSource, contextText: submittedQuestionContext, originalExpression: submittedAnswer }}
         recommendedExpressions={attemptResult.standardAnswers.map((item) => item.answerText)}
         onUpdate={updateErrorCandidate}
         onConfirm={handleConfirmErrors}
@@ -456,7 +459,11 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
               {text(listModeLabel(mode), mode === 'DUE' ? 'Due' : mode === 'WAITING' ? 'In progress' : 'Mastered')}
             </button>
           ))}
-        </div><button type="button" className="review-import-trigger" onClick={() => setView('IMPORT')}><span className="button-plus" aria-hidden="true">+</span>{text('导入聊天记录', 'Import chat history')}</button></>}
+        </div><select className="review-focus-filter" aria-label={text('卡片类型', 'Card type')} value={filters.focusType ?? ''} onChange={(event) => changeFocusType(event.target.value)}>
+          <option value="">{text('全部类型', 'All types')}</option>
+          <option value="ERROR">{text('错误', 'Errors')}</option>
+          <option value="EXPRESSION">{text('表达', 'Expressions')}</option>
+        </select><button type="button" className="review-import-trigger" onClick={() => setView('IMPORT')}><span className="button-plus" aria-hidden="true">+</span>{text('导入聊天记录', 'Import chat history')}</button></>}
     />
     <section className="surface review-surface review-workbench target-list-panel" aria-busy={listLoading}>
 
@@ -474,7 +481,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
             const deleting = deletingCardId === card.id
             return <tr key={card.id}>
               <td className="table-ellipsis-cell" data-label={text('复习重点', 'Learning focus')} title={card.userErrorTypeName}><strong>{card.userErrorTypeName}</strong></td>
-              <td className="table-ellipsis-cell" data-label={text('全局分类', 'Category')} title={`${card.errorTypeName} (${card.errorTypeCode})`}>{card.errorTypeName}<span className="table-secondary-text">{card.errorTypeCode}</span></td>
+              <td className="table-ellipsis-cell" data-label={text('全局分类', 'Category')} title={card.focusType === 'EXPRESSION' ? text('表达', 'Expression') : `${card.errorTypeName} (${card.errorTypeCode})`}>{card.focusType === 'EXPRESSION' ? text('表达', 'Expression') : <>{card.errorTypeName}<span className="table-secondary-text">{card.errorTypeCode}</span></>}</td>
               <td data-label={text('到期状态', 'Due status')}><span className={`review-state-badge ${card.status === 'MASTERED' ? 'is-mastered' : due ? 'is-ready' : 'is-waiting'}`}>{card.status === 'MASTERED' ? text('已掌握', 'Mastered') : due ? text('已到期', 'Due') : text('等待中', 'Waiting')}</span><span className="table-secondary-text">{card.status === 'MASTERED' ? formatDateTime(card.masteredAt) : dueText(card.dueAt, text)}</span></td>
               <td data-label={text('周期进度', 'Cycle progress')}><ProgressBar progress={card.progress} /></td>
               <td data-label={text('原题', 'Original')}>{card.progress.originalPassedCount} / {card.progress.originalQuestionCount}</td>

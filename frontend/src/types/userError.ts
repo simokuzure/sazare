@@ -56,9 +56,11 @@ export type UserAnswerError = {
 }
 
 export type ReviewCardCreatePayload = {
-  severity?: AnswerErrorAnalysis['severity']
   name: string
   targetExpression: string
+  alternativeExpressions?: string[]
+  originalExpression?: string
+  contextText?: string
   sourceSegmentIndex?: number
   reviewSourceText?: string
 }

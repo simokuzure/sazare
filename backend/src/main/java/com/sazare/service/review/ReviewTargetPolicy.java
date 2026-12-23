@@ -2,6 +2,9 @@ package com.sazare.service.review;
 
 public final class ReviewTargetPolicy {
 
+    /** 表达卡片没有严重程度，统一按最低一档计算。 */
+    public static final int EXPRESSION_BASE_TARGET = 6;
+
     private ReviewTargetPolicy() {
     }
 

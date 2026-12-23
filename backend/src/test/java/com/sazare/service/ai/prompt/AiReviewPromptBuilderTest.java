@@ -1,5 +1,6 @@
 package com.sazare.service.ai.prompt;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.AiQuestionTagOptionDTO;
 import com.sazare.entity.ErrorType;
@@ -24,7 +25,7 @@ class AiReviewPromptBuilderTest {
                 "電車に間に合いました"
         );
 
-        assertThat(prompt.systemPrompt()).contains("复习重点", "自然", "quality", "targetErrorResolved", "0到2", "0到100");
+        assertThat(prompt.systemPrompt()).contains("复习重点", "自然", "quality", "targetErrorResolved", "0到2", "0到100", "不得透露答案");
         assertThat(prompt.userPrompt()).contains(
                 "赶上交通工具时误用を", "電車に間に合いました", "grammarVocabularyScore");
     }
@@ -56,6 +57,36 @@ class AiReviewPromptBuilderTest {
         assertThat(prompt.systemPrompt()).contains("实际语义重新选择", "不得继承来源题标签", "不得使用文章体裁标签", "1个二级场景标签");
         assertThat(prompt.userPrompt()).contains("请翻译", "下面的复习句", "DAILY_TRAVEL", "FUNCTION_CONFIRM", "tagCodes")
                 .doesNotContain("下面的文章复习句");
+    }
+
+    @Test
+    void expressionScoringPromptShouldRejectOriginalExpressionWithoutErrorType() {
+        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
+                expressionFocus("電車に乗れました"), null, question(), List.of(answer()), List.of(), "電車に乗れました");
+
+        assertThat(prompt.systemPrompt())
+                .contains("表达卡片", "originalExpression", "不算通过", "targetErrorResolved", "contextText");
+        assertThat(prompt.userPrompt()).contains("\"originalExpression\" : \"電車に乗れました\"")
+                .doesNotContain("\"errorTypeName\" :");
+    }
+
+    @Test
+    void expressionQuestionPromptShouldKeepTargetExpressionAndPoliteness() {
+        var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).buildForExpression(
+                expressionFocus(null), question(), List.of(question()), Map.of(10L, List.of(answer())),
+                List.of(new AiQuestionTagOptionDTO("DAILY_TRAVEL", "日常出行", "日常交通出行场景")), List.of());
+
+        assertThat(prompt.systemPrompt()).contains("1到10个答案", "核心表达", "礼貌程度", "originalExpression");
+        assertThat(prompt.userPrompt()).contains(
+                "\"targetExpression\" : \"電車に間に合いました\"", "\"targetContext\" : \"日常交流\"");
+    }
+
+    private UserErrorType expressionFocus(String originalExpression) {
+        UserErrorType type = new UserErrorType();
+        type.setFocusType(ReviewFocusType.EXPRESSION);
+        type.setName("赶上电车的说法");
+        type.setOriginalExpression(originalExpression);
+        return type;
     }
 
     private UserErrorType userErrorType() {

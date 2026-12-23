@@ -21,6 +21,7 @@ export async function fetchReviewCards(
     size: String(filters.size),
     learningMode: filters.learningMode ?? 'ZH_TO_JA',
   })
+  if (filters.focusType) searchParams.set('focusType', filters.focusType)
   const response = await fetch(`/api/review-cards?${searchParams.toString()}`, { signal })
   const result = await readApiResponse<PageData<ReviewCard>>(response)
   return result.data ?? { items: [], page: filters.page, size: filters.size, total: 0 }

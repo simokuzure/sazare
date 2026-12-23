@@ -6,6 +6,8 @@ import com.sazare.entity.Question;
 import com.sazare.entity.QuestionAnswer;
 import com.sazare.entity.UserErrorType;
 import com.sazare.dto.AiQuestionTagOptionDTO;
+import com.sazare.exception.BusinessException;
+import com.sazare.exception.ErrorCode;
 import com.sazare.service.ai.AiQuestionPrompt;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -41,6 +43,18 @@ public class AiReviewQuestionPromptBuilder {
             输出前检查题干独立自然、复习重点得到体现、所有答案语义完整且语体一致、grammarPoint与标准答案相符，并确认JSON及标签合法；发现问题先修正，不输出检查过程或增加字段。
             """;
 
+    private static final String EXPRESSION_RULES = """
+
+            【表达卡片附加规则】以下规则优先于上文。
+            这张卡片用于练习用户主动想掌握的一种说法，不是纠错。复习重点中的targetExpression是目标说法，originalExpression是用户原来的说法（可能为null）。
+            1. 先从targetExpression中找出核心表达，即它区别于原来说法、值得迁移到其他场合的词语或句型，不包括人名、物品等具体内容。
+            2. 新题必须更换具体内容和情境，但保留同一核心表达、交流意图和礼貌程度，不得只替换原题中的个别名词。
+            3. STANDARD主答案必须用到核心表达；题干与语境必须让核心表达成为最自然的选择，如果换用原来的说法同样贴切，应重新选择情境。
+            4. 所有答案都不得使用originalExpression的核心句型。REFERENCE只能是语义与细微差别相当的其他说法。
+            5. contextText必须客观写明说话对象和场合，使学习者能自行判断礼貌程度，但不得直接写出应使用的语体或敬语。targetContext未说明对象时，按targetExpression的语体设定合适的对象。
+            6. grammarPoint只写核心表达。
+            """;
+
     private final ObjectMapper objectMapper;
 
     public AiReviewQuestionPromptBuilder(ObjectMapper objectMapper) {
@@ -50,6 +64,49 @@ public class AiReviewQuestionPromptBuilder {
     public AiQuestionPrompt build(
             UserErrorType userErrorType,
             ErrorType errorType,
+            List<Question> cycleQuestions,
+            Map<Long, List<QuestionAnswer>> answersByQuestionId,
+            List<AiQuestionTagOptionDTO> sceneTagOptions,
+            List<AiQuestionTagOptionDTO> functionTagOptions
+    ) {
+        Map<String, Object> targetError = new LinkedHashMap<>();
+        targetError.put("userErrorTypeName", userErrorType.getName());
+        targetError.put("userErrorTypeDescription", userErrorType.getDescription());
+        targetError.put("errorTypeCode", errorType.getCode());
+        targetError.put("errorTypeName", errorType.getName());
+        return build(SYSTEM_PROMPT, userErrorType.getLearningMode(), targetError,
+                cycleQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+    }
+
+    /**
+     * @param originalQuestion 创建表达卡片时的原题，其主答案就是用户想掌握的说法
+     */
+    public AiQuestionPrompt buildForExpression(
+            UserErrorType userErrorType,
+            Question originalQuestion,
+            List<Question> cycleQuestions,
+            Map<Long, List<QuestionAnswer>> answersByQuestionId,
+            List<AiQuestionTagOptionDTO> sceneTagOptions,
+            List<AiQuestionTagOptionDTO> functionTagOptions
+    ) {
+        String targetExpression = answersByQuestionId.getOrDefault(originalQuestion.getId(), List.of()).stream()
+                .filter(answer -> Boolean.TRUE.equals(answer.getPrimaryAnswer()))
+                .map(QuestionAnswer::getAnswerText)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.BUSINESS_ERROR, "表达卡片缺少目标说法"));
+        Map<String, Object> focus = new LinkedHashMap<>();
+        focus.put("name", userErrorType.getName());
+        focus.put("targetExpression", targetExpression);
+        focus.put("targetContext", originalQuestion.getContextText());
+        focus.put("originalExpression", userErrorType.getOriginalExpression());
+        return build(SYSTEM_PROMPT + EXPRESSION_RULES, userErrorType.getLearningMode(), focus,
+                cycleQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+    }
+
+    private AiQuestionPrompt build(
+            String systemPrompt,
+            String learningMode,
+            Map<String, Object> reviewFocus,
             List<Question> cycleQuestions,
             Map<Long, List<QuestionAnswer>> answersByQuestionId,
             List<AiQuestionTagOptionDTO> sceneTagOptions,
@@ -66,12 +123,6 @@ public class AiReviewQuestionPromptBuilder {
                 })
                 .toList();
 
-        Map<String, Object> targetError = new LinkedHashMap<>();
-        targetError.put("userErrorTypeName", userErrorType.getName());
-        targetError.put("userErrorTypeDescription", userErrorType.getDescription());
-        targetError.put("errorTypeCode", errorType.getCode());
-        targetError.put("errorTypeName", errorType.getName());
-
         String userPrompt = """
                 请根据复习重点和本周期已有题目生成一道新的复习衍生题。
 
@@ -83,12 +134,12 @@ public class AiReviewQuestionPromptBuilder {
                 JSON结构：
                 {"question":{"sourceText":"中文题干","contextText":"中文语境","grammarPoint":"语法点","tagCodes":["场景标签code","可选的功能标签code"],"answers":[{"answerText":"日语答案","answerType":"STANDARD","primaryAnswer":true,"sortOrder":0}]}}
                 """.formatted(
-                toJson(targetError),
+                toJson(reviewFocus),
                 toJson(existingQuestions),
                 toJson(sceneTagOptions),
                 toJson(functionTagOptions));
-        TranslationDirection direction = TranslationDirection.fromLearningMode(userErrorType.getLearningMode());
-        return new AiQuestionPrompt(direction.applyPromptRules(SYSTEM_PROMPT), direction.applyPromptRules(userPrompt));
+        TranslationDirection direction = TranslationDirection.fromLearningMode(learningMode);
+        return new AiQuestionPrompt(direction.applyPromptRules(systemPrompt), direction.applyPromptRules(userPrompt));
     }
 
     private String toJson(Object value) {

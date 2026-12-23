@@ -10,6 +10,8 @@ public final class LanguageTextUtils {
     private static final Pattern JAPANESE_KANA_PATTERN = Pattern.compile("[\\u3040-\\u30ff]");
     private static final Pattern PARAGRAPH_SEPARATOR_PATTERN = Pattern.compile("\\n\\s*\\n");
 
+    private static final Pattern NON_WORD_PATTERN = Pattern.compile("[\\p{P}\\p{S}\\s]");
+
     private LanguageTextUtils() {
     }
 
@@ -23,6 +25,14 @@ public final class LanguageTextUtils {
 
     public static boolean containsJapaneseKana(String value) {
         return value != null && JAPANESE_KANA_PATTERN.matcher(value).find();
+    }
+
+    /**
+     * 忽略标点、符号和空白后是否为同一说法。
+     */
+    public static boolean isSameExpression(String left, String right) {
+        return left != null && right != null
+                && NON_WORD_PATTERN.matcher(left).replaceAll("").equals(NON_WORD_PATTERN.matcher(right).replaceAll(""));
     }
 
     public static String normalizeLineBreaks(String text) {

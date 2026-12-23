@@ -37,7 +37,8 @@ class MockAiAnswerScoringClientTest {
         assertThat(review.get("scores").get("grammarVocabularyScore").asInt()).isEqualTo(82);
         assertThat(review.get("overallComment").asString()).contains("整体意思");
         assertThat(review.get("errorAnalysis")).hasSize(1);
-        assertThat(review.get("recommendedExpressions").get(0).get("expression").asString())
+        assertThat(review.has("recommendedExpressions")).isFalse();
+        assertThat(review.get("expressionVariants").get("alternatives").get(0).get("expression").asString())
                 .isEqualTo("今日の午後、銀行へ振り込みに行きます。");
     }
 
@@ -62,9 +63,9 @@ class MockAiAnswerScoringClientTest {
                 .isEqualTo("The grammar is generally correct.");
         assertThat(review.get("revisionSuggestions").get(0).asString())
                 .startsWith("Check whether");
-        assertThat(review.get("recommendedExpressions").get(0).get("usage").asString())
-                .isEqualTo("Suitable for contexts similar to this question.");
-        assertThat(review.get("recommendedExpressions").get(0).get("expression").asString())
+        JsonNode variants = review.get("expressionVariants");
+        assertThat(variants.get("alternatives").get(0).get("note").asString()).isEqualTo("The most common phrasing.");
+        assertThat(variants.get("alternatives").get(0).get("expression").asString())
                 .isEqualTo("健康のために、毎日少なくとも30分は歩くようにしています。");
     }
 }

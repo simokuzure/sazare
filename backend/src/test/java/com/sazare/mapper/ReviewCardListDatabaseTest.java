@@ -1,5 +1,6 @@
 package com.sazare.mapper;
 
+import com.sazare.common.ReviewFocusType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,7 @@ class ReviewCardListDatabaseTest {
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ReviewCardMapper mapper;
+    @Autowired private UserErrorTypeMapper userErrorTypeMapper;
 
     private final LocalDateTime now = LocalDateTime.of(2030, 1, 1, 7, 0);
 
@@ -42,9 +44,9 @@ class ReviewCardListDatabaseTest {
         assertThat(ids("ACTIVE", true, false, 100, 0)).containsExactly(before, boundary);
         assertThat(ids("ACTIVE", false, true, 100, 0)).containsExactly(after);
         assertThat(ids("ACTIVE", false, false, 100, 0)).containsExactly(before, boundary, after);
-        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", true, false, now)).isEqualTo(2);
-        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", false, true, now)).isEqualTo(1);
-        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", false, false, now)).isEqualTo(3);
+        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", null, true, false, now)).isEqualTo(2);
+        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", null, false, true, now)).isEqualTo(1);
+        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", null, false, false, now)).isEqualTo(3);
     }
 
     @Test
@@ -71,8 +73,30 @@ class ReviewCardListDatabaseTest {
         assertThat(ids("MASTERED", false, false, 100, 0)).containsExactly(sameMastery, recent, old);
     }
 
+    @Test
+    void expressionCardsAppearWithoutErrorTypeAndCanBeFiltered() {
+        Long errorCard = card("ACTIVE", now, 0, now, "ZH_TO_JA", false);
+        Long expressionCard = card("ACTIVE", now, 0, now, "ZH_TO_JA", false);
+        jdbc.update("""
+                update user_error_types set focus_type='EXPRESSION', error_type_id=null
+                where id=(select user_error_type_id from review_cards where id=?)
+                """, expressionCard);
+
+        assertThat(ids("ACTIVE", true, false, 100, 0)).containsExactly(errorCard, expressionCard);
+        var rows = mapper.selectCardList(
+                userId(), "ACTIVE", "ZH_TO_JA", "EXPRESSION", true, false, now, 100, 0);
+        assertThat(rows).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(expressionCard);
+            assertThat(row.getFocusType()).isEqualTo(ReviewFocusType.EXPRESSION);
+            assertThat(row.getErrorTypeName()).isNull();
+        });
+        assertThat(mapper.countCards(userId(), "ACTIVE", "ZH_TO_JA", "ERROR", true, false, now)).isEqualTo(1);
+        assertThat(userErrorTypeMapper.countUserErrorTypes(userId(), "ACTIVE", "ZH_TO_JA")).isEqualTo(
+                userErrorTypeMapper.selectUserErrorTypeList(userId(), "ACTIVE", "ZH_TO_JA", 1000, 0).size());
+    }
+
     private List<Long> ids(String status, boolean dueOnly, boolean waitingOnly, int limit, int offset) {
-        return mapper.selectCardList(userId(), status, "ZH_TO_JA", dueOnly, waitingOnly, now, limit, offset)
+        return mapper.selectCardList(userId(), status, "ZH_TO_JA", null, dueOnly, waitingOnly, now, limit, offset)
                 .stream().map(com.sazare.dto.ReviewCardListRow::getId).toList();
     }
 

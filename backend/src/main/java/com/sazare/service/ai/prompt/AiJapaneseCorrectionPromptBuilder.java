@@ -23,6 +23,7 @@ public class AiJapaneseCorrectionPromptBuilder {
             errorAnalysis 只列有明确依据的错误；original 必须从用户原文中连续复制，suggestion 必须是 correctedText 中连续出现的完整日语修订句。
             reviewSourceText 必须是 suggestion 对应的简体中文含义，供后续中译日复习使用，允许包含人名、术语或读音等必要的假名提示。
             errorTypeCode 只能从输入的可选二级错误类型中选择；没有明确错误时返回空数组。
+            """ + ReviewFocusPromptRules.NAMING + """
             issue、分项评语、总评、修改建议和推荐表达说明使用简洁中文。
             severity 只能是 LOW、MEDIUM、HIGH；recommendedExpressions.formality 只能是 CASUAL、NEUTRAL、POLITE、BUSINESS。
             """;
@@ -69,7 +70,7 @@ public class AiJapaneseCorrectionPromptBuilder {
                         "suggestion": "correctedText 中的完整日语修订句",
                         "reviewSourceText": "修订句对应的简体中文含义",
                         "severity": "MEDIUM",
-                        "suggestedUserErrorTypeName": "可反复练习的具体复习重点",
+                        "suggestedUserErrorTypeName": "不透露正确答案的具体复习重点",
                         "suggestedUserErrorTypeDescription": "触发情形、错误形式与正确用法"
                       }
                     ],

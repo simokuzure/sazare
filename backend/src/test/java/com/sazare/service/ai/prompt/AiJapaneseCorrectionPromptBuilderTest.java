@@ -22,7 +22,7 @@ class AiJapaneseCorrectionPromptBuilderTest {
         );
 
         assertThat(prompt.systemPrompt())
-                .contains("没有中文原文或参考答案")
+                .contains("不得透露答案", "没有中文原文或参考答案")
                 .contains("不得判断漏译、误译、过度发挥或中文直译")
                 .contains("不检查标点")
                 .contains("不得仅为调整标点而改写 correctedText")

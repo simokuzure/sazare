@@ -9,6 +9,7 @@ import com.sazare.dto.AiAnswerScoresDTO;
 import com.sazare.dto.AiAnswerScoringResponseDTO;
 import com.sazare.dto.AiArticleSentenceReviewDTO;
 import com.sazare.dto.AiErrorTypeOptionDTO;
+import com.sazare.dto.AiExpressionVariantsDTO;
 import com.sazare.entity.Question;
 import com.sazare.entity.QuestionAnswer;
 import com.sazare.exception.BusinessException;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -51,7 +53,7 @@ public class AiAnswerScoringResponseValidator {
             Question question,
             List<QuestionAnswer> standardAnswers
     ) {
-        AiAnswerScoringResponseDTO response = parse(aiContent);
+        AiAnswerScoringResponseDTO response = parse(aiContent, answerText);
         if (response.review() == null) {
             throw invalid("AI 评分 review 不能为空");
         }
@@ -82,7 +84,7 @@ public class AiAnswerScoringResponseValidator {
         return review;
     }
 
-    private AiAnswerScoringResponseDTO parse(String aiContent) {
+    private AiAnswerScoringResponseDTO parse(String aiContent, String answerText) {
         if (aiContent == null || aiContent.isBlank()) {
             throw invalid("AI 评分输出为空");
         }
@@ -98,7 +100,11 @@ public class AiAnswerScoringResponseValidator {
             if (!root.get("review").isObject()) {
                 throw invalid("AI 评分 review 必须是对象");
             }
-            return objectMapper.treeToValue(root, AiAnswerScoringResponseDTO.class);
+            // “换个说法”单独宽松解析，格式错误时只丢弃这一部分，不影响评分。
+            JsonNode variantsNode = ((ObjectNode) root.get("review")).remove("expressionVariants");
+            AiAnswerReviewDTO review = objectMapper.treeToValue(root, AiAnswerScoringResponseDTO.class).review();
+            return new AiAnswerScoringResponseDTO(
+                    copyWithVariants(review, AiExpressionVariantsParser.parse(variantsNode, answerText)));
         } catch (JacksonException exception) {
             throw invalid("AI 评分输出不是合法 JSON");
         }
@@ -118,7 +124,8 @@ public class AiAnswerScoringResponseValidator {
                         .toList();
         return new AiAnswerReviewDTO(
                 review.scores(), calculateTotalScore(review.scores()), review.overallComment(), review.comments(),
-                review.sentenceReviews(), review.errorAnalysis(), revisionSuggestions, recommendedExpressions);
+                review.sentenceReviews(), review.errorAnalysis(), revisionSuggestions, recommendedExpressions,
+                review.expressionVariants());
     }
 
     private boolean isCompleteRecommendedExpression(AiAnswerRecommendedExpressionDTO expression) {
@@ -160,7 +167,8 @@ public class AiAnswerScoringResponseValidator {
         }
         return new AiAnswerReviewDTO(
                 review.scores(), review.totalScore(), review.overallComment(), review.comments(), List.copyOf(normalized),
-                review.errorAnalysis(), review.revisionSuggestions(), review.recommendedExpressions());
+                review.errorAnalysis(), review.revisionSuggestions(), review.recommendedExpressions(),
+                review.expressionVariants());
     }
 
     private AiArticleSentenceReviewDTO normalizeArticleSentenceReview(
@@ -193,7 +201,15 @@ public class AiAnswerScoringResponseValidator {
     ) {
         return new AiAnswerReviewDTO(
                 review.scores(), review.totalScore(), review.overallComment(), review.comments(),
-                review.sentenceReviews(), errors, review.revisionSuggestions(), review.recommendedExpressions());
+                review.sentenceReviews(), errors, review.revisionSuggestions(), review.recommendedExpressions(),
+                review.expressionVariants());
+    }
+
+    private AiAnswerReviewDTO copyWithVariants(AiAnswerReviewDTO review, AiExpressionVariantsDTO variants) {
+        return new AiAnswerReviewDTO(
+                review.scores(), review.totalScore(), review.overallComment(), review.comments(),
+                review.sentenceReviews(), review.errorAnalysis(), review.revisionSuggestions(),
+                review.recommendedExpressions(), variants);
     }
 
     private void validateArticleSentenceReviews(

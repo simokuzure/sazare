@@ -328,6 +328,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
             <section className="submitted-answer pre-wrap-text"><span className="label">{text('你的完整译文', 'Your complete translation')}</span><p>{session.answerText}</p></section>
             {session.answerReview ? <ArticleReviewResult
               review={session.answerReview}
+              contextText={question?.contextText ?? ''}
               candidates={session.errorCandidates}
               errorConfirmationOpen={session.errorConfirmationOpen}
               userErrorTypes={userErrorTypes}
@@ -351,6 +352,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
 
 type ArticleReviewResultProps = {
   review: AnswerReview
+  contextText: string
   candidates: ErrorCandidateState[]
   errorConfirmationOpen: boolean
   userErrorTypes: UserErrorType[]
@@ -412,7 +414,7 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
         confirming={props.errorConfirming}
         selectedCount={props.selectedErrorCount}
         userAnswerId={review.userAnswerId}
-        reviewCardSource={{ kind: 'ARTICLE', segments: review.sentenceReviews.map((item) => ({ index: item.sourceSegmentIndex, text: item.sourceText, referenceText: item.referenceText })) }}
+        reviewCardSource={{ kind: 'ARTICLE', contextText: props.contextText, segments: review.sentenceReviews.map((item) => ({ index: item.sourceSegmentIndex, text: item.sourceText, referenceText: item.referenceText, answerExcerpt: item.answerExcerpt })) }}
         recommendedExpressions={review.recommendedExpressions.map((item) => item.expression)}
         onUpdate={props.onUpdateErrorCandidate}
         onConfirm={props.onConfirmErrors}

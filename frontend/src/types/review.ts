@@ -64,6 +64,21 @@ export type AnswerRecommendedExpression = {
   note: string
 }
 
+export type Politeness = 'CASUAL' | 'POLITE' | 'FORMAL'
+
+export type ExpressionVariants = {
+  answerNatural: boolean
+  answerPoliteness: Politeness | null
+  alternatives: { expression: string, note: string }[]
+  politenessLevels: {
+    politeness: Politeness
+    expression: string
+    audience: string | null
+    contextText: string | null
+    current: boolean
+  }[]
+}
+
 export type ArticleSentenceReview = {
   sourceSegmentIndex: number
   sourceText: string
@@ -87,6 +102,7 @@ export type AnswerReview = {
   errorAnalysis: AnswerErrorAnalysis[]
   revisionSuggestions: string[]
   recommendedExpressions: AnswerRecommendedExpression[]
+  expressionVariants: ExpressionVariants | null
   createdAt: string
   updatedAt: string
 }
@@ -111,12 +127,15 @@ export type ReviewCycleProgress = {
   pendingQuestionCount: number
 }
 
+export type ReviewFocusType = 'ERROR' | 'EXPRESSION'
+
 export type ReviewCard = {
   id: number
   userErrorTypeId: number
-  errorTypeId: number
-  errorTypeCode: string
-  errorTypeName: string
+  focusType: ReviewFocusType
+  errorTypeId: number | null
+  errorTypeCode: string | null
+  errorTypeName: string | null
   userErrorTypeName: string
   userErrorTypeDescription: string
   status: ReviewCardStatus
@@ -158,11 +177,13 @@ export type ReviewAttemptHistory = {
 export type ReviewCardDetail = {
   id: number
   userErrorTypeId: number
+  focusType: ReviewFocusType
   userErrorTypeName: string
-  userErrorTypeDescription: string
-  errorTypeId: number
-  errorTypeCode: string
-  errorTypeName: string
+  userErrorTypeDescription: string | null
+  originalExpression: string | null
+  errorTypeId: number | null
+  errorTypeCode: string | null
+  errorTypeName: string | null
   status: ReviewCardStatus
   easeFactor: number
   schedulingAlgorithm?: 'SM2' | 'FSRS6'
@@ -208,6 +229,7 @@ export type ReviewCardListMode = 'DUE' | 'WAITING' | 'ACTIVE' | 'MASTERED'
 export type ReviewCardFilterState = {
   learningMode?: 'ZH_TO_JA' | 'EN_TO_JA'
   mode: ReviewCardListMode
+  focusType?: ReviewFocusType
   page: number
   size: number
 }

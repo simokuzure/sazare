@@ -8,6 +8,7 @@ import com.sazare.dto.AiAnswerReviewDTO;
 import com.sazare.dto.AiAnswerScoringRequest;
 import com.sazare.dto.AiArticleSentenceReviewDTO;
 import com.sazare.dto.AiErrorTypeOptionDTO;
+import com.sazare.dto.AiExpressionVariantsDTO;
 import com.sazare.dto.AiQuestionTagOptionDTO;
 import com.sazare.entity.Question;
 import com.sazare.entity.QuestionAnswer;
@@ -31,10 +32,15 @@ import com.sazare.vo.AnswerReviewCommentsVO;
 import com.sazare.vo.AnswerReviewVO;
 import com.sazare.vo.AnswerScoresVO;
 import com.sazare.vo.ArticleSentenceReviewVO;
+import com.sazare.vo.ExpressionVariantsVO;
+import com.sazare.vo.ExpressionVariantsVO.AlternativeVO;
+import com.sazare.vo.ExpressionVariantsVO.PolitenessVariantVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -136,7 +142,8 @@ public class QuestionAnswerScoringService {
                 standardAnswers
         );
         return transactionTemplate.execute(status -> saveReviewedAnswer(
-                user.getId(), questionId, answerText, direction.learningMode(), review, errorTypesByCode));
+                user.getId(), questionId, answerText, direction.learningMode(), review, errorTypesByCode,
+                toExpressionVariantsVO(review, standardAnswers)));
     }
 
     private void validateAnswerText(Question question, TranslationDirection direction, String answerText) {
@@ -156,7 +163,8 @@ public class QuestionAnswerScoringService {
             String answerText,
             String learningMode,
             AiAnswerReviewDTO review,
-            Map<String, AiErrorTypeOptionDTO> errorTypesByCode
+            Map<String, AiErrorTypeOptionDTO> errorTypesByCode,
+            ExpressionVariantsVO expressionVariants
     ) {
         UserAnswer userAnswer = saveSubmittedAnswer(userId, questionId, answerText, learningMode);
         LocalDateTime updatedAt = LocalDateTime.now();
@@ -178,7 +186,7 @@ public class QuestionAnswerScoringService {
         userAnswer.setTotalScore(review.totalScore());
         userAnswer.setAiOverallComment(review.overallComment().trim());
         userAnswer.setUpdatedAt(updatedAt);
-        return toAnswerReviewVO(userAnswer, review, errorTypesByCode);
+        return toAnswerReviewVO(userAnswer, review, errorTypesByCode, expressionVariants);
     }
 
     private UserAnswer saveSubmittedAnswer(Long userId, Long questionId, String answerText, String learningMode) {
@@ -199,7 +207,8 @@ public class QuestionAnswerScoringService {
     private AnswerReviewVO toAnswerReviewVO(
             UserAnswer userAnswer,
             AiAnswerReviewDTO review,
-            Map<String, AiErrorTypeOptionDTO> errorTypesByCode
+            Map<String, AiErrorTypeOptionDTO> errorTypesByCode,
+            ExpressionVariantsVO expressionVariants
     ) {
         return new AnswerReviewVO(
                 userAnswer.getId(),
@@ -225,9 +234,41 @@ public class QuestionAnswerScoringService {
                         .toList(),
                 review.revisionSuggestions().stream().map(String::trim).toList(),
                 review.recommendedExpressions().stream().map(this::toAnswerRecommendedExpressionVO).toList(),
+                expressionVariants,
                 userAnswer.getCreatedAt(),
                 userAnswer.getUpdatedAt()
         );
+    }
+
+    /**
+     * 本题所在档不由 AI 重复生成，直接取第一条同语体说法，没有时退回标准答案。
+     */
+    private ExpressionVariantsVO toExpressionVariantsVO(
+            AiAnswerReviewDTO review,
+            List<QuestionAnswer> standardAnswers
+    ) {
+        AiExpressionVariantsDTO variants = review.expressionVariants();
+        if (variants == null) {
+            return null;
+        }
+        List<PolitenessVariantVO> politenessLevels = new ArrayList<>();
+        if (!variants.politenessLevels().isEmpty()) {
+            String currentExpression = variants.alternatives().isEmpty()
+                    ? standardAnswers.getFirst().getAnswerText()
+                    : variants.alternatives().getFirst().expression();
+            politenessLevels.add(new PolitenessVariantVO(
+                    variants.questionPoliteness(), currentExpression, variants.questionAudience(), null, true));
+            variants.politenessLevels().forEach(item -> politenessLevels.add(new PolitenessVariantVO(
+                    item.politeness(), item.expression(), item.audience(), item.contextText(), false)));
+            politenessLevels.sort(Comparator.comparing(PolitenessVariantVO::politeness));
+        }
+        return new ExpressionVariantsVO(
+                variants.answerNatural() && review.errorAnalysis().isEmpty(),
+                variants.answerPoliteness(),
+                variants.alternatives().stream()
+                        .map(item -> new AlternativeVO(item.expression(), item.note()))
+                        .toList(),
+                List.copyOf(politenessLevels));
     }
 
     private ArticleSentenceReviewVO toArticleSentenceReviewVO(AiArticleSentenceReviewDTO review) {
