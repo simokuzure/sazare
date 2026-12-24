@@ -220,8 +220,57 @@ gcloud run deploy sazare `
 3. 实测 AI 出题、评分，以及手机麦克风语音转写。
 
 后续更新只需重新执行第 4、5 步；第 5 步可简化为 `gcloud run deploy sazare --image "$Repo/sazare:$Tag" --region $Region`，其余配置会保留。
+配置第 6 节的自动部署后，合并到 `main` 就会自动更新，不需要再手动执行。
 
-## 6. 可选：试用期内消除冷启动
+## 6. 可选：合并后自动部署
+
+`.github/workflows/ci.yml` 的 `deploy` 任务在推送到 `main` 且前后端测试都通过后，构建镜像并部署到已有的 Cloud Run 服务。
+GitHub 通过 Workload Identity Federation 换取短期凭证，不需要保存服务账号密钥。先手动完成第 1～5 步，再执行一次下面的授权。
+
+```powershell
+$ProjectNumber = gcloud projects describe $Project --format='value(projectNumber)'
+$RepoId = gh api repos/simokuzure/sazare --jq .id
+$Deployer = "github-deploy@$Project.iam.gserviceaccount.com"
+$Pool = "projects/$ProjectNumber/locations/global/workloadIdentityPools/github"
+gcloud services enable sts.googleapis.com iamcredentials.googleapis.com
+gcloud iam service-accounts create github-deploy --display-name='GitHub Actions deploy'
+```
+
+只信任本仓库 `main` 分支的运行：
+
+```powershell
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc sazare --location=global --workload-identity-pool=github `
+  --issuer-uri='https://token.actions.githubusercontent.com' `
+  --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' `
+  --attribute-condition="assertion.repository_id=='$RepoId' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding $Deployer --role=roles/iam.workloadIdentityUser `
+  --member="principalSet://iam.googleapis.com/$Pool/attribute.repository_id/$RepoId"
+```
+
+部署账号只能推送 `sazare` 镜像、更新 `sazare` 服务，并让服务以原有身份运行：
+
+```powershell
+gcloud artifacts repositories add-iam-policy-binding sazare --location=$Region --member="serviceAccount:$Deployer" --role=roles/artifactregistry.writer
+gcloud run services add-iam-policy-binding sazare --region=$Region --member="serviceAccount:$Deployer" --role=roles/run.developer
+gcloud iam service-accounts add-iam-policy-binding "$ProjectNumber-compute@developer.gserviceaccount.com" --member="serviceAccount:$Deployer" --role=roles/iam.serviceAccountUser
+```
+
+最后把 3 个标识存到 GitHub。它们不是密码，存成 Secret 是为了不在公开日志里显示：
+
+```powershell
+gh secret set GCP_PROJECT_ID --body $Project
+gh secret set GCP_WORKLOAD_IDENTITY_PROVIDER --body "$Pool/providers/sazare"
+gh secret set GCP_SERVICE_ACCOUNT --body $Deployer
+```
+
+注意：
+
+- 数据库迁移会随部署自动执行。合并包含新迁移文件的 PR 之前，先按第 9 节备份 Neon。
+- 仓库是公开的，不要在工作流日志里输出服务地址，也不要把数据库备份上传为构建产物。
+- 部署失败时线上继续使用旧版本，修正后重新推送，或在 GitHub 的 Actions 页面重新运行。
+
+## 7. 可选：试用期内消除冷启动
 
 试用期内可以常驻 1 个实例，费用由赠金支付：
 
@@ -238,7 +287,7 @@ gcloud run services update sazare --region $Region --min-instances 1
 gcloud run services update sazare --region $Region --min-instances 0
 ```
 
-## 7. 预算提醒与到期处理
+## 8. 预算提醒与到期处理
 
 1. 创建只覆盖本项目的月度预算，金额约 5 美元（结算账号币种为日元时填 800 JPY），提醒阈值设为 20%、100% 和预测 100%。抵扣项只保留免费额度和折扣，**不计入试用赠金**，否则赠金抵扣后的净额始终为 0，提醒永远不会触发：
 
@@ -254,7 +303,7 @@ gcloud run services update sazare --region $Region --min-instances 0
    预算只发邮件，不会停服务。
 2. 在日历中设置试用到期前一周的提醒：升级为付费账号，并确认 `min-instances` 为 0。
 
-## 8. 日常运维
+## 9. 日常运维
 
 ### 数据库结构变更
 
