@@ -1,5 +1,6 @@
 package com.sazare.service.answer;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.common.TranslationDirection;
 import com.sazare.dto.UserAnswerErrorConfirmItemRequest;
 import com.sazare.dto.UserAnswerErrorConfirmRequest;
@@ -315,6 +316,9 @@ public class UserAnswerErrorConfirmationService {
         UserErrorType userErrorType = userErrorTypeMapper.selectActiveByIdAndUserId(userErrorTypeId, userId);
         if (userErrorType == null) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "用户错误类型不存在或已归档");
+        }
+        if (userErrorType.getFocusType() == ReviewFocusType.EXPRESSION) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "表达卡片不能追加错误记录");
         }
         return userErrorType;
     }

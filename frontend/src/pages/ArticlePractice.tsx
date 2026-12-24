@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import ScoreSummary from '../components/ScoreSummary'
+import GradedAnswer from '../components/GradedAnswer'
 import Illustration from '../components/Illustration'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
@@ -22,7 +22,7 @@ import type { Tag } from '../types/tag'
 import type { UserErrorType } from '../types/userError'
 import { useLanguage } from '../i18n/LanguageContext'
 import { splitArticleParagraphs } from '../utils/article'
-import { formatScore, scoreToneClassName } from '../utils/score'
+import { formatScore } from '../utils/score'
 import { getTagDisplayName } from '../utils/tag'
 
 type ArticleAnswerSession = {
@@ -280,7 +280,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
   return (
     <div className="practice-grid article-practice-grid">
       <section className="surface generator-panel" aria-label={text('文章题目生成', 'Article generation')}>
-        <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('文章设置', 'Article settings')}</strong></div>
+        <div className="section-title generator-heading"><strong>{text('文章设置', 'Article settings')}</strong></div>
         <form className="form-grid article-generator-form" onSubmit={(event) => event.preventDefault()}>
           <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label><span>{text('难度', 'Difficulty')}</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
@@ -317,7 +317,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
         {!session.answerSubmitted ? (
           <>
             {answerInputNotice && (answerInputNotice.kind === 'error' || !question) ? <StatusNotice notice={answerInputNotice} /> : null}
-            <textarea aria-label={text('完整日语译文', 'Complete Japanese translation')} className="article-answer-input" value={session.answerText} maxLength={5000} disabled={!question || speech.busy} placeholder={question ? text('请输入完整日语译文；可以合并、拆分或调整句序', 'Enter the complete Japanese translation; you may merge, split, or reorder sentences.') : text('生成或随机抽取文章后即可作答', 'Generate or select an article to begin.')} onChange={(event) => setSession((current) => ({ ...current, answerText: event.target.value }))} />
+            <textarea lang="ja" aria-label={text('完整日语译文', 'Complete Japanese translation')} className="article-answer-input" value={session.answerText} maxLength={5000} disabled={!question || speech.busy} placeholder={question ? text('请输入完整日语译文；可以合并、拆分或调整句序', 'Enter the complete Japanese translation; you may merge, split, or reorder sentences.') : text('生成或随机抽取文章后即可作答', 'Generate or select an article to begin.')} onChange={(event) => setSession((current) => ({ ...current, answerText: event.target.value }))} />
             <SpeechInput speech={speech}>
             <div className="answer-input-footer"><div className="action-row"><button type="button" className="primary-button" disabled={!question || session.answerScoring || speech.busy} onClick={handleSubmitAnswer}>{session.answerScoring ? text('评分中', 'Scoring') : text('提交答案', 'Submit answer')}</button><button type="button" disabled={speech.busy || (!question && !session.answerText)} onClick={() => { setSession(EMPTY_ARTICLE_SESSION); setPracticeNotice(null) }}>{text('清空', 'Clear')}</button></div></div></SpeechInput>
           </>
@@ -325,9 +325,21 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
           <div className="answer-result">
             {session.answerNotice && (!session.answerReview || session.answerNotice.kind === 'error') ? <StatusNotice notice={session.answerNotice} /> : null}
             {session.answerScoring ? <div className="notice" role="status" aria-live="polite"><strong>{text('评分中', 'Scoring')}</strong><p>{text('正在按中文原句分析完整译文。', 'Analyzing the complete translation against the English source.')}</p></div> : null}
-            <section className="submitted-answer pre-wrap-text"><span className="label">{text('你的完整译文', 'Your complete translation')}</span><p>{session.answerText}</p></section>
+            <GradedAnswer
+              label={text('你的完整译文', 'Your complete translation')}
+              answer={session.answerText}
+              review={session.answerReview}
+              scoreLabels={{
+                grammarVocabularyScore: text('语法用词', 'Grammar'),
+                naturalFluencyScore: text('自然连贯', 'Fluency'),
+                scenarioAdaptationScore: text('体裁语域', 'Register'),
+                informationCompletenessScore: text('忠实完整', 'Fidelity'),
+              }}
+              suggestion={session.answerReview ? { label: text('完整修订译文', 'Complete revision'), content: session.answerReview.revisedAnswer || text('本次未返回完整修订译文。', 'No complete revision was returned.') } : null}
+            />
             {session.answerReview ? <ArticleReviewResult
               review={session.answerReview}
+              contextText={question?.contextText ?? ''}
               candidates={session.errorCandidates}
               errorConfirmationOpen={session.errorConfirmationOpen}
               userErrorTypes={userErrorTypes}
@@ -351,6 +363,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
 
 type ArticleReviewResultProps = {
   review: AnswerReview
+  contextText: string
   candidates: ErrorCandidateState[]
   errorConfirmationOpen: boolean
   userErrorTypes: UserErrorType[]
@@ -370,9 +383,7 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
   const { review, candidates } = props
   return (
     <>
-      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
       <section className="review-section article-overall-comment"><strong>{text('全文总评', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
-      <section className="article-revised-answer pre-wrap-text"><strong>{text('完整修订译文', 'Complete revision')}</strong><p>{review.revisedAnswer || text('本次未返回完整修订译文。', 'No complete revision was returned.')}</p></section>
 
       <details className="review-detail article-sentence-review-detail">
         <summary>{text(`逐句对照（${review.sentenceReviews.length} 句）`, `Sentence comparison (${review.sentenceReviews.length})`)}</summary>
@@ -381,9 +392,9 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
             <li key={item.sourceSegmentIndex}>
               <dl>
                 <div><dt>{text('中文原句', 'English source sentence')}</dt><dd>{item.sourceText}</dd></div>
-                <div><dt>{text('你的对应译文', 'Your corresponding translation')}</dt><dd>{item.answerExcerpt || <span className="omission-text">{text('未找到对应译文', 'No corresponding translation found')}</span>}</dd></div>
-                <div><dt>{text('参考译文', 'Reference translation')}</dt><dd>{item.referenceText}</dd></div>
-                {item.revisedText !== item.referenceText ? <div><dt>{text('修订句', 'Revised sentence')}</dt><dd>{item.revisedText}</dd></div> : null}
+                <div><dt>{text('你的对应译文', 'Your corresponding translation')}</dt><dd lang={item.answerExcerpt ? 'ja' : undefined}>{item.answerExcerpt || <span className="omission-text">{text('未找到对应译文', 'No corresponding translation found')}</span>}</dd></div>
+                <div><dt>{text('参考译文', 'Reference translation')}</dt><dd lang="ja">{item.referenceText}</dd></div>
+                {item.revisedText !== item.referenceText ? <div><dt>{text('修订句', 'Revised sentence')}</dt><dd lang="ja">{item.revisedText}</dd></div> : null}
                 <div><dt>{text('评语', 'Feedback')}</dt><dd>{item.comment}</dd></div>
               </dl>
             </li>
@@ -394,11 +405,10 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
       <details className="review-detail">
         <summary>{text('详细评分与错误', 'Detailed scores and errors')}</summary>
         <div className="review-result">
-          <dl className="score-grid"><div><dt>{text('语法与用词', 'Grammar & word choice')}</dt><dd className={scoreToneClassName(review.scores.grammarVocabularyScore)}>{review.scores.grammarVocabularyScore}</dd></div><div><dt>{text('自然度与篇章连贯', 'Fluency & coherence')}</dt><dd className={scoreToneClassName(review.scores.naturalFluencyScore)}>{review.scores.naturalFluencyScore}</dd></div><div><dt>{text('体裁与语域', 'Genre & register')}</dt><dd className={scoreToneClassName(review.scores.scenarioAdaptationScore)}>{review.scores.scenarioAdaptationScore}</dd></div><div><dt>{text('忠实度与完整性', 'Fidelity & completeness')}</dt><dd className={scoreToneClassName(review.scores.informationCompletenessScore)}>{review.scores.informationCompletenessScore}</dd></div></dl>
           <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{review.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{review.comments.vocabularyComment}</dd></div><div><dt>{text('自然度与篇章', 'Fluency & coherence')}</dt><dd>{review.comments.naturalnessComment}</dd></div><div><dt>{text('体裁与语域', 'Genre & register')}</dt><dd>{review.comments.scenarioComment}</dd></div></dl>
-          <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
+          <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p lang="ja">{item.suggestion}</p></div>}</ReviewList>
           <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={review.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
-          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong>{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
+          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong lang="ja">{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
         </div>
       </details>
       <div className="error-record-action"><span>{review.errorAnalysis.length > 0 ? text(`${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} 项已加入复习卡片`, `${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span><button type="button" className="primary-button" onClick={props.onOpenErrorConfirmation}>{text('添加复习卡片', 'Add review card')}</button></div>
@@ -412,7 +422,7 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
         confirming={props.errorConfirming}
         selectedCount={props.selectedErrorCount}
         userAnswerId={review.userAnswerId}
-        reviewCardSource={{ kind: 'ARTICLE', segments: review.sentenceReviews.map((item) => ({ index: item.sourceSegmentIndex, text: item.sourceText, referenceText: item.referenceText })) }}
+        reviewCardSource={{ kind: 'ARTICLE', contextText: props.contextText, segments: review.sentenceReviews.map((item) => ({ index: item.sourceSegmentIndex, text: item.sourceText, referenceText: item.referenceText, answerExcerpt: item.answerExcerpt })) }}
         recommendedExpressions={review.recommendedExpressions.map((item) => item.expression)}
         onUpdate={props.onUpdateErrorCandidate}
         onConfirm={props.onConfirmErrors}

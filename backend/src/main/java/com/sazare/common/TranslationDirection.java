@@ -42,11 +42,15 @@ public enum TranslationDirection {
             sentenceReviews[].comment, errorAnalysis[].issue,
             errorAnalysis[].suggestedUserErrorTypeName,
             errorAnalysis[].suggestedUserErrorTypeDescription, revisionSuggestions[],
-            recommendedExpressions[].usage, recommendedExpressions[].note, feedback,
+            recommendedExpressions[].usage, recommendedExpressions[].note,
+            expressionVariants.questionAudience, expressionVariants.alternatives[].note,
+            expressionVariants.politenessLevels[].audience,
+            expressionVariants.politenessLevels[].contextText, feedback,
             and reviewSourceText must be English. Do not output Chinese in these fields,
             even if a Chinese placeholder or instruction appears later in the prompt.
             Japanese answers, correctedText, revisedText, referenceText,
-            errorAnalysis[].suggestion, and recommendedExpressions[].expression must remain Japanese.
+            errorAnalysis[].suggestion, recommendedExpressions[].expression,
+            and every expression field in expressionVariants must remain Japanese.
             """;
 
     private final String learningMode;

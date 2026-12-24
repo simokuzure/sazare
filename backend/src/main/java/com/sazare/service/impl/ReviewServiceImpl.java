@@ -20,6 +20,7 @@ import com.sazare.mapper.ReviewCycleMapper;
 import com.sazare.mapper.TagMapper;
 import com.sazare.mapper.UserErrorTypeMapper;
 import com.sazare.service.ReviewService;
+import com.sazare.service.review.ExpressionReviewCardCreator;
 import com.sazare.service.review.FsrsScheduler;
 import com.sazare.service.review.ReviewAttemptService;
 import com.sazare.service.review.ReviewCycleStateService;
@@ -64,6 +65,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewAttemptService attemptService;
     private final ReviewDerivedQuestionGenerator derivedQuestionGenerator;
     private final ReviewPracticeErrorRecorder practiceErrorRecorder;
+    private final ExpressionReviewCardCreator expressionCardCreator;
 
     public ReviewServiceImpl(
             ReviewCardMapper reviewCardMapper,
@@ -75,7 +77,8 @@ public class ReviewServiceImpl implements ReviewService {
             ReviewCycleStateService cycleStateService,
             ReviewAttemptService attemptService,
             ReviewDerivedQuestionGenerator derivedQuestionGenerator,
-            ReviewPracticeErrorRecorder practiceErrorRecorder
+            ReviewPracticeErrorRecorder practiceErrorRecorder,
+            ExpressionReviewCardCreator expressionCardCreator
     ) {
         this.reviewCardMapper = reviewCardMapper;
         this.reviewCycleMapper = reviewCycleMapper;
@@ -87,6 +90,7 @@ public class ReviewServiceImpl implements ReviewService {
         this.attemptService = attemptService;
         this.derivedQuestionGenerator = derivedQuestionGenerator;
         this.practiceErrorRecorder = practiceErrorRecorder;
+        this.expressionCardCreator = expressionCardCreator;
     }
 
     @Override
@@ -94,13 +98,14 @@ public class ReviewServiceImpl implements ReviewService {
         User user = entityLoader.requireLocalUser();
         LocalDateTime now = LocalDateTime.now();
         long total = reviewCardMapper.countCards(
-                user.getId(), request.status(), request.learningMode(), request.dueOnly(), request.waitingOnly(), now);
+                user.getId(), request.status(), request.learningMode(), request.focusType(),
+                request.dueOnly(), request.waitingOnly(), now);
         if (total == 0) {
             return new PageVO<>(List.of(), request.page(), request.size(), 0);
         }
         long offset = (long) (request.page() - 1) * request.size();
         List<ReviewCardListVO> items = reviewCardMapper.selectCardList(
-                        user.getId(), request.status(), request.learningMode(),
+                        user.getId(), request.status(), request.learningMode(), request.focusType(),
                         request.dueOnly(), request.waitingOnly(), now, request.size(), offset)
                 .stream()
                 .map(this::toCardListVO)
@@ -113,7 +118,7 @@ public class ReviewServiceImpl implements ReviewService {
         User user = entityLoader.requireLocalUser();
         ReviewCard card = entityLoader.requireCard(cardId, user.getId());
         UserErrorType userErrorType = entityLoader.requireUserErrorType(card, user.getId());
-        ErrorType errorType = entityLoader.requireErrorType(userErrorType.getErrorTypeId());
+        ErrorType errorType = entityLoader.loadErrorType(userErrorType);
         ReviewCycle cycle = reviewCycleMapper.selectLatestByCardId(card.getId());
         ReviewCycleProgressRow progress = cycle == null
                 ? cycleStateService.emptyProgress()
@@ -140,8 +145,11 @@ public class ReviewServiceImpl implements ReviewService {
                 .map(this::toReviewAttemptHistoryVO)
                 .toList();
         return new ReviewCardDetailVO(
-                card.getId(), card.getUserErrorTypeId(), userErrorType.getName(), userErrorType.getDescription(),
-                errorType.getId(), errorType.getCode(), errorType.getName(), card.getStatus(), card.getEaseFactor(),
+                card.getId(), card.getUserErrorTypeId(), userErrorType.getFocusType(),
+                userErrorType.getName(), userErrorType.getDescription(), userErrorType.getOriginalExpression(),
+                errorType == null ? null : errorType.getId(),
+                errorType == null ? null : errorType.getCode(),
+                errorType == null ? null : errorType.getName(), card.getStatus(), card.getEaseFactor(),
                 card.getRepetitionCount(), card.getIntervalDays(), card.getLapseCount(), card.getDueAt(),
                 card.getLastReviewedAt(), card.getMasteredAt(), state,
                 cycleStateService.toProgressVO(cycle, progress), question, reviewAttempts,
@@ -205,6 +213,12 @@ public class ReviewServiceImpl implements ReviewService {
         return practiceErrorRecorder.recordChatImportErrors(userId, questionIds, userErrorTypeId, severity, now);
     }
 
+    @Override
+    @Transactional
+    public ReviewCard createExpressionCard(Long userId, Long questionId, Long userErrorTypeId, LocalDateTime now) {
+        return expressionCardCreator.create(userId, questionId, userErrorTypeId, now);
+    }
+
     private ReviewQuestionVO toReviewQuestionVO(ReviewCycleQuestion cycleQuestion) {
         Question question = entityLoader.requireQuestion(cycleQuestion.getQuestionId());
         List<TagVO> tags = tagMapper.selectEnabledTagsByQuestionId(question.getId()).stream()
@@ -228,7 +242,7 @@ public class ReviewServiceImpl implements ReviewService {
                 row.getPendingQuestionCount(), row.getTargetSuccessCount(),
                 row.getTargetSuccessCount() == 0 ? 0 : effectiveTarget - row.getTargetSuccessCount());
         return new ReviewCardListVO(
-                row.getId(), row.getUserErrorTypeId(), row.getErrorTypeId(), row.getErrorTypeCode(),
+                row.getId(), row.getUserErrorTypeId(), row.getFocusType(), row.getErrorTypeId(), row.getErrorTypeCode(),
                 row.getErrorTypeName(), row.getUserErrorTypeName(), row.getUserErrorTypeDescription(),
                 row.getStatus(), row.getDueAt(), progress, row.getLastReviewedAt(), row.getMasteredAt());
     }

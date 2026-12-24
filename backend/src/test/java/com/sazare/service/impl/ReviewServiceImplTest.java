@@ -1,5 +1,6 @@
 package com.sazare.service.impl;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.ReviewAttemptHistoryRow;
 import com.sazare.dto.ReviewAttemptRequest;
@@ -36,6 +37,7 @@ import com.sazare.service.ai.prompt.AiReviewScoringPromptBuilder;
 import com.sazare.service.ai.validation.AiErrorAnalysisValidator;
 import com.sazare.service.ai.validation.ReviewAiResponseValidator;
 import com.sazare.service.review.ReviewDerivedQuestionService;
+import com.sazare.service.review.ExpressionReviewCardCreator;
 import com.sazare.service.review.FsrsScheduler;
 import com.sazare.service.review.ReviewAnswerScorer;
 import com.sazare.service.review.ReviewAttemptService;
@@ -282,7 +284,8 @@ class ReviewServiceImplTest {
                 derivedQuestionGenerator,
                 new ReviewPracticeErrorRecorder(
                         cardMapper, cycleMapper, cycleQuestionMapper, attemptMapper, userErrorTypeMapper,
-                        entityLoader, cardScheduleService)
+                        entityLoader, cardScheduleService),
+                new ExpressionReviewCardCreator(cardMapper, cycleMapper, cycleQuestionMapper)
         );
     }
 
@@ -751,6 +754,65 @@ class ReviewServiceImplTest {
                 anyList());
         verify(answerMapper).insertQuestionAnswer(any());
         verify(questionTagMapper).insertQuestionTag(101L, 5L);
+    }
+
+    @Test
+    void createExpressionCardShouldStartUnreviewedWithoutFailure() {
+        when(cardMapper.insertCardIfAbsent(any())).thenAnswer(invocation -> {
+            invocation.<ReviewCard>getArgument(0).setId(1L);
+            return 1;
+        });
+        when(cycleMapper.insertCycle(any())).thenAnswer(invocation -> {
+            invocation.<ReviewCycle>getArgument(0).setId(20L);
+            return 1;
+        });
+
+        ReviewCard card = service.createExpressionCard(1L, 100L, 2L, LocalDateTime.of(2026, 12, 31, 23, 59));
+
+        assertThat(card.getDueAt()).isEqualTo(LocalDateTime.of(2027, 1, 1, 7, 0));
+        assertThat(card.getLapseCount()).isZero();
+        assertThat(card.getFsrsStability()).isNull();
+        ArgumentCaptor<ReviewCycle> cycleCaptor = ArgumentCaptor.forClass(ReviewCycle.class);
+        verify(cycleMapper).insertCycle(cycleCaptor.capture());
+        assertThat(cycleCaptor.getValue().getTargetSuccessCount()).isEqualTo(6);
+        assertThat(cycleCaptor.getValue().getFailedReviewCount()).isZero();
+        ArgumentCaptor<ReviewCycleQuestion> questionCaptor = ArgumentCaptor.forClass(ReviewCycleQuestion.class);
+        verify(cycleQuestionMapper).insertQuestion(questionCaptor.capture());
+        assertThat(questionCaptor.getValue().getReviewStatus()).isEqualTo("PENDING");
+        assertThat(questionCaptor.getValue().getAttemptCount()).isZero();
+        verify(attemptMapper, never()).insertAttempt(any());
+    }
+
+    @Test
+    void expressionCardShouldBeReviewedWithoutErrorType() {
+        stubReadyAttempt("PENDING", "ORIGINAL", 0, 6);
+        UserErrorType focus = userErrorType();
+        focus.setFocusType(ReviewFocusType.EXPRESSION);
+        focus.setErrorTypeId(null);
+        focus.setOriginalExpression("電車に乗れました");
+        when(userErrorTypeMapper.selectActiveByIdAndUserId(2L, 1L)).thenReturn(focus);
+        when(scoringClient.scoreAnswer(any())).thenReturn("""
+                {"review":{"quality":2,"targetErrorResolved":false,"feedback":"这句没问题，但这张卡片要练的是另一种说法。","scores":{"grammarVocabularyScore":95,"naturalFluencyScore":95,"scenarioAdaptationScore":95,"informationCompletenessScore":95},"errorAnalysis":[]}}
+                """);
+        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 0, 1, 0, 1, 0, 0));
+
+        var result = service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "電車に乗れました"));
+
+        assertThat(result.result()).isEqualTo("FAIL");
+        verify(errorTypeMapper, never()).selectEnabledLeafById(any());
+    }
+
+    @Test
+    void practiceErrorShouldNotBeAppendedToExpressionCard() {
+        UserErrorType focus = userErrorType();
+        focus.setFocusType(ReviewFocusType.EXPRESSION);
+        when(userErrorTypeMapper.selectActiveByIdAndUserId(2L, 1L)).thenReturn(focus);
+
+        assertThatThrownBy(() -> service.recordPracticeError(1L, 50L, 100L, 2L, LocalDateTime.now()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("表达卡片");
+
+        verify(cardMapper, never()).insertCardIfAbsent(any());
     }
 
     private ReviewCard stubReadyAttempt(String status, String role, int successfulCount, int targetCount) {

@@ -1,5 +1,6 @@
 package com.sazare.dto;
 
+import com.sazare.common.ReviewFocusType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,6 +12,7 @@ public class ReviewCardListRow {
 
     private Long id;
     private Long userErrorTypeId;
+    private ReviewFocusType focusType;
     private Long errorTypeId;
     private String errorTypeCode;
     private String errorTypeName;

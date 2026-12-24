@@ -7,19 +7,23 @@
     <insert id="insertUserErrorType" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into user_error_types (
             user_id,
+            focus_type,
             error_type_id,
             learning_mode,
             name,
             description,
+            original_expression,
             status,
             created_at,
             updated_at
         ) values (
             #{userId},
+            #{focusType},
             #{errorTypeId},
             #{learningMode},
             #{name},
             #{description},
+            #{originalExpression},
             #{status},
             #{createdAt},
             #{updatedAt}
@@ -30,10 +34,12 @@
         select
             id,
             user_id,
+            focus_type,
             error_type_id,
             learning_mode,
             name,
             description,
+            original_expression,
             status,
             created_at,
             updated_at
@@ -47,10 +53,12 @@
         select
             id,
             user_id,
+            focus_type,
             error_type_id,
             learning_mode,
             name,
             description,
+            original_expression,
             status,
             created_at,
             updated_at
@@ -60,6 +68,18 @@
           and learning_mode = #{learningMode}
           and name = #{name}
           and status = 'ACTIVE'
+    </select>
+
+    <select id="existsActiveExpressionByName" resultType="boolean">
+        select exists (
+            select 1
+            from user_error_types
+            where user_id = #{userId}
+              and focus_type = 'EXPRESSION'
+              and learning_mode = #{learningMode}
+              and name = #{name}
+              and status = 'ACTIVE'
+        )
     </select>
 
     <update id="archiveByIdAndUserId">
@@ -75,6 +95,7 @@
         select count(1)
         from user_error_types
         where user_id = #{userId}
+          and focus_type = 'ERROR'
           and status = #{status}
           and learning_mode = #{learningMode}
     </select>
@@ -94,6 +115,7 @@
         from user_error_types uet
         inner join error_types et on et.id = uet.error_type_id
         where uet.user_id = #{userId}
+          and uet.focus_type = 'ERROR'
           and uet.status = #{status}
           and uet.learning_mode = #{learningMode}
         order by uet.updated_at desc, uet.id desc

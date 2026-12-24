@@ -23,7 +23,10 @@ public record ReviewCardQueryRequest(
         Integer size,
 
         @Pattern(regexp = TranslationDirection.LEARNING_MODE_PATTERN, message = "learningMode 只能是 ZH_TO_JA 或 EN_TO_JA")
-        String learningMode
+        String learningMode,
+
+        @Pattern(regexp = "ERROR|EXPRESSION", message = "focusType 只能是 ERROR 或 EXPRESSION")
+        String focusType
 ) {
     public ReviewCardQueryRequest {
         status = status == null || status.isBlank() ? "ACTIVE" : status.trim();
@@ -32,14 +35,15 @@ public record ReviewCardQueryRequest(
         page = page == null ? 1 : page;
         size = size == null ? 20 : size;
         learningMode = learningMode == null || learningMode.isBlank() ? "ZH_TO_JA" : learningMode.trim();
+        focusType = focusType == null || focusType.isBlank() ? null : focusType.trim();
     }
 
     public ReviewCardQueryRequest(String status, Boolean dueOnly, Integer page, Integer size) {
-        this(status, dueOnly, false, page, size, "ZH_TO_JA");
+        this(status, dueOnly, false, page, size, "ZH_TO_JA", null);
     }
 
     public ReviewCardQueryRequest(String status, Boolean dueOnly, Integer page, Integer size, String learningMode) {
-        this(status, dueOnly, false, page, size, learningMode);
+        this(status, dueOnly, false, page, size, learningMode, null);
     }
 
     @AssertTrue(message = "dueOnly 与 waitingOnly 不能同时为 true")

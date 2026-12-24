@@ -20,6 +20,12 @@ public interface UserErrorTypeMapper {
             @Param("name") String name
     );
 
+    boolean existsActiveExpressionByName(
+            @Param("userId") Long userId,
+            @Param("learningMode") String learningMode,
+            @Param("name") String name
+    );
+
     int insertUserErrorType(UserErrorType userErrorType);
 
     int archiveByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId,

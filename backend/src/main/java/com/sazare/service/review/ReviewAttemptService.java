@@ -147,7 +147,7 @@ public class ReviewAttemptService {
         Question question = entityLoader.requireQuestion(cycleQuestion.getQuestionId());
         List<QuestionAnswer> standardAnswers = entityLoader.requireAnswers(question.getId());
         UserErrorType userErrorType = entityLoader.requireUserErrorType(card, user.getId());
-        ErrorType errorType = entityLoader.requireErrorType(userErrorType.getErrorTypeId());
+        ErrorType errorType = entityLoader.loadErrorType(userErrorType);
         return new ReviewAttemptContext(user, card, cycle, question, standardAnswers, userErrorType, errorType);
     }
 

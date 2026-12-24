@@ -1,5 +1,6 @@
 package com.sazare.service.impl;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.common.TranslationDirection;
 import com.sazare.dto.ChatImportConfirmationRequest;
 import com.sazare.entity.Question;
@@ -128,7 +129,8 @@ public class ChatImportServiceImpl implements ChatImportService {
         if ("EXISTING_USER_ERROR_TYPE".equals(item.mode())) {
             if (item.userErrorTypeId() == null) throw invalid("请选择已有复习重点");
             UserErrorType type = userTypes.selectActiveByIdAndUserId(item.userErrorTypeId(), userId);
-            if (type == null || !mode.equals(type.getLearningMode())) throw invalid("已有复习重点不可用或学习模式不匹配");
+            if (type == null || type.getFocusType() == ReviewFocusType.EXPRESSION
+                    || !mode.equals(type.getLearningMode())) throw invalid("已有复习重点不可用或学习模式不匹配");
             requireErrorType(type.getErrorTypeId());
             return type;
         }

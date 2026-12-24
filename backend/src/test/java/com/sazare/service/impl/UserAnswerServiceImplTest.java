@@ -1,5 +1,6 @@
 package com.sazare.service.impl;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.UserAnswerDetailRow;
 import com.sazare.dto.UserAnswerErrorConfirmItemRequest;
 import com.sazare.dto.UserAnswerErrorConfirmRequest;
@@ -57,6 +58,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -107,9 +109,7 @@ class UserAnswerServiceImplTest {
                 ),
                 new CustomReviewCardService(
                         questionMapper,
-                        errorTypeMapper,
                         userErrorTypeMapper,
-                        userAnswerErrorMapper,
                         reviewQuestionWriter,
                         reviewService
                 )
@@ -520,11 +520,8 @@ class UserAnswerServiceImplTest {
     void createReviewCardShouldCreateDerivedQuestionForShortAnswer() {
         User user = localUser();
         UserAnswer answer = reviewedUserAnswer();
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(answer);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
         when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
             UserErrorType type = invocation.getArgument(0);
             type.setId(20L);
@@ -537,7 +534,7 @@ class UserAnswerServiceImplTest {
         });
         Tag sourceTag = sceneTag();
         when(tagMapper.selectEnabledTagsByQuestionId(100L)).thenReturn(List.of(sourceTag));
-        when(reviewService.recordPracticeError(eq(1L), eq(10L), eq(500L), eq(20L), any()))
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any()))
                 .thenReturn(reviewCard(30L, 20L));
 
         ReviewCardCreatedVO result = userAnswerService.createReviewCard(
@@ -557,14 +554,64 @@ class UserAnswerServiceImplTest {
         assertThat(answerCaptor.getValue().getAnswerText()).isEqualTo("明日の午後、公園を散歩します。");
         verify(questionTagMapper).insertQuestionTag(500L, sourceTag.getId());
         verify(eventPublisher, never()).publishEvent(any());
-        ArgumentCaptor<UserAnswerError> reviewItemCaptor = ArgumentCaptor.forClass(UserAnswerError.class);
-        verify(userAnswerErrorMapper).insertUserAnswerError(reviewItemCaptor.capture());
-        UserAnswerError reviewItem = reviewItemCaptor.getValue();
-        assertThat(reviewItem.getErrorTypeId()).isEqualTo(9L);
-        assertThat(reviewItem.getOriginalText()).isEqualTo("我明天下午去公园散步。");
-        assertThat(reviewItem.getIssue()).isEqualTo("练习更自然的移动表达");
-        assertThat(reviewItem.getSuggestion()).isEqualTo("明日の午後、公園を散歩します。");
-        assertThat(reviewItem.getSeverity()).isEqualTo("MEDIUM");
+        ArgumentCaptor<UserErrorType> focusCaptor = ArgumentCaptor.forClass(UserErrorType.class);
+        verify(userErrorTypeMapper).insertUserErrorType(focusCaptor.capture());
+        assertThat(focusCaptor.getValue().getFocusType()).isEqualTo(ReviewFocusType.EXPRESSION);
+        assertThat(focusCaptor.getValue().getErrorTypeId()).isNull();
+        verify(userAnswerErrorMapper, never()).insertUserAnswerError(any());
+        verify(reviewService, never()).recordPracticeError(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createReviewCardShouldSaveDistinctAlternativesWithoutOriginalExpression() {
+        stubExpressionCardCreation();
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+
+        userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "散步的说法", "明日の午後、公園を散歩します。",
+                List.of("明日の午後、公園を歩きます。", "明日の午後公園を歩きます", "明日の午後、公園を散歩します",
+                        "明日の午後、公園に行きます！"),
+                "明日の午後、公園に行きます。", null, null, null));
+
+        ArgumentCaptor<QuestionAnswer> answerCaptor = ArgumentCaptor.forClass(QuestionAnswer.class);
+        verify(questionAnswerMapper, times(2)).insertQuestionAnswer(answerCaptor.capture());
+        assertThat(answerCaptor.getAllValues()).extracting(QuestionAnswer::getAnswerText)
+                .containsExactly("明日の午後、公園を散歩します。", "明日の午後、公園を歩きます。");
+        assertThat(answerCaptor.getAllValues()).extracting(QuestionAnswer::getAnswerType)
+                .containsExactly("STANDARD", "REFERENCE");
+        assertThat(answerCaptor.getAllValues()).extracting(QuestionAnswer::getPrimaryAnswer)
+                .containsExactly(true, false);
+        ArgumentCaptor<UserErrorType> focusCaptor = ArgumentCaptor.forClass(UserErrorType.class);
+        verify(userErrorTypeMapper).insertUserErrorType(focusCaptor.capture());
+        assertThat(focusCaptor.getValue().getOriginalExpression()).isEqualTo("明日の午後、公園に行きます。");
+    }
+
+    @Test
+    void createReviewCardShouldReclassifyTagsWhenContextChanges() {
+        stubExpressionCardCreation();
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+
+        userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "散步的说法", "明日の午後、公園を散歩いたします。", null, null, "在会议上向客户说明安排。", null, null));
+
+        ArgumentCaptor<Question> questionCaptor = ArgumentCaptor.forClass(Question.class);
+        verify(questionMapper).insertQuestion(questionCaptor.capture());
+        assertThat(questionCaptor.getValue().getContextText()).isEqualTo("在会议上向客户说明安排。");
+        verify(questionTagMapper, never()).insertQuestionTag(any(), any());
+        verify(eventPublisher).publishEvent(new ReviewQuestionTagEnrichmentRequestedEvent(500L));
+    }
+
+    @Test
+    void createReviewCardShouldRejectTargetSameAsOriginalExpression() {
+        when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(localUser());
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+
+        assertThatThrownBy(() -> userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "散步的说法", "公園を散歩します。", null, "公園を、散歩します", null, null, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("不能与原来的说法相同");
+
+        verify(userErrorTypeMapper, never()).insertUserErrorType(any());
     }
 
     @Test
@@ -573,12 +620,9 @@ class UserAnswerServiceImplTest {
         UserAnswer answer = reviewedUserAnswer();
         Question reviewQuestion = shortQuestion();
         reviewQuestion.setSourceType("REVIEW_DERIVED");
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(answer);
         when(questionMapper.selectQuestionById(100L)).thenReturn(reviewQuestion);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
         when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
             UserErrorType type = invocation.getArgument(0);
             type.setId(20L);
@@ -589,7 +633,7 @@ class UserAnswerServiceImplTest {
             question.setId(500L);
             return 1;
         });
-        when(reviewService.recordPracticeError(eq(1L), eq(10L), eq(500L), eq(20L), any()))
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any()))
                 .thenReturn(reviewCard(30L, 20L));
 
         userAnswerService.createReviewCard(
@@ -608,12 +652,9 @@ class UserAnswerServiceImplTest {
         User user = localUser();
         UserAnswer answer = reviewedUserAnswer();
         Question article = articleQuestion();
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(answer);
         when(questionMapper.selectQuestionById(100L)).thenReturn(article);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
         when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
             UserErrorType type = invocation.getArgument(0);
             type.setId(20L);
@@ -624,7 +665,7 @@ class UserAnswerServiceImplTest {
             question.setId(500L);
             return 1;
         });
-        when(reviewService.recordPracticeError(eq(1L), eq(10L), eq(500L), eq(20L), any()))
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any()))
                 .thenReturn(reviewCard(30L, 20L));
 
         userAnswerService.createReviewCard(
@@ -649,11 +690,8 @@ class UserAnswerServiceImplTest {
         User user = localUser();
         UserAnswer correction = reviewedUserAnswer();
         correction.setQuestionId(null);
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(correction);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
         when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
             UserErrorType type = invocation.getArgument(0);
             type.setId(20L);
@@ -664,7 +702,7 @@ class UserAnswerServiceImplTest {
             question.setId(500L);
             return 1;
         });
-        when(reviewService.recordPracticeError(eq(1L), eq(10L), eq(500L), eq(20L), any()))
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any()))
                 .thenReturn(reviewCard(30L, 20L));
 
         userAnswerService.createReviewCard(
@@ -768,13 +806,9 @@ class UserAnswerServiceImplTest {
     void createReviewCardShouldRejectDuplicateName() {
         User user = localUser();
         UserAnswer answer = reviewedUserAnswer();
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(answer);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
-        when(userErrorTypeMapper.selectActiveByUserIdAndErrorTypeIdAndName(1L, 9L, "ZH_TO_JA", "练习自然表达"))
-                .thenReturn(new UserErrorType());
+        when(userErrorTypeMapper.existsActiveExpressionByName(1L, "ZH_TO_JA", "练习自然表达")).thenReturn(true);
 
         assertThatThrownBy(() -> userAnswerService.createReviewCard(
                 10L,
@@ -782,18 +816,15 @@ class UserAnswerServiceImplTest {
         )).isInstanceOf(BusinessException.class)
                 .hasMessageContaining("同名复习卡片已存在");
 
-        verify(userAnswerErrorMapper, never()).insertUserAnswerError(any());
+        verify(userErrorTypeMapper, never()).insertUserErrorType(any());
     }
 
     @Test
     void createReviewCardShouldRollbackTransactionWhenCardCreationFails() {
         User user = localUser();
         UserAnswer answer = reviewedUserAnswer();
-        ErrorType naturalExpression = enabledLeafErrorType(9L);
-        naturalExpression.setCode("UNNATURAL_EXPRESSION");
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(user);
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(answer);
-        when(errorTypeMapper.selectEnabledLeafByCode("UNNATURAL_EXPRESSION")).thenReturn(naturalExpression);
         when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
             UserErrorType type = invocation.getArgument(0);
             type.setId(20L);
@@ -804,7 +835,7 @@ class UserAnswerServiceImplTest {
             question.setId(500L);
             return 1;
         });
-        when(reviewService.recordPracticeError(eq(1L), eq(10L), eq(500L), eq(20L), any()))
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any()))
                 .thenThrow(new BusinessException(ErrorCode.BUSINESS_ERROR, "卡片创建失败"));
 
         PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
@@ -825,6 +856,19 @@ class UserAnswerServiceImplTest {
 
         verify(transactionManager).rollback(transactionStatus);
         verify(transactionManager, never()).commit(transactionStatus);
+    }
+
+    private void stubExpressionCardCreation() {
+        when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(localUser());
+        when(userErrorTypeMapper.insertUserErrorType(any())).thenAnswer(invocation -> {
+            invocation.<UserErrorType>getArgument(0).setId(20L);
+            return 1;
+        });
+        when(questionMapper.insertQuestion(any())).thenAnswer(invocation -> {
+            invocation.<Question>getArgument(0).setId(500L);
+            return 1;
+        });
+        when(reviewService.createExpressionCard(eq(1L), eq(500L), eq(20L), any())).thenReturn(reviewCard(30L, 20L));
     }
 
     private User localUser() {

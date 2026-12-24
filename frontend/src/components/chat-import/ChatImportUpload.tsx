@@ -68,7 +68,7 @@ export default function ChatImportUpload({ file, reading, analyzing, confirming,
           <button type="button" className="import-prompt-button" onClick={onShowPrompt}>{text('导出提示词', 'Export prompt')}</button>
           <div className="import-upload-example">
             <span>{text('文件格式示例', 'File format example')}</span>
-            <pre><strong>## User</strong>{'\n日本語を勉強しています。\n\n'}<strong>## Assistant</strong>{'\nどのくらい勉強していますか？'}</pre>
+            <pre lang="ja"><strong>## User</strong>{'\n日本語を勉強しています。\n\n'}<strong>## Assistant</strong>{'\nどのくらい勉強していますか？'}</pre>
           </div>
           <p className="import-upload-note">{text('分析结果由你确认后加入复习，上传文件不会自动保存为卡片。', 'Review cards are saved only after you check and confirm the analysis.')}</p>
         </aside>

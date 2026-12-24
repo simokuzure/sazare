@@ -20,11 +20,11 @@ class ReviewCardQueryRequestTest {
     void rejectsConflictingDueFiltersAndWaitingMasteredCards() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
-            assertThat(validator.validate(new ReviewCardQueryRequest("ACTIVE", true, true, 1, 20, "ZH_TO_JA")))
+            assertThat(validator.validate(new ReviewCardQueryRequest("ACTIVE", true, true, 1, 20, "ZH_TO_JA", null)))
                     .extracting(violation -> violation.getMessage()).contains("dueOnly 与 waitingOnly 不能同时为 true");
-            assertThat(validator.validate(new ReviewCardQueryRequest("MASTERED", false, true, 1, 20, "ZH_TO_JA")))
+            assertThat(validator.validate(new ReviewCardQueryRequest("MASTERED", false, true, 1, 20, "ZH_TO_JA", null)))
                     .extracting(violation -> violation.getMessage()).contains("waitingOnly 仅适用于 ACTIVE 状态");
-            assertThat(validator.validate(new ReviewCardQueryRequest("ACTIVE", false, true, 1, 20, "ZH_TO_JA"))).isEmpty();
+            assertThat(validator.validate(new ReviewCardQueryRequest("ACTIVE", false, true, 1, 20, "ZH_TO_JA", null))).isEmpty();
         }
     }
 }

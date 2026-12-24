@@ -1,5 +1,6 @@
 package com.sazare.service.ai.prompt;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.common.TranslationDirection;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.entity.ErrorType;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -30,7 +32,25 @@ public class AiReviewScoringPromptBuilder {
             errorAnalysis只记录有明确依据的候选新错误；original必须是用户答案中的连续片段。
             errorTypeCode必须来自输入的errorTypeOptions，severity只能是LOW、MEDIUM、HIGH。
             同一errorTypeCode与original组合不得重复。建议的复习重点名称应具体、可复现，不能使用宽泛分类名。
-            """;
+            """ + ReviewFocusPromptRules.NAMING;
+
+    private static final String EXPRESSION_SYSTEM_PROMPT = """
+            你是日语表达卡片的复习评分助手。只输出一个合法 JSON 对象，不要输出 Markdown 或额外说明。
+            这张卡片不是纠错，而是帮助用户主动用出一种新的说法。核心任务是判断用户是否用出了与“原来的说法”不同、自然、且语体适合语境的表达，而不是要求答案与参考答案逐字一致。
+            通过标准：
+            - 使用目标说法，或语义与细微差别相当的其他自然说法，都算通过。
+            - 与 originalExpression 基本相同，或仍沿用其核心句型、只改动标点、表记、语气词或个别无关词语，不算通过，即使这句话本身没有错误。originalExpression 为 null 时忽略本条。
+            - 语体以题目信息的 contextText 中的说话对象和场合为准，题干语气与语境不一致时服从语境；语体不合适不算通过。contextText 未说明对象或场合时只判断自然度，不判断语体。
+            quality 只能是0到5的整数：0=空白或无关；1=语义不成立或有严重错误；2=写回了原来的说法，或不自然，或语体不适合语境；
+            3=用出了合适的新说法但有较明显的其他问题；4=合适且仅有轻微问题；5=正确、自然且完全符合语境。
+            quality为0到2时targetErrorResolved必须为false；quality为3到5时必须为true。
+            scores包含语法与词汇、自然流畅度、场景适配度、信息完整性四项评分，每项只能是0到100的整数。
+            scores评价答案整体质量，与quality分别独立判断；写回原来的说法不应因此降低scores。
+            feedback使用简洁中文。因写回原来的说法而不通过时，若这句话没有错误，必须先肯定它没有问题，再说明这张卡片要练习的是另一种说法。
+            errorAnalysis只记录有明确依据的候选新错误，写回原来的说法本身不是错误；original必须是用户答案中的连续片段。
+            errorTypeCode必须来自输入的errorTypeOptions，severity只能是LOW、MEDIUM、HIGH。
+            同一errorTypeCode与original组合不得重复。建议的复习重点名称应具体、可复现，不能使用宽泛分类名。
+            """ + ReviewFocusPromptRules.NAMING;
 
     private final ObjectMapper objectMapper;
 
@@ -38,6 +58,9 @@ public class AiReviewScoringPromptBuilder {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * @param errorType 系统错误类型；表达类复习重点为 null
+     */
     public AiQuestionPrompt build(
             UserErrorType userErrorType,
             ErrorType errorType,
@@ -46,6 +69,7 @@ public class AiReviewScoringPromptBuilder {
             List<AiErrorTypeOptionDTO> errorTypeOptions,
             String answerText
     ) {
+        boolean expression = userErrorType.getFocusType() == ReviewFocusType.EXPRESSION;
         String userPrompt = """
                 请评估本次复习作答。
 
@@ -56,21 +80,33 @@ public class AiReviewScoringPromptBuilder {
                 用户答案：%s
 
                 JSON结构：
-                {"review":{"quality":0,"targetErrorResolved":false,"feedback":"中文反馈","scores":{"grammarVocabularyScore":0,"naturalFluencyScore":0,"scenarioAdaptationScore":0,"informationCompletenessScore":0},"errorAnalysis":[{"errorTypeCode":"可选code","original":"用户答案片段","issue":"中文说明","suggestion":"中文建议","severity":"MEDIUM","suggestedUserErrorTypeName":"具体复习重点","suggestedUserErrorTypeDescription":"适用情形、需改进的表达和推荐用法"}]}}
+                {"review":{"quality":0,"targetErrorResolved":false,"feedback":"中文反馈","scores":{"grammarVocabularyScore":0,"naturalFluencyScore":0,"scenarioAdaptationScore":0,"informationCompletenessScore":0},"errorAnalysis":[{"errorTypeCode":"可选code","original":"用户答案片段","issue":"中文说明","suggestion":"中文建议","severity":"MEDIUM","suggestedUserErrorTypeName":"不透露正确答案的具体复习重点","suggestedUserErrorTypeDescription":"适用情形、需改进的表达和推荐用法"}]}}
                 """.formatted(
-                toJson(Map.of(
-                        "userErrorTypeName", userErrorType.getName(),
-                        "userErrorTypeDescription", userErrorType.getDescription(),
-                        "errorTypeCode", errorType.getCode(),
-                        "errorTypeName", errorType.getName()
-                )),
+                toJson(expression ? expressionFocus(userErrorType) : errorFocus(userErrorType, errorType)),
                 toJson(question),
                 toJson(answers),
                 toJson(errorTypeOptions),
                 answerText.trim()
         );
         TranslationDirection direction = TranslationDirection.fromLearningMode(userErrorType.getLearningMode());
-        return new AiQuestionPrompt(direction.applyPromptRules(SYSTEM_PROMPT), direction.applyPromptRules(userPrompt));
+        return new AiQuestionPrompt(
+                direction.applyPromptRules(expression ? EXPRESSION_SYSTEM_PROMPT : SYSTEM_PROMPT),
+                direction.applyPromptRules(userPrompt));
+    }
+
+    private Map<String, Object> errorFocus(UserErrorType userErrorType, ErrorType errorType) {
+        return Map.of(
+                "userErrorTypeName", userErrorType.getName(),
+                "userErrorTypeDescription", userErrorType.getDescription(),
+                "errorTypeCode", errorType.getCode(),
+                "errorTypeName", errorType.getName());
+    }
+
+    private Map<String, Object> expressionFocus(UserErrorType userErrorType) {
+        Map<String, Object> focus = new LinkedHashMap<>();
+        focus.put("name", userErrorType.getName());
+        focus.put("originalExpression", userErrorType.getOriginalExpression());
+        return focus;
     }
 
     private String toJson(Object value) {

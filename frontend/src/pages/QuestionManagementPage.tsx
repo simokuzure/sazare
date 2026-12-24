@@ -556,7 +556,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                       const isArticle = question.questionType.endsWith('_ARTICLE')
                       const busy = questionActionId === question.id
                       return (
-                        <li key={question.id} className="dossier-item">
+                        <li key={question.id} className="dossier-item" data-question-kind={isArticle ? 'article' : 'short'}>
                           <div className="dossier-item-row">
                             <button
                               type="button"
@@ -572,9 +572,11 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                                     {formatQuestionType(question.questionType, english)}
                                   </span>
                                   <span>{question.level} / {question.difficulty}</span>
-                                  {question.tags.slice(0, 3).map((tag) => (
-                                    <span key={tag.id}>{getTagDisplayName(tag, english)}</span>
-                                  ))}
+                                  <span className="dossier-item-tags">
+                                    {question.tags.slice(0, 3).map((tag) => (
+                                      <span key={tag.id}>{getTagDisplayName(tag, english)}</span>
+                                    ))}
+                                  </span>
                                   <span>{formatQuestionSourceType(question.sourceType, english)}</span>
                                   <span className={`dossier-status-dot${question.enabled ? ' is-enabled' : ''}`}>
                                     {question.enabled ? text('启用', 'Enabled') : text('停用', 'Disabled')}
@@ -705,20 +707,22 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
             ) : null}
 
             {viewMode === 'create' || viewMode === 'edit' ? (
-              <section className="surface question-form-panel" aria-label="question form">
-                <PageHeader
-                  eyebrow={viewMode === 'edit' ? text('整体更新', 'Edit') : text('人工录入', 'Manual entry')}
-                  title={viewMode === 'edit' && editingQuestion ? text(`编辑${formatQuestionType(editingQuestion.questionType, false)} #${editingQuestion.id}`, `Edit ${formatQuestionType(editingQuestion.questionType, true)} #${editingQuestion.id}`) : text('新建短句', 'New sentence')}
-                  actions={<>
-                    <button type="button" onClick={handleBackToQuestionList}>{text('返回列表', 'Back to list')}</button>
-                    {viewMode === 'edit' && editingQuestion ? (
-                    <button type="button" onClick={() => handleSelectManagedQuestion(editingQuestion.id)}>
-                      {text('查看详情', 'View details')}
-                    </button>
-                    ) : null}
-                  </>}
-                />
+              <PageHeader
+                eyebrow={viewMode === 'edit' ? text('整体更新', 'Edit') : text('人工录入', 'Manual entry')}
+                title={viewMode === 'edit' && editingQuestion ? text(`编辑${formatQuestionType(editingQuestion.questionType, false)} #${editingQuestion.id}`, `Edit ${formatQuestionType(editingQuestion.questionType, true)} #${editingQuestion.id}`) : text('新建短句', 'New sentence')}
+                actions={<>
+                  <button type="button" onClick={handleBackToQuestionList}>{text('返回列表', 'Back to list')}</button>
+                  {viewMode === 'edit' && editingQuestion ? (
+                  <button type="button" onClick={() => handleSelectManagedQuestion(editingQuestion.id)}>
+                    {text('查看详情', 'View details')}
+                  </button>
+                  ) : null}
+                </>}
+              />
+            ) : null}
 
+            {viewMode === 'create' || viewMode === 'edit' ? (
+              <section className="surface question-form-panel" aria-label="question form">
                 <form className="question-edit-form" onSubmit={(event) => event.preventDefault()}>
                   {viewMode === 'edit' && editingQuestion ? (
                     <label>
@@ -887,6 +891,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                   <label className="wide-field">
                     <span>{editingArticle ? text('日文参考稿', 'Japanese reference') : text('标准答案', 'Standard answer')}</span>
                     <textarea
+                      lang="ja"
                       value={questionForm.standardAnswer}
                       placeholder={editingArticle ? text('按一句一段输入日文参考稿，并与中文段落顺序一致', 'Enter one Japanese sentence per paragraph in the same order as the English article') : text('输入主标准答案', 'Enter the primary standard answer')}
                       onChange={(event) => updateQuestionForm({ standardAnswer: event.target.value })}
@@ -896,6 +901,7 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                   {!editingArticle ? <label className="wide-field">
                     <span>{text('参考答案', 'Reference answers')}</span>
                     <textarea
+                      lang="ja"
                       value={questionForm.referenceAnswers}
                       placeholder={text('可选，每行一个参考答案', 'Optional; one answer per line')}
                       onChange={(event) => updateQuestionForm({ referenceAnswers: event.target.value })}

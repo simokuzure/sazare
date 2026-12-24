@@ -14,11 +14,13 @@ public interface ReviewCardMapper {
 
     long countCards(@Param("userId") Long userId, @Param("status") String status,
                     @Param("learningMode") String learningMode,
+                    @Param("focusType") String focusType,
                     @Param("dueOnly") boolean dueOnly, @Param("waitingOnly") boolean waitingOnly,
                     @Param("now") LocalDateTime now);
 
     List<ReviewCardListRow> selectCardList(@Param("userId") Long userId, @Param("status") String status,
                                            @Param("learningMode") String learningMode,
+                                           @Param("focusType") String focusType,
                                            @Param("dueOnly") boolean dueOnly, @Param("waitingOnly") boolean waitingOnly,
                                            @Param("now") LocalDateTime now,
                                            @Param("limit") int limit, @Param("offset") long offset);

@@ -1,5 +1,6 @@
 package com.sazare.service.impl;
 
+import com.sazare.common.PolitenessLevel;
 import com.sazare.dto.AiAnswerScoringRequest;
 import com.sazare.dto.AiArticleGenerationRequest;
 import com.sazare.dto.AiErrorTypeOptionDTO;
@@ -64,6 +65,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -1076,8 +1078,15 @@ class QuestionServiceImplTest {
         assertThat(review.totalScore()).isEqualByComparingTo(new BigDecimal("81.50"));
         assertThat(review.overallComment()).isEqualTo("整体意思基本准确，语法和用词可以再自然一些。");
         assertThat(review.errorAnalysis()).hasSize(1);
-        assertThat(review.recommendedExpressions()).extracting("expression")
+        assertThat(review.recommendedExpressions()).isEmpty();
+        // 有错误时不显示“你的说法已经很自然”；本题所在档沿用第一条同语体说法。
+        assertThat(review.expressionVariants().answerNatural()).isFalse();
+        assertThat(review.expressionVariants().alternatives()).extracting("expression")
                 .containsExactly("今日の午後、銀行へ振り込みに行きます。");
+        assertThat(review.expressionVariants().politenessLevels()).extracting("politeness", "expression", "current")
+                .containsExactly(
+                        tuple(PolitenessLevel.CASUAL, "今日の午後、銀行に振り込みに行くよ。", false),
+                        tuple(PolitenessLevel.POLITE, "今日の午後、銀行へ振り込みに行きます。", true));
 
         ArgumentCaptor<BigDecimal> totalScoreCaptor = ArgumentCaptor.forClass(BigDecimal.class);
         verify(userAnswerMapper).updateReviewed(
@@ -1623,14 +1632,19 @@ class QuestionServiceImplTest {
                     "revisionSuggestions": [
                       "先确认中文原文中的时间、动作和对象是否完整保留。"
                     ],
-                    "recommendedExpressions": [
-                      {
-                        "expression": "今日の午後、銀行へ振り込みに行きます。",
-                        "usage": "适合本题语境的基础推荐表达。",
-                        "formality": "POLITE",
-                        "note": "可以作为当前题目的优先记忆表达。"
-                      }
-                    ]
+                    "expressionVariants": {
+                      "answerNatural": true,
+                      "answerPoliteness": "POLITE",
+                      "questionPoliteness": "POLITE",
+                      "questionAudience": "同事",
+                      "alternatives": [
+                        {"expression": "今日の午後、銀行へ振り込みに行きます。", "note": "振り込み 是银行转账的固定说法。"}
+                      ],
+                      "politenessLevels": [
+                        {"politeness": "CASUAL", "expression": "今日の午後、銀行に振り込みに行くよ。",
+                         "audience": "朋友、家人", "contextText": "和朋友聊下午的安排。"}
+                      ]
+                    }
                   }
                 }
                 """;

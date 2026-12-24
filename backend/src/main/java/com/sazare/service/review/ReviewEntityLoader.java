@@ -1,5 +1,6 @@
 package com.sazare.service.review;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.entity.ErrorType;
 import com.sazare.entity.Question;
 import com.sazare.entity.QuestionAnswer;
@@ -86,8 +87,14 @@ public class ReviewEntityLoader {
         return type;
     }
 
-    public ErrorType requireErrorType(Long errorTypeId) {
-        ErrorType type = errorTypeMapper.selectEnabledLeafById(errorTypeId);
+    /**
+     * 表达类复习重点不对应系统错误类型，返回 null。
+     */
+    public ErrorType loadErrorType(UserErrorType userErrorType) {
+        if (userErrorType.getFocusType() == ReviewFocusType.EXPRESSION) {
+            return null;
+        }
+        ErrorType type = errorTypeMapper.selectEnabledLeafById(userErrorType.getErrorTypeId());
         if (type == null) {
             throw business("错误类型不存在或未启用");
         }

@@ -60,6 +60,7 @@ public class AiChatImportPromptBuilder {
                 合并和出题：
                 只合并同一个具体学习重点，保留各次出现的引用；不能把不同问题泛化合并为“语法问题”等宽泛候选。
                 同一片段存在不同学习重点时可以分别引用，name 和 description 应清楚区分要复习的规则或搭配。
+                """ + ReviewFocusPromptRules.NAMING + """
                 同一学习重点的修正和优化不要重复生成候选；优化建议也须引用原文、选择适用分类并生成对应复习题。
                 每个候选生成一个完整短句翻译题，题面和日语答案语义对应，并能练习该候选的学习重点。
                 题面保留触发该问题的表达选择，不能用更直白的同义说法绕过重点；例如训练“半小时”的常用日语表达，题面仍用“半小时”。
@@ -78,7 +79,7 @@ public class AiChatImportPromptBuilder {
                 输出前按上述收录标准复核全部候选，剔除不成立的项，并同步更新 findings、evidence 和 candidateIndex，保留全部用户消息的检查记录。
                 只返回 JSON，不使用代码围栏，格式如下：
                 {"messageChecks":[{"messageId":1,"findings":[{"originalText":"原文","candidateIndex":0}]},
-                {"messageId":3,"findings":[]}],"candidates":[{"errorTypeId":1,"name":"复习重点",
+                {"messageId":3,"findings":[]}],"candidates":[{"errorTypeId":1,"name":"不透露正确答案的复习重点",
                 "description":"错误：具体问题与依据","severity":"MEDIUM","evidence":[{"messageId":1,"originalText":"原文"}],
                 "correctedExpression":"修正或优化表达","reviewSourceText":"翻译题面","referenceAnswer":"日语答案"}]}
                 name 最多128字符，description最多255字符，题面最多1000字符，修正表达和答案最多2000字符。

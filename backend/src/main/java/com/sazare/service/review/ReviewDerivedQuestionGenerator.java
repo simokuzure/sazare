@@ -76,7 +76,7 @@ public class ReviewDerivedQuestionGenerator {
         }
         ReviewCycle cycle = entityLoader.requireCurrentCycleForUpdate(card.getId());
         UserErrorType userErrorType = entityLoader.requireUserErrorType(card, user.getId());
-        ErrorType errorType = entityLoader.requireErrorType(userErrorType.getErrorTypeId());
+        ErrorType errorType = entityLoader.loadErrorType(userErrorType);
         if (!cycleStateService.requiresDerivedQuestion(cycle, cycleStateService.loadProgress(cycle))) {
             throw business("当前周期不需要生成衍生题");
         }

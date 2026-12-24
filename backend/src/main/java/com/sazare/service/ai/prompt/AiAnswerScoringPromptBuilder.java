@@ -29,9 +29,21 @@ public class AiAnswerScoringPromptBuilder {
             每个 original 必须是用户答案中连续出现的原文片段；不要推测未出现的错误，也不要重复相同 errorTypeCode 与 original 的组合。
             errorTypeCode 必须严格从输入 errorTypeOptions 中选择二级分类编码，不能使用一级分类或自行创造编码。
             issue、suggestion、suggestedUserErrorTypeName、suggestedUserErrorTypeDescription 使用简洁中文。
-            suggestedUserErrorTypeName 必须概括可在多次作答中复习的具体重点，包含关键语义/语法对象和误用方向或适用场景；不得使用“助词错误”“词汇错误”“句型错误”“不自然表达”等泛称。description 应说明适用情形、需改进的表达与推荐用法。
-            severity 只能是 LOW、MEDIUM、HIGH；recommendedExpressions.formality 只能是 CASUAL、NEUTRAL、POLITE、BUSINESS。
+            suggestedUserErrorTypeName 必须概括可在多次作答中复习的具体重点，包含要表达的意思或场景以及容易出错的地方；不得使用“助词错误”“词汇错误”“句型错误”“不自然表达”等泛称。description 应说明适用情形、需改进的表达与推荐用法。
+            """ + ReviewFocusPromptRules.NAMING + """
+            severity 只能是 LOW、MEDIUM、HIGH。
             scores 中四个维度均为 0 到 100 的整数；totalScore 是四个维度平均值，保留两位小数。
+
+            expressionVariants 用于展示同一意思的其他日语说法，与评分相互独立，不得因此改变分数或错误判断：
+            - answerNatural：用户答案本身已是母语者在本题语境中会自然使用的说法时为 true。
+            - 礼貌程度只有三档：CASUAL=随意（タメ口），POLITE=礼貌（です・ます），FORMAL=郑重（使用尊敬语或谦让语的敬語）。
+            - questionPoliteness：本题说话对象与场合适合的一档；answerPoliteness：用户答案实际使用的一档，无法判断时为 null。
+            - questionAudience：用简短中文写明 questionPoliteness 适用的说话对象，例如“同事、不太熟的人”。
+            - alternatives：最多 3 条，与题目意思、对象和礼貌程度一致，按地道常用程度排序。每条必须在句型、用词或语感上真正不同，不得只改标点、表记、语气词或语序，也不得与用户答案相同；没有足够的自然说法时宁少勿凑。
+            - alternatives.note：用一句简洁中文说明它与常见说法相比的语感或使用差别，不要写“更自然”之类的空泛评价。
+            - politenessLevels：只写 questionPoliteness 以外的档位，每档最多一条，表达同一意思在该档的自然说法；同样的意思在该档对象之间不会出现时跳过该档。
+            - politenessLevels.audience：用简短中文写明适用的说话对象，例如“朋友、家人”“客户、上级”。
+            - politenessLevels.contextText：用一句中文客观描述该档对应的具体情境，写明说话对象和场合，使学习者能自行判断礼貌程度；不得直接写出应使用的语体，也不得包含日语答案。
             """;
 
     private static final String ARTICLE_SYSTEM_PROMPT = """
@@ -132,7 +144,7 @@ public class AiAnswerScoringPromptBuilder {
                         "issue": "中文问题说明",
                         "suggestion": "对应 sentenceReviews.revisedText",
                         "severity": "MEDIUM",
-                        "suggestedUserErrorTypeName": "可复现的具体错误类型名称",
+                        "suggestedUserErrorTypeName": "不透露正确答案的具体复习重点",
                         "suggestedUserErrorTypeDescription": "触发情形、错误形式与正确用法"
                       }
                     ],
@@ -224,19 +236,31 @@ public class AiAnswerScoringPromptBuilder {
                         "issue": "中文问题说明",
                         "suggestion": "中文修改建议",
                         "severity": "MEDIUM",
-                        "suggestedUserErrorTypeName": "具体错误类型名称，例如：赶上交通工具时误用を而非に",
+                        "suggestedUserErrorTypeName": "不透露正确答案的具体复习重点，例如：表示赶上交通工具时的助词选择",
                         "suggestedUserErrorTypeDescription": "触发情形、错误形式与正确用法，例如：表示赶上交通工具时使用「交通工具に間に合う」，不能说「交通工具を間に合う」。"
                       }
                     ],
                     "revisionSuggestions": ["中文修改建议"],
-                    "recommendedExpressions": [
-                      {
-                        "expression": "日语表达",
-                        "usage": "中文使用场景",
-                        "formality": "POLITE",
-                        "note": "中文说明"
-                      }
-                    ]
+                    "expressionVariants": {
+                      "answerNatural": false,
+                      "answerPoliteness": "POLITE",
+                      "questionPoliteness": "POLITE",
+                      "questionAudience": "中文适用对象",
+                      "alternatives": [
+                        {
+                          "expression": "日语说法",
+                          "note": "中文说明语感或使用差别"
+                        }
+                      ],
+                      "politenessLevels": [
+                        {
+                          "politeness": "CASUAL",
+                          "expression": "日语说法",
+                          "audience": "中文适用对象",
+                          "contextText": "中文情境描述"
+                        }
+                      ]
+                    }
                   }
                 }
                 """.formatted(

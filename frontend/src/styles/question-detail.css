@@ -44,7 +44,7 @@
 .question-detail-notes dt {
   color: var(--muted-foreground);
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -133,7 +133,7 @@
   width: max-content;
   color: var(--brand);
   font-size: 14px;
-  font-weight: 720;
+  font-weight: 600;
 }
 
 .short-question-comparison-header span::after,
@@ -167,7 +167,7 @@
 .short-question-additional-answer p {
   margin: 0;
   color: var(--foreground);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -238,7 +238,7 @@
   color: var(--brand);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 720;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -249,7 +249,7 @@
 .article-question-segment-text p {
   margin: 0;
   color: var(--foreground);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -360,7 +360,7 @@
     margin-bottom: 4px;
     color: var(--muted-foreground);
     font-size: 12px;
-    font-weight: 620;
+    font-weight: 600;
   }
 }
 

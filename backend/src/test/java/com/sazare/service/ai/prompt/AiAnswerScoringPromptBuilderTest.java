@@ -52,7 +52,7 @@ class AiAnswerScoringPromptBuilderTest {
         );
 
         assertThat(prompt.systemPrompt())
-                .contains("errorTypeCode")
+                .contains("不得透露答案", "errorTypeCode")
                 .contains("TRANSLATION_ZH_TO_JA")
                 .contains("grammarPoint 仅是学习参考")
                 .contains("日常口语中自然省略的主语")
@@ -62,7 +62,7 @@ class AiAnswerScoringPromptBuilderTest {
                 .contains("PARTICLE")
                 .contains("公園で散歩します")
                 .contains("suggestedUserErrorTypeDescription")
-                .contains("赶上交通工具时误用を而非に")
+                .contains("表示赶上交通工具时的助词选择")
                 .contains("grammarVocabularyScore");
     }
 

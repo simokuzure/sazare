@@ -11,6 +11,7 @@ public record AiAnswerReviewDTO(
         List<AiArticleSentenceReviewDTO> sentenceReviews,
         List<AiAnswerErrorAnalysisDTO> errorAnalysis,
         List<String> revisionSuggestions,
-        List<AiAnswerRecommendedExpressionDTO> recommendedExpressions
+        List<AiAnswerRecommendedExpressionDTO> recommendedExpressions,
+        AiExpressionVariantsDTO expressionVariants
 ) {
 }

@@ -1,5 +1,6 @@
 package com.sazare.service.review;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.common.TranslationDirection;
 import com.sazare.dto.AiQuestionAnswerDTO;
 import com.sazare.dto.AiQuestionTagOptionDTO;
@@ -29,6 +30,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -96,8 +98,12 @@ public class ReviewDerivedQuestionService {
         TranslationDirection direction = TranslationDirection.fromLearningMode(userErrorType.getLearningMode());
         List<AiQuestionTagOptionDTO> sceneTagOptions = toTagOptions(sceneTags, direction);
         List<AiQuestionTagOptionDTO> functionTagOptions = toTagOptions(functionTags, direction);
-        AiQuestionPrompt prompt = questionPromptBuilder.build(
-                userErrorType, errorType, questions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+        AiQuestionPrompt prompt = userErrorType.getFocusType() == ReviewFocusType.EXPRESSION
+                ? questionPromptBuilder.buildForExpression(
+                        userErrorType, requireOriginalQuestion(cycleQuestions, questionsById), questions,
+                        answersByQuestionId, sceneTagOptions, functionTagOptions)
+                : questionPromptBuilder.build(
+                        userErrorType, errorType, questions, answersByQuestionId, sceneTagOptions, functionTagOptions);
         Set<String> sourceTexts = questions.stream().map(Question::getSourceText).collect(Collectors.toSet());
         AiReviewGeneratedQuestionDTO generated = responseValidator.parseQuestion(
                 questionClient.generateQuestion(prompt, sceneTagOptions, functionTagOptions),
@@ -152,6 +158,18 @@ public class ReviewDerivedQuestionService {
         cycleQuestion.setUpdatedAt(now);
         reviewCycleQuestionMapper.insertQuestion(cycleQuestion);
         return new GeneratedQuestionIds(derived.getId(), cycleQuestion.getId());
+    }
+
+    private Question requireOriginalQuestion(
+            List<ReviewCycleQuestion> cycleQuestions,
+            Map<Long, Question> questionsById
+    ) {
+        return cycleQuestions.stream()
+                .filter(item -> QUESTION_ORIGINAL.equals(item.getQuestionRole()))
+                .map(item -> questionsById.get(item.getQuestionId()))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> business("当前周期缺少原题"));
     }
 
     private Question newDerivedQuestion(

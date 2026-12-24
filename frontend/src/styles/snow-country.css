@@ -62,6 +62,13 @@ select:disabled,
   box-shadow: none;
 }
 
+/* A long choice such as the disabled hint stays on one line instead of wrapping against the border */
+select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 select option,
 select optgroup {
   background-color: var(--card);
@@ -297,7 +304,7 @@ select optgroup {
 .statistics-segmented-control button.is-active:hover:not(:disabled) {
   background: transparent;
   color: var(--primary);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--primary);
 }
 
@@ -310,10 +317,10 @@ select optgroup {
 .question-panel {
   position: relative;
   overflow: hidden;
-  background: url("/illustrations/ornament-susuki.webp") right -14px bottom -10px / auto 200px no-repeat, var(--card);
+  background: url("/illustrations/snow/nandina.webp") right -20px bottom -6px / 160px auto no-repeat, var(--card);
 }
 
-/* Score details strip: a translucent ice-fog wash, plain on the text side, a maple sprig fading out on the right.
+/* Score details strip: a translucent ice-fog wash, plain on the text side.
    The wash lives on the summary row so the opened results keep a clean card background underneath. */
 :is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) {
   overflow: hidden;
@@ -327,7 +334,6 @@ select optgroup {
   min-height: 0;
   padding: 16px 16px;
   background:
-    url("/illustrations/ornament-maple.webp") right -10px top -34px / 180px auto no-repeat,
     radial-gradient(ellipse 45% 90% at 18% 30%, rgba(255, 255, 255, 0.75), transparent 70%),
     radial-gradient(ellipse 35% 70% at 42% 85%, rgba(255, 255, 255, 0.55), transparent 70%),
     linear-gradient(100deg, rgba(216, 229, 241, 0.9) 0%, rgba(234, 241, 247, 0.7) 45%, rgba(250, 252, 254, 0.6) 100%);
@@ -345,10 +351,103 @@ select optgroup {
 
 @media (min-width: 1100px) {
   .practice-grid .generator-panel {
-    background:
-      url("/illustrations/ornament-bamboo.webp") right -26px top -22px / 140px auto no-repeat,
-      linear-gradient(180deg, var(--surface-muted) 0%, var(--card) 70%);
+    background: linear-gradient(180deg, var(--surface-muted) 0%, var(--card) 70%);
   }
+}
+
+/* Other ways to say it: two quiet lines per phrasing, with the add action pinned to the right */
+.expression-variants-body {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.expression-variants-tabs {
+  justify-self: start;
+}
+
+.expression-variants-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.expression-variants-hint.is-mismatch {
+  border-left: 2.5px solid var(--koubai);
+  padding-left: 10px;
+  color: var(--foreground);
+}
+
+.expression-variant-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expression-variant-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.expression-variant-list > li + li {
+  border-top: 1px solid var(--border-soft);
+}
+
+.expression-variant-copy {
+  min-width: 0;
+}
+
+.expression-variant-copy strong {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.expression-variant-copy p {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.expression-variant-level {
+  margin-right: 8px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.expression-variant-add {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  padding: 0;
+}
+
+.expression-variant-state {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.error-count-link {
+  justify-self: start;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--primary);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  box-shadow: none;
+}
+
+.review-focus-filter {
+  width: auto;
 }
 
 /* ---------- Base form inputs, textareas & secondary buttons: unified frost refinement ---------- */
@@ -412,7 +511,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .review-state-message > strong {
   color: var(--foreground);
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -514,7 +613,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .score-summary .score-summary-copy strong {
   font-family: var(--font-serif);
-  font-size: 46px;
+  font-size: 28px;
   font-weight: 500;
   line-height: 1;
 }
@@ -522,7 +621,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .score-summary-copy strong small {
   margin-left: var(--space-2);
   color: var(--muted-foreground);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 400;
 }
 
@@ -564,8 +663,8 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   border-radius: 8px;
   color: var(--accent);
   font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 600;
   line-height: 1;
   opacity: 0.92;
   transform: rotate(-8deg);
@@ -589,7 +688,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   }
 
   .score-summary .score-summary-copy strong {
-    font-size: 36px;
+    font-size: 28px;
   }
 
   .score-summary .score-seal {
@@ -807,6 +906,10 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   padding-block: 4px;
 }
 
+.question-panel > .article-segment-list {
+  padding-block: var(--space-3);
+}
+
 .article-segment-list li + li {
   border-top: 1px dashed var(--border-soft);
   padding-top: 8px;
@@ -990,7 +1093,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .chat-import-page .import-upload-dropzone h4 {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 /* The scene fills whatever height the card has left; cover + a low anchor crops the empty sky
@@ -1022,7 +1125,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .chat-import-page .import-upload-guidecard h4 {
   margin: 0 0 var(--space-2);
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .chat-import-page .import-upload-guidecard > p {
@@ -1215,7 +1318,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .chat-import-page .import-detail-title h4 {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -1305,8 +1408,38 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   background: rgba(251, 252, 253, 0.88);
-  padding: 10px 14px;
+  padding: 8px 14px;
   box-shadow: var(--shadow-sm);
+}
+
+/* One-line fields leave the height to the charts below, which would otherwise lose their last row */
+@media (min-width: 1100px) {
+  .learning-statistics-page .statistics-custom-range {
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .learning-statistics-page .statistics-custom-range label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .learning-statistics-page .statistics-custom-range :is(input, button) {
+    min-height: 34px;
+  }
+}
+
+/* On short screens the open range row takes the space of the fourth skill, so its title goes on one line */
+@media (min-width: 1100px) and (max-height: 760px) {
+  .learning-statistics-page:has(> .statistics-custom-range-panel) .statistics-skill-panel .section-title {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
 }
 
 /* Recharts tooltip: frosted Snow Country floating card instead of default sharp white box */
@@ -1403,7 +1536,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .learning-statistics-page .statistics-chart-surface .section-title strong {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -1526,14 +1659,14 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .review-page .review-list-modes button.is-selected:hover:not(:disabled) {
   background: transparent;
   color: var(--primary);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--primary);
 }
 
 /* Decorative plus sign: kept out of the accessible name so screen readers announce just the action */
 .button-plus {
   margin-right: 0.3em;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .review-import-trigger {
@@ -1702,7 +1835,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   color: var(--muted-foreground);
   padding: 4px 10px;
   font-size: var(--text-sm);
-  font-weight: 550;
+  font-weight: 600;
   box-shadow: none;
 }
 
@@ -1761,6 +1894,18 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   padding: 2px 0;
 }
 
+.review-derived-ready {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--success);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.review-derived-ready + .review-fsrs-toggle {
+  margin-left: 0;
+}
+
 .review-fsrs-toggle {
   display: inline-flex;
   min-height: 28px;
@@ -1787,7 +1932,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .review-fsrs-caret {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   transition: transform 160ms ease;
 }
@@ -1966,6 +2111,17 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   padding-bottom: 0;
 }
 
+.review-result-comparison-card .review-result-user-answer {
+  margin: 4px 0;
+  border-bottom: 0;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+
+.review-result-comparison-card .review-result-user-answer:last-child {
+  padding-bottom: 10px;
+}
+
 .review-result-comparison-card .review-result-row > span {
   color: var(--brand-mist);
   font-size: var(--text-xs);
@@ -1986,6 +2142,10 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   border-radius: var(--radius-sm);
   background: rgba(230, 237, 243, 0.36);
   padding: 10px 14px;
+}
+
+.review-result-comparison-card .review-result-standard-answer:last-child {
+  padding-bottom: 10px;
 }
 
 /* ---------- Practice & Review score details, error lists, review card modal & question form ---------- */
@@ -2034,12 +2194,6 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   background: linear-gradient(100deg, rgba(230, 237, 243, 0.42), var(--surface-muted));
 }
 
-.review-list > li {
-  border-color: var(--border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-}
-
 .review-list > li strong {
   font-family: var(--font-serif);
   font-weight: 600;
@@ -2049,12 +2203,20 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   border-color: var(--border-soft);
   border-radius: var(--radius);
   background: var(--card);
+  padding: 0;
+}
+
+.article-sentence-review-detail > .sentence-review-list {
+  margin-top: 0;
+  padding: 0 14px 14px;
 }
 
 .article-sentence-review-detail > summary {
+  min-height: 0;
+  padding: 16px;
   color: var(--foreground);
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 /* Add / Edit Review Card Modal */
@@ -2080,12 +2242,13 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .error-confirmation-modal .modal-header .section-title strong {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .error-confirmation-intro .candidate-count {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   border: 1px solid var(--brand-border);
   border-radius: var(--radius-pill);
@@ -2148,6 +2311,22 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .custom-review-recommendations li {
   font-family: var(--font-serif);
   line-height: 1.7;
+}
+
+/* The dialog can open inside the answer panel, whose tall answer box rules would otherwise apply here */
+.error-confirmation-modal :is(.custom-review-card-form, .error-confirmation-fields) textarea {
+  min-height: 68px;
+}
+
+.error-confirmation-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.error-confirmation-modal .error-confirmation-fields :is(input, textarea) {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1.75;
 }
 
 .custom-review-card-form textarea {
@@ -2228,7 +2407,36 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
   .review-subview-page .review-attempt-history {
     flex: 1 1 auto;
+    align-content: start;
   }
+
+  .review-subview-page .review-attempt-history:has(> .empty-state) {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  /* The score card scrolls, so its own content must not be squeezed to fit */
+  .review-result-score-card {
+    grid-auto-rows: max-content;
+  }
+}
+
+.review-attempt-history > .empty-state:has(> .illustration) {
+  min-height: 0;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0 0 var(--space-5);
+}
+
+.review-attempt-history > .empty-state > .illustration {
+  width: min(400px, 100%);
+  height: 104px;
+  min-height: 0;
+  flex-shrink: 1;
+  margin-top: 0;
+  object-fit: cover;
+  object-position: 50% 62%;
 }
 
 @media (max-width: 960px) {
@@ -2275,7 +2483,13 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 4px 2px 8px;
+    margin-top: -12px;
+    padding: 16px 2px 44px;
+    /* Cards dissolve at both scroll edges; the second layer keeps the scrollbar solid */
+    mask-image: linear-gradient(180deg, transparent, #000 12px, #000 calc(100% - 44px), transparent), linear-gradient(#000, #000);
+    mask-position: left top, right top;
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%, 12px 100%;
     overscroll-behavior: contain;
     scrollbar-color: var(--border-strong) transparent;
     scrollbar-width: thin;
@@ -2434,7 +2648,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .anthology-type-tabs button.is-active {
   color: var(--primary);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--primary);
 }
 
@@ -2485,6 +2699,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 }
 
 .dossier-pane-header strong {
+  flex-shrink: 0;
   color: var(--foreground);
   font-family: var(--font-serif);
   font-size: var(--text-md);
@@ -2573,6 +2788,17 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   font-size: var(--text-xs);
 }
 
+.dossier-item-tags {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.dossier-item-tags:empty {
+  display: none;
+}
+
 .dossier-type-pill {
   display: inline-flex;
   align-items: center;
@@ -2581,7 +2807,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   background: var(--surface-muted);
   color: var(--brand-strong);
   padding: 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.6;
 }
@@ -2657,7 +2883,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .dossier-score-readout > strong {
   font-family: var(--font-serif);
-  font-size: 23px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   line-height: 1;
@@ -2673,7 +2899,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   color: var(--accent);
   font-family: var(--font-serif);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -2689,7 +2915,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .dossier-row-chevron {
   color: var(--brand-mist);
-  font-size: 18px;
+  font-size: var(--text-lg);
   line-height: 1;
   transition: color 140ms ease, transform 140ms ease;
 }
@@ -2754,12 +2980,12 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   box-shadow: none;
 }
 
-/* Question detail card: delicate bamboo sprig in the quiet corner instead of repeating susuki */
+/* Question detail card: a snowy nandina sprig in the quiet corner */
 .question-page .full-detail-page > .question-detail-panel {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   background:
-    url("/illustrations/ornament-bamboo.webp") right -18px bottom -14px / 150px auto no-repeat,
+    url("/illustrations/snow/nandina.webp") right -20px bottom -6px / 160px auto no-repeat,
     var(--card);
   padding: 0;
   box-shadow: var(--shadow-md);
@@ -2859,7 +3085,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .answer-record-score-compact > strong {
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 1;
@@ -2883,7 +3109,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   color: var(--accent);
   font-family: var(--font-serif);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   transform: rotate(-6deg);
 }
@@ -2932,11 +3158,8 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 }
 
 .answer-records-page .answer-record-overall-feedback {
-  background:
-    url("/illustrations/ornament-maple.webp") right -10px top -32px / 160px auto no-repeat,
-    linear-gradient(100deg, rgba(216, 229, 241, 0.45) 0%, rgba(234, 241, 247, 0.28) 50%, rgba(251, 252, 253, 0.6) 100%);
+  background: linear-gradient(100deg, rgba(216, 229, 241, 0.45) 0%, rgba(234, 241, 247, 0.28) 50%, rgba(251, 252, 253, 0.6) 100%);
   padding: 12px var(--space-6);
-  padding-right: 160px;
 }
 
 .answer-records-page .answer-record-content-row {
@@ -2948,7 +3171,7 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 .answer-records-page .answer-record-aligned-source p,
 .answer-records-page .answer-record-aligned-responses p {
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
 }
 
@@ -3069,4 +3292,53 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   :is(.page-content, .full-detail-page) > .page-header::before {
     display: none;
   }
+}
+
+/* Tabs and pager buttons that sit on the scenery need their own backing to stay readable */
+@media (min-width: 861px) {
+  .page-header .practice-tabs,
+  .review-page .page-header .review-list-modes {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: rgba(251, 252, 253, 0.9);
+  }
+}
+
+/* Phones: one shared text edge in the question detail, and no divider stubs under wrapped items */
+@media (max-width: 640px) {
+  .question-page .full-detail-page > .page-header {
+    margin-bottom: var(--space-4);
+  }
+
+  .question-page .question-detail-notes > div,
+  .question-page .question-detail-notes > div + div {
+    padding-inline: var(--space-6);
+  }
+
+  .question-page .short-question-comparison-row {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .learning-statistics-page .statistics-range-buttons {
+    border-radius: var(--radius);
+  }
+
+  .learning-statistics-page .statistics-range-buttons button {
+    border: 0;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@media (max-width: 860px) {
+  .review-cycle-ribbon .review-cycle-metrics > div {
+    border-bottom: 0;
+  }
+}
+
+.review-page .pagination-bar button:disabled {
+  background: rgba(251, 252, 253, 0.9);
+  opacity: 1;
+  color: var(--brand-mist);
 }

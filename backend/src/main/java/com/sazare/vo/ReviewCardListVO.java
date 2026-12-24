@@ -1,10 +1,13 @@
 package com.sazare.vo;
 
+import com.sazare.common.ReviewFocusType;
+
 import java.time.LocalDateTime;
 
 public record ReviewCardListVO(
         Long id,
         Long userErrorTypeId,
+        ReviewFocusType focusType,
         Long errorTypeId,
         String errorTypeCode,
         String errorTypeName,

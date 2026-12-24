@@ -44,8 +44,8 @@ export function ShortQuestionDetail({ question, english, text }: QuestionDetailP
         <div className="short-question-comparison-row">
           <div className="short-question-text"><span className="short-question-mobile-label">{text('中文原文', 'English source')}</span><p>{question.sourceText}</p></div>
           <div className="short-question-answer-stack">
-            <div className="short-question-text"><span className="short-question-mobile-label">{text('标准答案', 'Standard answer')}</span><p>{standardAnswer?.answerText ?? '-'}</p></div>
-            {additionalAnswers.map((answer) => <div className="short-question-additional-answer" key={answer.id}><p>{answer.answerText}</p></div>)}
+            <div className="short-question-text"><span className="short-question-mobile-label">{text('标准答案', 'Standard answer')}</span><p lang="ja">{standardAnswer?.answerText ?? '-'}</p></div>
+            {additionalAnswers.map((answer) => <div className="short-question-additional-answer" key={answer.id}><p lang="ja">{answer.answerText}</p></div>)}
           </div>
         </div>
       </section>

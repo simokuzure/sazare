@@ -1,0 +1,1405 @@
+/*
+ * 「薄霜之窗 · 雪国」 (Frost-Rimmed Window onto Snow Country)
+ * Loaded last via App.css. Every surface reads as a luminous frost-kissed glass pane
+ * topped with real drifting snow overlooking a continuous daytime Snow Country landscape.
+ */
+
+:root {
+  --snow-ink: #1c2738;
+  --snow-indigo: #273a58;
+  --snow-mist-blue: #7f9db6;
+  --snow-ice-edge: rgba(154, 184, 212, 0.56);
+  --snow-glass: rgba(249, 252, 255, 0.88);
+  --snow-glass-bright: rgba(251, 253, 255, 0.9);
+  --snow-lantern: #e8a752;
+  --snow-vermilion: #b9503c;
+
+  /* ---- Inline SVG Snow & Frost Craft Library ---- */
+
+  /* Snow heaped on the eaves: rounded ends stay fixed, the middle repeats; it rises above the pane and hangs over its edge */
+  --eaves-a: url("/illustrations/snow/snow-eaves-a.svg") 40 40 0 40 / 34px 34px 0 34px / 11px 6px 0 6px round;
+  --eaves-b: url("/illustrations/snow/snow-eaves-b.svg") 40 40 0 40 / 34px 34px 0 34px / 11px 6px 0 6px round;
+  --snow-lift: inset 0 0 22px rgba(255, 255, 255, 0.7), 0 20px 40px -24px rgba(28, 48, 72, 0.42);
+
+  /* Window frost ferns */
+  --frost-corner-tl: url("/illustrations/snow/frost-tl.webp");
+  --frost-corner-tr: url("/illustrations/snow/frost-tr.webp");
+  --frost-corner-bl: url("/illustrations/snow/frost-bl.webp");
+  --frost-corner-br: url("/illustrations/snow/frost-br.webp");
+
+  /* Lower-edge snow silhouettes inside panels (quiet, translucent, never blocking text) */
+  --snow-foot-plain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 64' preserveAspectRatio='none'%3E%3Cpath d='M0 64V38c76-14 148-6 236 6 92 12 172-18 264-10 42 4 74 10 100 6v24z' fill='%23cfe0ef' fill-opacity='0.32'/%3E%3Cpath d='M0 64V48c98-8 188 4 294-6 102-10 202 8 306 2v20z' fill='%23b5cce0' fill-opacity='0.24'/%3E%3C/svg%3E");
+
+  /* Undulating snow-ridge divider between Answer Record rows (replaces flat table rules) */
+  --snow-ridge-divider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 10' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q100 1 200 5.5T400 5T600 6T800 4.5' fill='none' stroke='%23b5cce0' stroke-opacity='0.72' stroke-width='1.3'/%3E%3Cpath d='M0 6Q100 1 200 5.5T400 5T600 6T800 4.5V10H0Z' fill='%23e5eff8' fill-opacity='0.52'/%3E%3C/svg%3E");
+
+  /* Retained: Hand-drawn wavy vermilion red-ink brush underline */
+  --snow-wavy-vermilion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5' viewBox='0 0 16 5'%3E%3Cpath d='M0 3.2Q4 .8 8 3t8-.2' fill='none' stroke='%23b9503c' stroke-opacity='0.88' stroke-width='1.55' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* Retained & expanded: Panoramic layered sumi-e mountain ridge silhouette for Analytics KPI strip */
+  --snow-kpi-mountains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 128' preserveAspectRatio='none'%3E%3Cpath d='M0 128V66L92 38l90 26 122-44 114 36 146-48 132 40 134-34 118 36 138-46 114 40v44z' fill='%23b3cae0' fill-opacity='0.3'/%3E%3Cpath d='M0 128V84l134-26 110 28 148-38 138 30 156-34 148 32 136-28 124 26 106-22v50z' fill='%2388a7c4' fill-opacity='0.17'/%3E%3Cpath d='M0 128V102l172-18 158 20 194-24 186 22 200-20 166 18 124-14v32z' fill='%23597896' fill-opacity='0.1'/%3E%3C/svg%3E");
+
+  /* Small review stamps: 済 passed, 再 to be tried again */
+  --snow-seal-pass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 132'%3E%3Cg transform='rotate(-7 66 66)' fill='none' stroke='%23b9503c'%3E%3Crect x='12' y='12' width='108' height='108' rx='9' stroke-opacity='.42' stroke-width='4.5'/%3E%3Crect x='20' y='20' width='92' height='92' rx='5' stroke-opacity='.26' stroke-width='1.6'/%3E%3Ctext x='66' y='91' text-anchor='middle' font-family='serif' font-size='70' font-weight='700' stroke='none' fill='%23b9503c' fill-opacity='.4'%3E済%3C/text%3E%3C/g%3E%3C/svg%3E");
+  --snow-seal-retry: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 132'%3E%3Cg transform='rotate(-7 66 66)' fill='none' stroke='%23567491'%3E%3Crect x='12' y='12' width='108' height='108' rx='9' stroke-opacity='.42' stroke-width='4.5'/%3E%3Crect x='20' y='20' width='92' height='92' rx='5' stroke-opacity='.26' stroke-width='1.6'/%3E%3Ctext x='66' y='91' text-anchor='middle' font-family='serif' font-size='70' font-weight='700' stroke='none' fill='%23567491' fill-opacity='.4'%3E再%3C/text%3E%3C/g%3E%3C/svg%3E");
+
+  /* Retained: Bold 52x52 carved vermilion colophon seal「雪」for Empty States */
+  --snow-colophon-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52'%3E%3Cg transform='rotate(-6 26 26)'%3E%3Crect x='4' y='4' width='44' height='44' rx='4' fill='%23b9503c' fill-opacity='0.05' stroke='%23b9503c' stroke-opacity='0.8' stroke-width='2.2'/%3E%3Crect x='9' y='9' width='34' height='34' rx='2' fill='none' stroke='%23b9503c' stroke-opacity='0.44' stroke-width='1'/%3E%3Ctext x='26' y='35' text-anchor='middle' font-family='serif' font-size='26' font-weight='700' fill='%23b9503c' fill-opacity='0.84'%3E雪%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- 0. Continuous Full-Viewport Snow Country Backdrop (Seamless Below 176px Banner) ---------- */
+
+html .app-shell {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+html .workspace {
+  position: relative;
+  z-index: 1;
+}
+
+.snow-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(88% 54% at 18% 0%, rgba(255, 255, 255, 0.72) 0%, transparent 66%),
+    linear-gradient(180deg, #cddceb 0%, #d9e5f0 26%, #dbe7f2 60%, #cfdeec 100%);
+}
+
+/* Mountains and snowy pines beyond the glass */
+.snow-backdrop::before,
+.snow-backdrop::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: max(1240px, 88vw);
+  aspect-ratio: 16 / 9;
+  background: url("/illustrations/bg-landscape.webp") right bottom / 100% auto no-repeat;
+  opacity: 0.95;
+}
+
+/* The same range, farther off and mirrored, closes the view on the left */
+.snow-backdrop::after {
+  right: auto;
+  left: 0;
+  width: max(900px, 62vw);
+  opacity: 0.55;
+  transform: scaleX(-1);
+}
+
+.snow-backdrop[data-page="answerRecords"]::after,
+.snow-backdrop[data-page="statistics"]::after {
+  width: max(1100px, 78vw);
+  opacity: 0.7;
+}
+
+.snow-backdrop[data-page="questions"]::before {
+  width: max(1100px, 74vw);
+}
+
+/* Practice: a single painting that never moves, whether or not a question is on the desk */
+.snow-backdrop[data-page="practice"]::before {
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  background:
+    radial-gradient(ellipse 58vw 220px at 0 96px, rgba(243, 248, 252, 0.86) 0%, rgba(243, 248, 252, 0.56) 48%, transparent 100%),
+    url("/illustrations/opening-theme.webp") right 50% / cover no-repeat;
+  opacity: 1;
+}
+
+/* Its lantern, breathing at 74% / 51% of the painting */
+.snow-backdrop[data-page="practice"]::after {
+  top: calc(50dvh + 0.01 * max(56.25vw, 100dvh));
+  right: calc(0.26 * max(100vw, 177.778dvh));
+  bottom: auto;
+  left: auto;
+  width: 148px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 210, 134, 0.58) 0%, rgba(244, 184, 102, 0.26) 36%, rgba(235, 168, 86, 0) 72%);
+  opacity: 0.9;
+  transform: translate3d(50%, -50%, 0);
+  animation: snow-lantern-breathe 5.8s ease-in-out infinite;
+}
+
+@media (min-width: 1100px) {
+  html .app-shell {
+    background: transparent;
+  }
+
+  /* A strip of misted glass with a fine rule under it, so the navigation reads apart from the painting */
+  html .app-header {
+    border-bottom: 1px solid rgba(39, 58, 88, 0.16);
+    background: linear-gradient(180deg, rgba(251, 252, 253, 0.92) 0%, rgba(246, 249, 253, 0.84) 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  html .nav-button::after {
+    background: linear-gradient(90deg, var(--snow-indigo) 0 78%, var(--snow-vermilion) 78% 100%);
+  }
+}
+
+/* ---------- 1. Frosted Snow-Window Base Surfaces (:where keeps specificity low!) ---------- */
+
+@keyframes snow-pane-enter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+html .workspace > div:not([hidden]) > .page-content,
+html .workspace > .page-content,
+html .workspace > .review-subview-page,
+html .workspace .full-detail-page {
+  animation: snow-pane-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Base frosted glass pane with snow drift cap, corner frost crystals & luminous top rim */
+html .workspace .surface:where(:not(.review-workbench, .review-detail-surface, .review-result-surface, .statistics-kpi-strip, .dossier-shell)) {
+  border-radius: 8px;
+  border-color: var(--snow-ice-edge);
+  background-color: var(--snow-glass);
+  border-image: var(--eaves-a);
+  background-image: var(--frost-corner-tl), var(--frost-corner-br), var(--snow-foot-plain);
+  background-position: left top, right bottom, bottom center;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-size: 154px 154px, 154px 154px, 100% 56px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 18px rgba(226, 239, 250, 0.42),
+    0 1px 2px rgba(28, 43, 66, 0.05),
+    0 18px 40px -24px rgba(32, 54, 80, 0.28);
+}
+
+/* Small captions sit on tinted glass now, so they need a little more ink than on plain paper */
+html .workspace .section-title .label,
+html .workspace .review-result-comparison-card .review-result-row > span,
+html .workspace .answer-record-score-label,
+html .workspace .import-upload-guidecard span {
+  color: #4a6480;
+}
+
+html .workspace .review-page .review-card-table .review-state-badge.is-ready {
+  background: rgba(255, 250, 248, 0.82);
+  color: #a33826;
+}
+
+html .workspace .learning-statistics-page .statistics-kpi-strip .score-value.is-excellent {
+  color: #23683f;
+}
+
+html .page-header .page-title-row p {
+  text-shadow: 0 0 5px #eaf2f9, 0 0 5px #eaf2f9, 0 0 9px #eaf2f9;
+}
+
+/* Thin tool strips carry no snow or frost */
+html .workspace .import-file-panel:not(.import-upload-panel) {
+  border-image: none;
+  background-image: none;
+}
+
+/* Small print that sits straight on the scenery gets its own pane of ice */
+@media (min-width: 1100px) {
+  html .review-page .review-workbench .pagination-bar,
+  html .review-page .review-answer-helper {
+    border: 0;
+    border-radius: 8px;
+    background: rgba(249, 252, 255, 0.84);
+    color: #42546b;
+    padding: 6px 12px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.3);
+  }
+
+  html .review-page .review-answer-helper {
+    width: fit-content;
+  }
+}
+
+/* Keep nested .section-title > div cleanly stacked vertically without breaking analytics ellipsis */
+html .workspace .section-title > div {
+  display: grid;
+  gap: 2px;
+}
+
+html .workspace .section-title > strong,
+html .workspace .section-title > div > strong {
+  font-family: var(--font-serif);
+  letter-spacing: 0.04em;
+}
+
+/* Keep primary buttons clean Snow Country indigo with a crisp frosted rim */
+html .workspace .primary-button {
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 14px -8px rgba(24, 36, 54, 0.46);
+}
+
+html .generator-panel form button:nth-last-child(2) {
+  border-radius: 6px;
+  border-color: rgba(127, 157, 182, 0.56);
+  background: rgba(252, 254, 255, 0.94);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* ---------- 2. Practice Opening & 176px Banner (opening-theme.webp + Breathing Lantern — PRESERVED!) ---------- */
+
+html .page-content:has(> .page-header .practice-tabs) {
+  --page-banner: url("/illustrations/opening-theme.webp");
+  /* The house and the pine are darker than the far ranges on other pages, so the glass is thicker here */
+  --snow-glass: rgba(249, 252, 255, 0.93);
+  --snow-glass-bright: rgba(251, 253, 255, 0.94);
+}
+
+@keyframes snow-lantern-breathe {
+  0%,
+  100% {
+    opacity: 0.58;
+    transform: translate3d(50%, -50%, 0) scale(0.92);
+  }
+
+  50% {
+    opacity: 0.98;
+    transform: translate3d(50%, -50%, 0) scale(1.08);
+  }
+}
+
+@media (min-width: 1100px) {
+  /* The backdrop carries the painting, so the banner layers stay out of its way */
+  html .page-content:has(> .page-header .practice-tabs) > .page-header::before,
+  html .page-content:has(> .page-header .practice-tabs) > .page-header::after {
+    display: none;
+  }
+
+  /* Opening setup card: luminous frosted glass window pane with drifting snow cap */
+  html .practice-grid:has(> .question-panel.is-empty) > .generator-panel {
+    position: relative;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.86);
+    background-color: rgba(251, 253, 255, 0.83);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-bl), var(--frost-corner-tr);
+    background-position: left bottom, right top;
+    background-repeat: no-repeat, no-repeat;
+    background-size: 144px 144px, 150px 150px;
+    padding: 28px 28px 24px;
+    backdrop-filter: blur(10px) saturate(1.12);
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.42),
+      inset 0 1.5px 0 #ffffff,
+      inset 0 0 24px rgba(226, 239, 250, 0.48),
+      0 26px 56px -26px rgba(24, 42, 66, 0.34);
+  }
+}
+
+/* ---------- 3. Practice Answering & Scoring: Two-Pane Snow Window + Side Window + Defrost Reveal ---------- */
+
+@keyframes snow-halo-bloom {
+  0% { opacity: 0; transform: scale(0.62); }
+  55% { opacity: 0.95; transform: scale(1.04); }
+  100% { opacity: 0.88; transform: scale(1); }
+}
+
+@keyframes snow-seal-stamp {
+  0% { opacity: 0; transform: rotate(-14deg) scale(1.38); }
+  68% { opacity: 0.94; transform: rotate(-6deg) scale(0.95); }
+  100% { opacity: 0.88; transform: rotate(-7deg) scale(1); }
+}
+
+@keyframes snow-frost-recede {
+  0% {
+    opacity: 0.82;
+    transform: scale(0.98);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes snow-fold-open {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scaleY(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+}
+
+/* Retained: wavy hand-brushed vermilion red-ink error underline */
+html .graded-answer p mark {
+  border-bottom: 0;
+  background: var(--snow-wavy-vermilion) left bottom / 16px 5px repeat-x;
+  padding-bottom: 3px;
+}
+
+/* Retained: stamp + vermilion ink halo (small 27px score size untouched!) */
+html .graded-answer .score-seal {
+  position: relative;
+  overflow: visible;
+}
+
+html .graded-answer .score-seal::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(185, 80, 60, 0.17) 0%,
+    rgba(185, 80, 60, 0.08) 44%,
+    rgba(185, 80, 60, 0) 74%
+  );
+  pointer-events: none;
+  animation: snow-halo-bloom 360ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+html .graded-answer .score-seal-mark {
+  position: relative;
+  z-index: 1;
+  background: rgba(252, 254, 255, 0.94);
+  outline-offset: -4px;
+  animation: snow-seal-stamp 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+/* Retained: frosted ice-mist accordion bars with snow roundels (雪輪紋) cut by its edge */
+html :is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) {
+  border-radius: 6px;
+  border-color: rgba(132, 166, 198, 0.42);
+}
+
+html :is(.answer-panel, .review-result-score-card) .review-detail:not(.article-sentence-review-detail) > summary {
+  background:
+    url("/illustrations/snow/yukiwa.webp") right -10px center / 184px auto no-repeat,
+    linear-gradient(100deg, rgba(214, 230, 244, 0.72) 0%, rgba(238, 245, 252, 0.64) 56%, rgba(251, 253, 255, 0.84) 100%);
+  color: var(--snow-indigo);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* Other ways to say it: one stream parting and meeting again (流水紋) */
+html :is(.answer-panel, .review-result-score-card) .review-detail.expression-variants:not(.article-sentence-review-detail) > summary {
+  background:
+    url("/illustrations/snow/ryusui.webp") right center / 176px auto no-repeat,
+    linear-gradient(100deg, rgba(214, 230, 244, 0.72) 0%, rgba(238, 245, 252, 0.64) 56%, rgba(251, 253, 255, 0.84) 100%);
+}
+
+html :is(.answer-panel, .review-result-score-card) .review-detail[open]:not(.article-sentence-review-detail) > :is(.expression-variants-body, .review-result),
+html .article-sentence-review-detail[open] > .sentence-review-list {
+  transform-origin: top center;
+  animation: snow-fold-open 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 1100px) {
+  /* Two-pane snow window (Question + Answer joined by slender frosted mullion) + separate small side window (Setup) */
+  html .practice-grid:not(:has(> .question-panel.is-empty)) {
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr) 288px;
+    column-gap: 0;
+  }
+
+  /* Left window pane: top snowdrift A, frost outer corners, a nandina sprig & snowfield foot */
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .question-panel {
+    border-radius: 10px 0 0 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.86);
+    border-right: 3px solid rgba(224, 236, 247, 0.95);
+    background-color: var(--snow-glass);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tl), var(--frost-corner-bl), url("/illustrations/snow/nandina.webp"), var(--snow-foot-plain);
+    background-position: left top, left bottom, right -18px bottom -5px, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
+    background-size: 154px 154px, 134px 134px, 138px auto, 100% 60px;
+    padding: 24px 24px 18px;
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.36),
+      inset 0 1.5px 0 #ffffff,
+      inset -1px 0 0 rgba(127, 157, 182, 0.38),
+      0 18px 38px -24px rgba(28, 48, 72, 0.3);
+  }
+
+  /* Right window pane: top snowdrift B, slender white window mullion on left edge, frost outer corners, icy foot */
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .answer-panel {
+    position: relative;
+    border-radius: 0 10px 10px 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.86);
+    border-left: 3px solid rgba(246, 250, 254, 0.96);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-b);
+    background-image: var(--frost-corner-tr), var(--frost-corner-br), var(--snow-foot-plain);
+    background-position: right top, right bottom, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 134px 134px, 154px 154px, 100% 56px;
+    padding: 24px 24px 18px;
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.36),
+      inset 0 1.5px 0 #ffffff,
+      inset 1px 0 0 rgba(127, 157, 182, 0.34),
+      0 18px 38px -24px rgba(28, 48, 72, 0.3);
+  }
+
+  /* When graded result appears, frost recedes softly off the answer pane */
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .answer-panel:has(.graded-answer)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    background:
+      var(--frost-corner-tl) left top / 110px 110px no-repeat,
+      var(--frost-corner-br) right bottom / 110px 110px no-repeat,
+      radial-gradient(ellipse 75% 75% at 50% 50%, rgba(232, 243, 252, 0.65) 0%, rgba(218, 234, 248, 0.82) 100%);
+    pointer-events: none;
+    animation: snow-frost-recede 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* Keep top-right score + seal clear of the 22px snowdrift cap and aligned with .section-title */
+  html .practice-grid > .answer-panel .graded-answer .score-summary {
+    top: 22px;
+  }
+
+  /* Small side window (Setup panel): compact top snow cap C, frost corners, NO taller header (fits article 695px!) */
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .generator-panel {
+    margin-left: 16px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.84);
+    background-color: var(--snow-glass);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tr), var(--frost-corner-bl), var(--snow-foot-plain);
+    background-position: right top, left bottom, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 122px 122px, 122px 122px, 100% 56px;
+    padding: 18px 18px 14px;
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.36),
+      inset 0 1.5px 0 #ffffff,
+      0 18px 36px -24px rgba(28, 48, 72, 0.28);
+  }
+
+  /* Proofreading page: wide frosted snow window + slender white window mullion between left & right columns */
+  html .japanese-correction-grid > .answer-panel {
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.86);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-b);
+    background-image: var(--frost-corner-tl), var(--frost-corner-br), var(--snow-foot-plain);
+    background-position: left top, right bottom, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 154px 154px, 154px 154px, 100% 56px;
+    padding: 24px 26px 18px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+  }
+
+  html .japanese-correction-grid .correction-feedback {
+    border-left: 4px solid rgba(232, 241, 249, 0.95);
+    box-shadow: inset 1px 0 0 rgba(127, 157, 182, 0.32), -1px 0 0 rgba(127, 157, 182, 0.32);
+    padding-left: 32px;
+  }
+}
+
+/* Live blur over the scenery drops list scrolling to ~12 fps on integrated graphics, so the panes use denser glass instead.
+   Scrollers get a layer of their own, otherwise every wheel tick repaints the whole pane with its frost and snow */
+@media (min-width: 1100px) {
+  html .workspace :is(.dossier-list, .import-candidate-list, .card-rack tbody) {
+    will-change: transform;
+  }
+}
+
+/* ---------- 4. Review Cards List: tanzaku strips printed with pearly mica haze ---------- */
+
+/* The attribute is part of both selectors because app-layout.css recolours tr:hover */
+html .review-page .review-card-table tbody tr[data-card-tint],
+html .review-page .review-card-table tbody tr[data-card-tint]:hover {
+  --haze-tint: #cfe0ee;
+  background:
+    url("/illustrations/snow/mica-haze.webp") var(--haze-shift, 0) 0 / 538px auto repeat-x,
+    linear-gradient(180deg, var(--haze-tint) 0, #fbfcfe 92px);
+}
+
+html .review-page .review-card-table tbody tr[data-card-tint="wording"],
+html .review-page .review-card-table tbody tr[data-card-tint="wording"]:hover {
+  --haze-tint: #d9dee8;
+}
+
+html .review-page .review-card-table tbody tr[data-card-tint="grammar"],
+html .review-page .review-card-table tbody tr[data-card-tint="grammar"]:hover {
+  --haze-tint: #eadfe3;
+}
+
+/* Neighbouring strips are cut from different places of the same printed sheet */
+html .review-page .review-card-table tbody tr:nth-child(3n + 2) { --haze-shift: -168px; }
+html .review-page .review-card-table tbody tr:nth-child(3n) { --haze-shift: -322px; }
+
+@media (min-width: 1100px) {
+  /* Frosted window turn buttons */
+  html .card-rack-turn:not([hidden]) {
+    border: 1.5px solid #ffffff;
+    background: rgba(251, 253, 255, 0.94);
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.5),
+      0 10px 24px -10px rgba(28, 48, 72, 0.36);
+  }
+}
+
+/* ---------- 5. Review Detail, Answering & Scoring: Frost Window + Frost-Flower「済 / 再」Seal ---------- */
+
+/* FSRS cycle bar: clean frost glass strip with ice rim highlight */
+html .workspace .review-cycle-summary {
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(100deg, rgba(232, 242, 251, 0.84) 0%, rgba(251, 253, 255, 0.92) 55%, rgba(242, 248, 253, 0.88) 100%);
+  box-shadow:
+    0 0 0 1px rgba(132, 166, 198, 0.42),
+    inset 0 1px 0 #ffffff, 0 10px 24px -18px rgba(28, 48, 72, 0.28);
+}
+
+html .workspace .review-card-heading {
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.86);
+  background-color: var(--snow-glass-bright);
+  border-image: var(--eaves-b);
+  background-image: var(--frost-corner-tr), var(--snow-foot-plain);
+  background-position: right top, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 134px 134px, 100% 48px;
+  padding-top: 24px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+}
+
+html .workspace .review-card-heading::before {
+  display: none;
+}
+
+html .workspace .review-attempt-history {
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.84);
+  background-color: var(--snow-glass);
+  background-image: var(--frost-corner-br), var(--snow-foot-plain);
+  background-position: right bottom, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 134px 134px, 100% 48px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.36), var(--snow-lift);
+}
+
+@media (min-width: 1100px) {
+  /* Review Answering: tight bottom padding preserved for 695px, frosted two-pane window with slender white mullion */
+  html .review-page .review-attempt-grid {
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tl), var(--frost-corner-br), var(--snow-foot-plain);
+    background-position: left top, right bottom, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 134px 134px, 134px 134px, 100% 44px;
+    padding-top: 26px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+  }
+
+  /* The snow takes some height, so the answer sheet gives way instead of the buttons sliding off the pane */
+  html .review-page .review-attempt-grid {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  html .review-page .review-attempt-grid > * {
+    min-height: 0;
+  }
+
+  html .review-page .review-answer-block {
+    grid-template-rows: auto minmax(96px, 1fr);
+    align-content: stretch;
+  }
+
+  html .review-page .review-answer-block > textarea {
+    height: 100%;
+    min-height: 96px;
+  }
+
+  html .review-page .review-answer-block {
+    border-left: 4px solid rgba(232, 241, 249, 0.95);
+    box-shadow: inset 1px 0 0 rgba(127, 157, 182, 0.32), -1px 0 0 rgba(127, 157, 182, 0.32);
+  }
+
+  /* Review Scoring: two-pane frost window; left page carries a small「済」or「再」stamp */
+  html .review-page .review-result-grid {
+    gap: 0;
+  }
+
+  html .review-page .review-result-comparison-card {
+    --review-seal: var(--snow-seal-pass);
+    border-radius: 10px 0 0 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    border-right: 3px solid rgba(226, 238, 249, 0.95);
+    background-color: var(--snow-glass);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tl), var(--review-seal), var(--snow-foot-plain);
+    background-position: left top, right 20px bottom 14px, bottom center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 134px 134px, 78px 78px, 100% 52px;
+    padding-top: 24px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+  }
+
+  html .review-page .review-result-comparison-card[data-review-passed="false"] {
+    --review-seal: var(--snow-seal-retry);
+  }
+
+  html .review-page .review-result-score-card {
+    border-radius: 0 10px 10px 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    border-left: 3px solid rgba(246, 250, 254, 0.96);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-b);
+    background-image: var(--frost-corner-tr), var(--frost-corner-br);
+    background-position: right top, right bottom;
+    background-repeat: no-repeat, no-repeat;
+    background-size: 134px 134px, 134px 134px;
+    padding-top: 24px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+  }
+
+  html .review-result-score-card .graded-answer .score-summary {
+    top: 22px;
+  }
+}
+
+/* ---------- 6. Answer History: Snowbank Ridges & Footprint Trail ---------- */
+
+html .answer-records-page .dossier-filter-bar {
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.86);
+  background: var(--snow-glass-bright);
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+}
+
+html .answer-records-page .dossier-list-pane {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass);
+  border-image: var(--eaves-a);
+  background-image: var(--frost-corner-tr), var(--snow-foot-plain);
+  background-position: right top, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 134px 134px, 100% 58px;
+  padding-top: 14px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+
+html .answer-records-page .dossier-pane-header {
+  border-bottom: 1px solid rgba(154, 184, 212, 0.36);
+  background: linear-gradient(90deg, rgba(226, 238, 249, 0.56) 0%, rgba(251, 253, 255, 0.2) 100%);
+}
+
+/* Undulating snow-ridge dividers between rows instead of flat grey table borders */
+html .answer-records-page .dossier-item {
+  position: relative;
+  border-bottom: 0;
+  padding-bottom: 6px;
+  background: var(--snow-ridge-divider) left bottom / 100% 10px no-repeat;
+  transition: background-color 180ms ease;
+}
+
+html .answer-records-page .dossier-item:last-child {
+  padding-bottom: 0;
+  background: none;
+}
+
+html .answer-records-page .dossier-item:hover {
+  background-color: rgba(228, 240, 251, 0.52);
+}
+
+/* Subtle twin snow-footprint dots appear along left edge on hover */
+html .answer-records-page .dossier-item::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 5px;
+  height: 16px;
+  border-radius: 99px;
+  background:
+    radial-gradient(circle at 50% 26%, rgba(92, 126, 158, 0.65) 0 2.2px, transparent 2.5px),
+    radial-gradient(circle at 50% 74%, rgba(92, 126, 158, 0.42) 0 2px, transparent 2.3px);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+html .answer-records-page .dossier-item:hover::before {
+  opacity: 1;
+}
+
+html .answer-records-page .dossier-item-button {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html .answer-records-page .dossier-item:hover .dossier-item-button {
+  transform: translate3d(5px, 0, 0);
+}
+
+/* Detail view: frosted snow window + preserved frosted maple feedback strip */
+html .answer-records-page .answer-record-detail-workspace {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass-bright);
+  border-image: var(--eaves-b);
+  background-image: var(--frost-corner-br), var(--snow-foot-plain);
+  background-position: right bottom, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 141px 141px, 100% 56px;
+  padding-top: 14px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+html .answer-records-page .answer-record-overall-feedback {
+  background: linear-gradient(100deg, rgba(218, 232, 245, 0.6) 0%, rgba(238, 245, 252, 0.38) 52%, rgba(251, 253, 255, 0.8) 100%);
+}
+
+/* ---------- 7. Question Management & Form: Snow-Village Lit Window Tabs & Quiet Window Sill ---------- */
+
+html .question-page .anthology-filter-bar {
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass-bright);
+  background-image: none;
+  
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+}
+
+/* Village window-pane tabs: active tab glows softly with warm cottage window light */
+html .question-page .anthology-type-tabs {
+  gap: 6px;
+  border-bottom: 0;
+}
+
+html .question-page .anthology-type-tabs button {
+  min-height: 32px;
+  border: 1px solid rgba(154, 184, 212, 0.46);
+  border-radius: 5px;
+  background: rgba(244, 249, 254, 0.82);
+  color: var(--snow-indigo);
+  padding: 4px 14px;
+  font-size: var(--text-base);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+html .question-page .anthology-type-tabs button:hover:not(:disabled) {
+  background: rgba(232, 242, 251, 0.92);
+}
+
+html .question-page .anthology-type-tabs button.is-active {
+  border-color: rgba(212, 158, 92, 0.65);
+  background: radial-gradient(88% 92% at 50% 50%, rgba(255, 224, 162, 0.56) 0%, rgba(254, 244, 222, 0.92) 100%);
+  color: #2c2419;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 14px rgba(238, 178, 98, 0.34);
+}
+
+html .question-page .dossier-list-pane {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass);
+  border-image: var(--eaves-b);
+  background-image: var(--frost-corner-bl), var(--snow-foot-plain);
+  background-position: left bottom, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 134px 134px, 100% 64px;
+  padding-top: 14px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+
+/* Slender frosty-ice mullion accent on question rows */
+html .question-page .dossier-item {
+  border-left: 3px solid rgba(146, 178, 208, 0.48);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+html .question-page .dossier-item[data-question-kind="article"] {
+  border-left-color: rgba(114, 154, 164, 0.56);
+}
+
+html .question-page .dossier-item:hover {
+  border-left-color: var(--snow-lantern);
+  background: rgba(234, 243, 251, 0.56);
+}
+
+/* Question detail: frosted window + nandina sprig */
+html .workspace .question-page .full-detail-page > .question-detail-panel {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass-bright);
+  border-image: var(--eaves-a);
+  background-image: var(--frost-corner-tl), url("/illustrations/snow/nandina.webp"), var(--snow-foot-plain);
+  background-position: left top, right -24px bottom -7px, bottom center;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-size: 141px 141px, 170px auto, 100% 56px;
+  padding-top: 14px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+/* Create / Edit form: quiet window-side frosted sheet with gentle snow eaves & pines */
+html .workspace .question-page .question-form-panel {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass-bright);
+  border-image: var(--eaves-b);
+  background-image: var(--frost-corner-tl), var(--frost-corner-br), var(--snow-foot-plain);
+  background-position: left top, right bottom, bottom center;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-size: 134px 134px, 134px 134px, 100% 60px;
+  padding-top: 26px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+html .question-form-panel .checkbox-field:has(input:checked) {
+  border-color: rgba(212, 158, 92, 0.62);
+  background: radial-gradient(90% 90% at 50% 50%, rgba(255, 228, 174, 0.45), rgba(252, 246, 232, 0.92));
+  color: var(--snow-indigo);
+}
+
+/* ---------- 8. Learning Analytics: Alpine Mountain KPI Window + Icy Glass Bars & Lantern Tip ---------- */
+
+/* Preserve ellipsis on analytics .label (never switch to flex!) */
+html .workspace .learning-statistics-page .section-title .label {
+  display: block;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 1100px) {
+  /* Full-width sumi-e mountain ridge extending across the entire frosted KPI window */
+  html .learning-statistics-page .statistics-kpi-strip {
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background-color: var(--snow-glass);
+    border-image: var(--eaves-b);
+    background-image: var(--snow-kpi-mountains), linear-gradient(180deg, rgba(252, 254, 255, 0.94) 0%, rgba(236, 245, 253, 0.88) 100%);
+    background-position: center bottom, 0 0;
+    background-repeat: no-repeat, no-repeat;
+    background-size: 100% 92%, 100% 100%;
+    padding-top: 10px;
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.4),
+      inset 0 1.5px 0 #ffffff, 0 16px 36px -22px rgba(28, 48, 72, 0.3);
+  }
+
+  html .learning-statistics-page .statistics-metric-item small {
+    color: #34465e;
+  }
+
+  html .learning-statistics-page .statistics-chart-surface {
+    padding-top: 22px;
+  }
+
+  html .learning-statistics-page .statistics-trend-panel {
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tl), var(--frost-corner-br);
+    background-position: left top, right bottom;
+    background-repeat: no-repeat, no-repeat;
+    background-size: 134px 134px, 134px 134px;
+  }
+
+  html .learning-statistics-page .statistics-skill-panel {
+    padding-top: 17px;
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tr);
+    background-position: right top;
+    background-repeat: no-repeat;
+    background-size: 122px 122px;
+  }
+
+  html .learning-statistics-page .statistics-review-panel {
+    border-image: var(--eaves-b);
+    background-image: var(--frost-corner-br);
+    background-position: right bottom;
+    background-repeat: no-repeat;
+    background-size: 122px 122px;
+  }
+}
+
+/* Below 1100px: 4 independent frosted cards with NO mountain strip behind wrapper */
+@media (max-width: 1099px) {
+  html .workspace .learning-statistics-page .statistics-kpi-strip {
+    border: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    padding-top: 0;
+  }
+
+  html .workspace .learning-statistics-page .statistics-metric-item {
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-a);
+    background-image: none;
+    padding-top: 18px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.36), var(--snow-lift);
+  }
+}
+
+/* Frozen-ice glass progress bars with a tiny warm lantern dot at the tip (NO pebbles, NO mizuhiki) */
+html .learning-statistics-page .skill-ruler-track {
+  overflow: visible;
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 184, 212, 0.44);
+  background: linear-gradient(180deg, rgba(218, 232, 245, 0.65) 0%, rgba(244, 249, 254, 0.9) 100%);
+  box-shadow: inset 0 1px 2px rgba(39, 58, 88, 0.08);
+}
+
+html .learning-statistics-page .skill-ruler-fill {
+  position: relative;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(168, 198, 224, 0.88) 0%, rgba(96, 134, 168, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+html .learning-statistics-page .skill-ruler-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe4a6 0%, #e59b42 56%, rgba(229, 155, 66, 0) 100%);
+  box-shadow: 0 0 8px rgba(232, 167, 82, 0.78);
+  transform: translateY(-50%);
+}
+
+html .review-state-bar .review-state-track {
+  position: relative;
+  align-items: center;
+  gap: 3px;
+  height: 14px;
+  padding: 2px 14px 2px 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 184, 212, 0.45);
+  background: linear-gradient(180deg, rgba(224, 236, 247, 0.64), rgba(246, 250, 254, 0.9));
+}
+
+html .review-state-bar .review-state-track span {
+  height: 8px;
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0) 56%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+html .review-state-bar .review-state-track::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe4a6 0%, #e59b42 62%, rgba(229, 155, 66, 0) 100%);
+  box-shadow: 0 0 8px rgba(232, 167, 82, 0.8);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---------- 9. Chat Import & Analysis: Hero Snow Mailbox Window ---------- */
+
+html .workspace .chat-import-page .import-upload-dropcard {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass-bright);
+  border-image: var(--eaves-a);
+  background-image: var(--frost-corner-tl), var(--frost-corner-tr);
+  background-position: left top, right top;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 134px 134px, 134px 134px;
+  padding-top: 26px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+}
+
+html .workspace .chat-import-page .import-upload-dropzone {
+  min-height: 142px;
+  border: 1.5px dashed rgba(127, 157, 182, 0.62);
+  border-radius: 8px;
+  background: rgba(244, 249, 254, 0.66);
+  padding: 12px 16px;
+}
+
+/* Enlarge the snowy wooden mailbox & footprints as the visual hero */
+html .workspace .chat-import-page .import-upload-scene {
+  min-height: 184px;
+  object-position: 50% 80%;
+}
+
+html .workspace .chat-import-page .import-upload-guidecard {
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background-color: var(--snow-glass);
+  border-image: var(--eaves-a);
+  background-image: var(--frost-corner-br), var(--snow-foot-plain);
+  background-position: right bottom, bottom center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 128px 128px, 100% 48px;
+  padding-top: 24px;
+  box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.38), var(--snow-lift);
+}
+
+
+html .workspace .chat-import-page .import-candidate-list li.is-active {
+  background: radial-gradient(95% 120% at 0% 50%, rgba(255, 224, 164, 0.36) 0%, rgba(232, 242, 251, 0.72) 100%);
+  box-shadow: inset 3px 0 0 var(--snow-lantern);
+}
+
+/* ---------- 10. Empty States: Full Snow Painting + Vertical Colophon & Carved「雪」Seal ---------- */
+
+@media (min-width: 1100px) {
+  html .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration) {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background-color: var(--snow-glass-bright);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tl), var(--frost-corner-tr), linear-gradient(180deg, rgba(252, 254, 255, 0.94) 0%, rgba(236, 244, 251, 0.86) 100%);
+    background-position: left top, right top, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    background-size: 147px 147px, 147px 147px, 100% 100%;
+    padding: 0;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.4), var(--snow-lift);
+  }
+
+  /* Chinese mode: vertical calligraphy colophon at upper-right beside the 52px vermilion「雪」seal */
+  html:not(:lang(en-US)) .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration) {
+    padding: 36px 108px 92px 36px;
+    color: var(--snow-indigo);
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.9;
+    letter-spacing: 0.14em;
+    writing-mode: vertical-rl;
+    text-align: left;
+    text-wrap: balance;
+  }
+
+  html:not(:lang(en-US)) .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration)::before {
+    content: "";
+    position: absolute;
+    top: 34px;
+    right: 38px;
+    z-index: 2;
+    width: 52px;
+    height: 52px;
+    background: var(--snow-colophon-seal) center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  /* English mode: horizontal text cleanly at top-left beside the 52px「雪」seal */
+  html:lang(en-US) .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 40px 36px 0 104px;
+    color: var(--snow-indigo);
+    font-family: var(--font-serif);
+    font-size: 16px;
+    text-align: left;
+  }
+
+  html:lang(en-US) .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration)::before {
+    content: "";
+    position: absolute;
+    top: 30px;
+    left: 32px;
+    z-index: 2;
+    width: 52px;
+    height: 52px;
+    background: var(--snow-colophon-seal) center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  html .workspace :is(.review-workbench, .dossier-empty-card, .table-wrap) > .empty-state:has(> .illustration) > .illustration {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: min(900px, 100%);
+    height: min(350px, 76%);
+    max-height: 360px;
+    margin: 0 auto;
+    object-fit: cover;
+    object-position: 50% 62%;
+    writing-mode: horizontal-tb;
+  }
+}
+
+/* ---------- Wide windows: rows and the writing sheet use the middle of the page ---------- */
+
+@media (min-width: 1100px) {
+  /* Article settings before the first question: length and genre share a line so the card fits one screen */
+  html .article-practice-grid:has(> .question-panel.is-empty) .generator-panel form.form-grid > label:nth-of-type(3),
+  html .article-practice-grid:has(> .question-panel.is-empty) .generator-panel form.form-grid > label:nth-of-type(4) {
+    grid-column: span 3;
+  }
+
+  /* Proofreading: the sheet sits in the middle instead of starting at the far left edge */
+  html .japanese-correction-grid > .answer-panel:has(> textarea) {
+    padding-inline: max(24px, calc((100% - 940px) / 2));
+  }
+
+  html .review-question-source {
+    font-size: 24px;
+  }
+
+  /* Answer log: facts, question, your answer, score */
+  html .answer-records-page .dossier-item-button {
+    gap: 24px;
+  }
+
+  html .answer-records-page .dossier-item-main {
+    grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 5px 32px;
+  }
+
+  /* Same width for every score, so the answers line up from row to row */
+  html .answer-records-page .dossier-item-aside {
+    min-width: 128px;
+    justify-content: flex-end;
+  }
+
+  html .answer-records-page .dossier-item-primary:last-child {
+    grid-column: 2 / -1;
+  }
+
+  html .answer-records-page .dossier-item-secondary {
+    font-size: var(--text-md);
+    -webkit-line-clamp: 2;
+  }
+
+  /* Question list: number and type first, the question in the middle, the other facts as columns before the actions */
+  html .question-page .dossier-item-row {
+    gap: 28px;
+  }
+
+  html .question-page .dossier-item-main {
+    grid-template-columns: 44px 100px minmax(0, 1fr) 60px 180px 72px 72px;
+    align-items: center;
+    justify-items: start;
+    gap: 16px;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  html .question-page .dossier-item-meta {
+    display: contents;
+  }
+
+  html .question-page .dossier-item-primary {
+    grid-area: 1 / 3;
+  }
+
+  html .question-page .dossier-item-tags:empty {
+    display: flex;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1399px) {
+  html .question-page .dossier-item-row {
+    gap: 12px;
+  }
+
+  html .question-page .dossier-item-main {
+    grid-template-columns: 40px 82px minmax(0, 1fr) 46px 104px 50px 66px;
+    gap: 10px;
+  }
+}
+
+/* Short windows: tighter settings cards, so the buttons stay on screen */
+@media (min-width: 1100px) and (max-height: 690px) {
+  html .practice-grid:has(> .question-panel.is-empty) > .generator-panel {
+    margin-top: 0;
+    padding: 20px 28px 14px;
+  }
+
+  html .practice-grid:has(> .question-panel.is-empty) .generator-panel form.form-grid {
+    gap: 8px 12px;
+  }
+
+  html .article-practice-grid:not(:has(> .question-panel.is-empty)) > .generator-panel {
+    padding: 13px 18px 6px;
+  }
+
+  html .article-practice-grid:not(:has(> .question-panel.is-empty)) .generator-panel form.form-grid {
+    gap: 5px 10px;
+  }
+
+  html .article-practice-grid:not(:has(> .question-panel.is-empty)) .generator-panel form :is(select, input) {
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+/* ---------- 11. Tablet (861–1099px) & Mobile (<= 860px): Light Frost Windows & Snow Caps ---------- */
+
+@media (max-width: 1099px) {
+  /* The sprig has no empty corner left here, it would run under the answers */
+  html .workspace .question-page .full-detail-page > .question-detail-panel {
+    background-image: var(--frost-corner-tl), var(--snow-foot-plain);
+    background-position: left top, bottom center;
+    background-size: 120px 120px, 100% 56px;
+  }
+
+  html .page-content:has(> .page-header .practice-tabs) > .page-header::before {
+    background-position: right 46%;
+  }
+
+  html .workspace .surface:where(:not(.review-workbench, .review-detail-surface, .review-result-surface, .statistics-kpi-strip, .dossier-shell)) {
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    background-color: rgba(251, 253, 255, 0.91);
+    border-image: var(--eaves-a);
+    background-image: var(--frost-corner-tr);
+    background-position: right top;
+    background-repeat: no-repeat;
+    background-size: 109px 109px;
+    padding-top: 20px;
+    box-shadow: 0 0 0 1px rgba(132, 166, 198, 0.36), var(--snow-lift);
+  }
+
+  /* Keep tablet/mobile .section-title:first-child below the 15px snow cap (cancels editorial-responsive negative top margin) */
+  html .practice-grid :is(.question-panel, .answer-panel) > .section-title:first-child {
+    margin-top: 0;
+    padding-top: 4px;
+    background: none;
+    border-bottom-color: rgba(154, 184, 212, 0.28);
+  }
+}
+
+@media (max-width: 860px) {
+  .snow-backdrop::before,
+  .snow-backdrop[data-page]::before {
+    inset: auto 0 0 auto;
+    width: 720px;
+    aspect-ratio: 16 / 9;
+    background: url("/illustrations/bg-landscape.webp") right bottom / 100% auto no-repeat;
+    mask-image: none;
+    opacity: 0.7;
+  }
+
+  .snow-backdrop::after {
+    display: none;
+  }
+
+  /* Practice page mobile top snow strip uses opening-theme.webp */
+  html .workspace .page-content:has(> .page-header .practice-tabs) > .page-header::before {
+    background:
+      linear-gradient(180deg, rgba(246, 250, 253, 0.56) 0%, transparent 32px),
+      url("/illustrations/opening-theme.webp") 84% 50% / max(165%, 640px) auto no-repeat;
+    mix-blend-mode: normal;
+    filter: none;
+    mask-image: linear-gradient(0deg, transparent 0, #000 38px);
+  }
+
+  html .workspace .chat-import-page .import-upload-scene {
+    min-height: 150px;
+  }
+
+  html .answer-records-page .answer-record-overall-feedback {
+    padding-right: var(--space-4);
+    background: linear-gradient(100deg, rgba(218, 232, 245, 0.54) 0%, rgba(251, 253, 255, 0.84) 100%);
+  }
+
+  /* Floating bottom frosted glass tray with warm lantern ember dot on active tab (sole backdrop-filter on mobile) */
+  html .top-nav {
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    background: rgba(250, 253, 255, 0.88);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow:
+      0 0 0 1px rgba(132, 166, 198, 0.42),
+      inset 0 1px 0 #ffffff, 0 14px 30px -12px rgba(28, 48, 72, 0.34);
+  }
+
+  html .top-nav .nav-button {
+    position: relative;
+    border-radius: 6px;
+  }
+
+  html .top-nav .nav-button.is-active::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffe4a6 0%, #df943d 65%, rgba(223, 148, 61, 0) 100%);
+    box-shadow: 0 0 8px rgba(232, 167, 82, 0.82);
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- 12. Accessibility: Reduced Motion & High Contrast ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html .workspace > div:not([hidden]) > .page-content,
+  html .workspace > .page-content,
+  html .workspace > .review-subview-page,
+  html .workspace .full-detail-page,
+  .snow-backdrop[data-page="practice"]::after,
+  html .graded-answer .score-seal::before,
+  html .graded-answer .score-seal-mark,
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .answer-panel:has(.graded-answer)::after,
+  html :is(.answer-panel, .review-result-score-card) .review-detail[open] > :is(.expression-variants-body, .review-result),
+  html .article-sentence-review-detail[open] > .sentence-review-list {
+    animation: none !important;
+  }
+
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > .answer-panel:has(.graded-answer)::after {
+    display: none;
+  }
+
+  html .answer-records-page .dossier-item::before,
+  html .answer-records-page .dossier-item-button,
+  html .question-page .anthology-type-tabs button {
+    transition: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .snow-backdrop::before {
+    opacity: 0 !important;
+  }
+
+  html .workspace .surface:where(:not(.review-workbench, .review-detail-surface, .review-result-surface, .statistics-kpi-strip, .dossier-shell)),
+  html .practice-grid:has(> .question-panel.is-empty) > .generator-panel,
+  html .practice-grid:not(:has(> .question-panel.is-empty)) > :is(.question-panel, .answer-panel, .generator-panel),
+  html .japanese-correction-grid > .answer-panel,
+  html .review-page .review-card-table tbody tr[data-card-tint],
+  html .review-page :is(.review-attempt-grid, .review-result-comparison-card, .review-result-score-card),
+  html .workspace :is(.review-cycle-summary, .review-card-heading, .review-attempt-history),
+  html .answer-records-page :is(.dossier-filter-bar, .dossier-list-pane, .answer-record-detail-workspace),
+  html .question-page :is(.anthology-filter-bar, .dossier-list-pane, .question-detail-panel, .question-form-panel),
+  html .learning-statistics-page :is(.statistics-kpi-strip, .statistics-metric-item),
+  html .chat-import-page :is(.import-upload-dropcard, .import-upload-guidecard) {
+    background-color: #ffffff;
+    background-image: none;
+    border-color: #55667a;
+    outline: none;
+    backdrop-filter: none;
+  }
+
+  .snow-backdrop::after,
+  html .graded-answer .score-seal::before,
+
+  html .graded-answer p mark {
+    background: #fdeae7;
+    border-bottom: 2px solid #9e2d1d;
+  }
+}

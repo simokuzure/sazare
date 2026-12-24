@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ScoreSummary from '../components/ScoreSummary'
+import GradedAnswer from '../components/GradedAnswer'
 import SpeechInput from '../components/SpeechInput'
 import { useSpeechInput } from '../hooks/useSpeechInput'
 import { getErrorMessage } from '../api/client'
@@ -17,7 +17,7 @@ import type { PracticeNotice } from '../types/api'
 import type { JapaneseCorrectionReview } from '../types/review'
 import type { UserErrorType } from '../types/userError'
 import { useLanguage } from '../i18n/LanguageContext'
-import { formatScore, scoreToneClassName } from '../utils/score'
+import { formatScore } from '../utils/score'
 
 type CorrectionSession = {
   text: string
@@ -188,6 +188,7 @@ export default function JapaneseCorrectionPractice({ active = true }: { active?:
           <>
             {session.notice ? <StatusNotice notice={session.notice} /> : null}
             <textarea
+              lang="ja"
               aria-label={text('需要检查的日语文本', 'Japanese text to check')}
               className="article-answer-input"
               value={session.text}
@@ -211,7 +212,18 @@ export default function JapaneseCorrectionPractice({ active = true }: { active?:
           <div className="answer-result">
             {session.notice && (!session.review || session.notice.kind === 'error') ? <StatusNotice notice={session.notice} /> : null}
             {session.correcting ? <div className="notice" role="status" aria-live="polite"><strong>{text('纠错中', 'Checking')}</strong><p>{text('正在检查日语文本并生成修订稿。', 'Checking the Japanese text and preparing a revision.')}</p></div> : null}
-            <section className="submitted-answer pre-wrap-text"><span className="label">{text('你的日语原文', 'Your Japanese text')}</span><p>{session.text}</p></section>
+            <GradedAnswer
+              label={text('你的日语原文', 'Your Japanese text')}
+              answer={session.text}
+              review={session.review}
+              scoreLabels={{
+                grammarVocabularyScore: text('语法词汇', 'Grammar'),
+                naturalFluencyScore: text('自然连贯', 'Fluency'),
+                scenarioAdaptationScore: text('语体风格', 'Style'),
+                informationCompletenessScore: text('表记完整', 'Writing'),
+              }}
+              suggestion={session.review ? { label: text('完整纠正文稿', 'Complete revision'), content: session.review.revisedText } : null}
+            />
             {session.review ? <CorrectionResult
               review={session.review}
               candidates={session.candidates}
@@ -261,20 +273,12 @@ function CorrectionResult(props: CorrectionResultProps) {
   const { text } = useLanguage()
   const { review, candidates } = props
   return (
-    <>
-      <ScoreSummary label={text('总分', 'Total score')} score={review.totalScore} />
+    <div className="correction-feedback">
       <section className="review-section article-overall-comment"><strong>{text('总体评价', 'Overall feedback')}</strong><p>{review.overallComment}</p></section>
-      <section className="article-revised-answer pre-wrap-text"><strong>{text('完整纠正文稿', 'Complete revision')}</strong><p>{review.revisedText}</p></section>
 
       <details className="review-detail">
         <summary>{text('详细评分与错误', 'Detailed scores and errors')}</summary>
         <div className="review-result">
-          <dl className="score-grid">
-            <div><dt>{text('语法与词汇准确性', 'Grammar & vocabulary accuracy')}</dt><dd className={scoreToneClassName(review.scores.grammarVocabularyScore)}>{review.scores.grammarVocabularyScore}</dd></div>
-            <div><dt>{text('自然度与篇章连贯', 'Fluency & coherence')}</dt><dd className={scoreToneClassName(review.scores.naturalFluencyScore)}>{review.scores.naturalFluencyScore}</dd></div>
-            <div><dt>{text('语体与风格一致性', 'Register & style consistency')}</dt><dd className={scoreToneClassName(review.scores.scenarioAdaptationScore)}>{review.scores.scenarioAdaptationScore}</dd></div>
-            <div><dt>{text('表记与输入完整性', 'Writing & input completeness')}</dt><dd className={scoreToneClassName(review.scores.informationCompletenessScore)}>{review.scores.informationCompletenessScore}</dd></div>
-          </dl>
           <dl className="comment-list">
             <div><dt>{text('语法与词汇', 'Grammar & vocabulary')}</dt><dd>{review.comments.grammarVocabularyComment}</dd></div>
             <div><dt>{text('自然度与篇章', 'Fluency & coherence')}</dt><dd>{review.comments.naturalFluencyComment}</dd></div>
@@ -282,10 +286,10 @@ function CorrectionResult(props: CorrectionResultProps) {
             <div><dt>{text('表记与完整性', 'Writing & completeness')}</dt><dd>{review.comments.writingCompletenessComment}</dd></div>
           </dl>
           <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>
-            {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{text('修订：', 'Revision: ')}{item.suggestion}</p></div>}
+            {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p>{text('修订：', 'Revision: ')}<span lang="ja">{item.suggestion}</span></p></div>}
           </ReviewList>
           <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={review.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
-          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong>{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
+          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong lang="ja">{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
         </div>
       </details>
       <div className="error-record-action"><span>{review.errorAnalysis.length > 0 ? text(`${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} 项已加入复习卡片`, `${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span><button type="button" className="primary-button" onClick={props.onOpenConfirmation}>{text('添加复习卡片', 'Add review card')}</button></div>
@@ -306,6 +310,6 @@ function CorrectionResult(props: CorrectionResultProps) {
         onCustomSaved={props.onCustomSaved}
         onClose={props.onCloseConfirmation}
       /> : null}
-    </>
+    </div>
   )
 }
