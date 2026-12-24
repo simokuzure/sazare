@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # main 上的运行包含部署，不能被下一次推送中途取消。
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -66,3 +67,35 @@ jobs:
       - run: npm run build
       # 校验后端 DTO 中文提示的英文映射，需要读取 backend 源码。
       - run: npm test
+
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGION: us-east4
+      SERVICE: sazare
+    steps:
+      - uses: actions/checkout@v5
+      # 用 GitHub 的短期身份换取 Google Cloud 权限，不保存长期密钥。
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Build and push image
+        run: |
+          registry="$REGION-docker.pkg.dev"
+          image="$registry/${{ secrets.GCP_PROJECT_ID }}/$SERVICE/$SERVICE:${GITHUB_SHA::7}"
+          gcloud auth configure-docker "$registry" --quiet
+          docker build --tag "$image" .
+          docker push "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      # 仓库公开，日志任何人都能看：关闭普通输出，避免打印服务地址。错误信息仍会显示。
+      - name: Deploy to Cloud Run
+        run: gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --quiet --no-user-output-enabled
