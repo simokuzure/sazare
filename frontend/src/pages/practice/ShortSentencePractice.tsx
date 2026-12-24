@@ -396,7 +396,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
     <div>
       <div className="practice-grid">
         <section className="surface generator-panel" aria-label={text('题目生成', 'Question generation')}>
-          <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('题目设置', 'Question settings')}</strong></div>
+          <div className="section-title generator-heading"><strong>{text('题目设置', 'Question settings')}</strong></div>
           <form className="form-grid" onSubmit={(event) => event.preventDefault()}>
             <label><span>{text('题目数量', 'Questions')}</span><select value={questionCount} onChange={(event) => setQuestionCount(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
             <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
@@ -453,7 +453,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
           {!answerSubmitted ? (
             <>
               {answerInputNotice && (answerInputNotice.kind === 'error' || !selectedQuestion) ? <StatusNotice notice={answerInputNotice} /> : null}
-              <textarea aria-label={text('日语答案', 'Japanese answer')} value={answerText} maxLength={2000} disabled={!selectedQuestion || speech.busy} placeholder={selectedQuestion ? text('请输入日语答案', 'Enter your Japanese answer') : text('生成题目后即可作答', 'Generate a question to begin')} onChange={(event) => updateSelectedAnswerSession((session) => ({ ...session, answerText: event.target.value }))} />
+              <textarea lang="ja" aria-label={text('日语答案', 'Japanese answer')} value={answerText} maxLength={2000} disabled={!selectedQuestion || speech.busy} placeholder={selectedQuestion ? text('请输入日语答案', 'Enter your Japanese answer') : text('生成题目后即可作答', 'Generate a question to begin')} onChange={(event) => updateSelectedAnswerSession((session) => ({ ...session, answerText: event.target.value }))} />
               <SpeechInput speech={speech}>
               <div className="action-row answer-input-actions"><button type="button" className="primary-button" disabled={!selectedQuestion || answerScoring || speech.busy} onClick={handleSubmitAnswer}>{answerScoring ? text('评分中', 'Scoring') : text('提交答案', 'Submit')}</button><button type="button" disabled={speech.busy || (!selectedQuestion && !answerText)} onClick={handleClearAnswer}>{text('清空', 'Clear')}</button></div></SpeechInput>
             </>
@@ -505,7 +505,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
                 <details className="review-detail"><summary>{text('详细评分说明', 'Detailed score')}</summary><div className="review-result">
                   <section className="review-section"><strong>{text('总评', 'Overall feedback')}</strong><p>{answerReview.overallComment}</p></section>
                   <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{answerReview.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{answerReview.comments.vocabularyComment}</dd></div><div><dt>{text('自然度', 'Naturalness')}</dt><dd>{answerReview.comments.naturalnessComment}</dd></div><div><dt>{text('场景', 'Context')}</dt><dd>{answerReview.comments.scenarioComment}</dd></div></dl>
-                  <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={answerReview.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
+                  <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={answerReview.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
                   <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={answerReview.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
                 </div></details>
                 <div className="error-record-action">

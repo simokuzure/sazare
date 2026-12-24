@@ -6,7 +6,7 @@
 
 .score-value.is-perfect {
   --score-value-color: var(--score-perfect);
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .score-value.is-excellent {

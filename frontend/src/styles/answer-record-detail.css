@@ -37,7 +37,7 @@
 .answer-record-meta-strip dt {
   color: var(--muted-foreground);
   font-size: 12px;
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .answer-record-meta-strip dd {
@@ -45,7 +45,7 @@
   margin: 0;
   color: var(--foreground);
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .answer-record-question-link {
@@ -102,7 +102,7 @@
 .answer-record-content-row > strong {
   color: var(--foreground);
   font-size: 13px;
-  font-weight: 720;
+  font-weight: 600;
   line-height: 1.55;
 }
 
@@ -150,7 +150,7 @@
   flex: 0 0 auto;
   color: var(--brand);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .answer-record-source-notes dd {
@@ -180,7 +180,7 @@
   padding: 8px 16px;
   color: var(--muted-foreground);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -225,7 +225,7 @@
 .answer-record-row-number {
   color: var(--brand);
   font-size: 12px;
-  font-weight: 760;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   line-height: 1.65;
@@ -263,7 +263,7 @@
 .answer-record-aligned-responses strong {
   color: var(--muted-foreground);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.65;
 }
 
@@ -302,7 +302,7 @@
 .answer-record-dimension-scores dt {
   color: var(--muted-foreground);
   font-size: 12px;
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .answer-record-total-score p {
@@ -345,7 +345,7 @@
   margin: 0;
   color: var(--foreground);
   font-size: 20px;
-  font-weight: 720;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }

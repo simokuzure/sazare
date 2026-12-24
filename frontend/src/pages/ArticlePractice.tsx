@@ -280,7 +280,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
   return (
     <div className="practice-grid article-practice-grid">
       <section className="surface generator-panel" aria-label={text('文章题目生成', 'Article generation')}>
-        <div className="section-title generator-heading"><span className="label">{text('出题', 'Setup')}</span><strong>{text('文章设置', 'Article settings')}</strong></div>
+        <div className="section-title generator-heading"><strong>{text('文章设置', 'Article settings')}</strong></div>
         <form className="form-grid article-generator-form" onSubmit={(event) => event.preventDefault()}>
           <label><span>{text('JLPT 等级', 'JLPT')}</span><select value={level} onChange={(event) => setLevel(event.target.value)}>{['N5', 'N4', 'N3', 'N2', 'N1'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label><span>{text('难度', 'Difficulty')}</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
@@ -317,7 +317,7 @@ export default function ArticlePractice({ active = true, initialQuestion = null 
         {!session.answerSubmitted ? (
           <>
             {answerInputNotice && (answerInputNotice.kind === 'error' || !question) ? <StatusNotice notice={answerInputNotice} /> : null}
-            <textarea aria-label={text('完整日语译文', 'Complete Japanese translation')} className="article-answer-input" value={session.answerText} maxLength={5000} disabled={!question || speech.busy} placeholder={question ? text('请输入完整日语译文；可以合并、拆分或调整句序', 'Enter the complete Japanese translation; you may merge, split, or reorder sentences.') : text('生成或随机抽取文章后即可作答', 'Generate or select an article to begin.')} onChange={(event) => setSession((current) => ({ ...current, answerText: event.target.value }))} />
+            <textarea lang="ja" aria-label={text('完整日语译文', 'Complete Japanese translation')} className="article-answer-input" value={session.answerText} maxLength={5000} disabled={!question || speech.busy} placeholder={question ? text('请输入完整日语译文；可以合并、拆分或调整句序', 'Enter the complete Japanese translation; you may merge, split, or reorder sentences.') : text('生成或随机抽取文章后即可作答', 'Generate or select an article to begin.')} onChange={(event) => setSession((current) => ({ ...current, answerText: event.target.value }))} />
             <SpeechInput speech={speech}>
             <div className="answer-input-footer"><div className="action-row"><button type="button" className="primary-button" disabled={!question || session.answerScoring || speech.busy} onClick={handleSubmitAnswer}>{session.answerScoring ? text('评分中', 'Scoring') : text('提交答案', 'Submit answer')}</button><button type="button" disabled={speech.busy || (!question && !session.answerText)} onClick={() => { setSession(EMPTY_ARTICLE_SESSION); setPracticeNotice(null) }}>{text('清空', 'Clear')}</button></div></div></SpeechInput>
           </>
@@ -392,9 +392,9 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
             <li key={item.sourceSegmentIndex}>
               <dl>
                 <div><dt>{text('中文原句', 'English source sentence')}</dt><dd>{item.sourceText}</dd></div>
-                <div><dt>{text('你的对应译文', 'Your corresponding translation')}</dt><dd>{item.answerExcerpt || <span className="omission-text">{text('未找到对应译文', 'No corresponding translation found')}</span>}</dd></div>
-                <div><dt>{text('参考译文', 'Reference translation')}</dt><dd>{item.referenceText}</dd></div>
-                {item.revisedText !== item.referenceText ? <div><dt>{text('修订句', 'Revised sentence')}</dt><dd>{item.revisedText}</dd></div> : null}
+                <div><dt>{text('你的对应译文', 'Your corresponding translation')}</dt><dd lang={item.answerExcerpt ? 'ja' : undefined}>{item.answerExcerpt || <span className="omission-text">{text('未找到对应译文', 'No corresponding translation found')}</span>}</dd></div>
+                <div><dt>{text('参考译文', 'Reference translation')}</dt><dd lang="ja">{item.referenceText}</dd></div>
+                {item.revisedText !== item.referenceText ? <div><dt>{text('修订句', 'Revised sentence')}</dt><dd lang="ja">{item.revisedText}</dd></div> : null}
                 <div><dt>{text('评语', 'Feedback')}</dt><dd>{item.comment}</dd></div>
               </dl>
             </li>
@@ -406,9 +406,9 @@ function ArticleReviewResult(props: ArticleReviewResultProps) {
         <summary>{text('详细评分与错误', 'Detailed scores and errors')}</summary>
         <div className="review-result">
           <dl className="comment-list"><div><dt>{text('语法', 'Grammar')}</dt><dd>{review.comments.grammarComment}</dd></div><div><dt>{text('词汇', 'Vocabulary')}</dt><dd>{review.comments.vocabularyComment}</dd></div><div><dt>{text('自然度与篇章', 'Fluency & coherence')}</dt><dd>{review.comments.naturalnessComment}</dd></div><div><dt>{text('体裁与语域', 'Genre & register')}</dt><dd>{review.comments.scenarioComment}</dd></div></dl>
-          <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}</ReviewList>
+          <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>{(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p lang="ja">{item.suggestion}</p></div>}</ReviewList>
           <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={review.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
-          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong>{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
+          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong lang="ja">{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
         </div>
       </details>
       <div className="error-record-action"><span>{review.errorAnalysis.length > 0 ? text(`${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} 项已加入复习卡片`, `${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span><button type="button" className="primary-button" onClick={props.onOpenErrorConfirmation}>{text('添加复习卡片', 'Add review card')}</button></div>

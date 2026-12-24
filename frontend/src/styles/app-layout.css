@@ -184,7 +184,7 @@
   }
 
   .title-group h1 {
-    font-size: 30px;
+    font-size: 28px;
   }
 
   .brand-tagline {
@@ -292,7 +292,7 @@
   }
 
   .brand-tagline {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .header-actions {
@@ -358,11 +358,11 @@
   }
 
   .title-group h1 {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .brand-tagline {
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
   }
 
@@ -410,7 +410,7 @@
     gap: 3px;
     border-radius: var(--radius);
     padding: 6px 2px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
   }
 
@@ -514,14 +514,14 @@
 .question-panel:not(.article-question-panel) .question-details > div:first-child dt {
   color: var(--accent);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .question-panel:not(.article-question-panel) .question-details > div:first-child dd {
   color: var(--foreground);
   font-family: var(--font-serif);
-  font-size: clamp(20px, 1.9vw, 24px);
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.6;
   letter-spacing: 0.02em;
@@ -563,7 +563,7 @@
 
 .score-summary strong {
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1;
 }
 
@@ -875,8 +875,8 @@
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: 600;
   line-height: 1.5;
   white-space: normal;
   -webkit-box-orient: vertical;
@@ -896,7 +896,7 @@
 .review-page .review-card-table td:nth-child(2) .table-secondary-text {
   display: inline;
   margin-left: var(--space-2);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -945,14 +945,14 @@
   color: var(--foreground);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .review-page .review-card-table td:nth-child(n + 5):nth-child(-n + 7)::before {
   display: block;
   margin-bottom: 2px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   content: attr(data-label);
 }
@@ -1143,8 +1143,8 @@
 .review-card-heading h2,
 .review-focus-strip h2 {
   font-family: var(--font-serif);
-  font-size: clamp(22px, 2vw, 26px);
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -1167,7 +1167,7 @@
 
 .review-question-source {
   font-family: var(--font-serif);
-  font-size: clamp(20px, 1.9vw, 24px);
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }

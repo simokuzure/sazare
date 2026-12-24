@@ -82,7 +82,7 @@ export function ReviewDetailView({ detail, loading, error, answerText, submittin
         {notice ? <StatusNotice notice={notice} className="review-notice" /> : null}
         {detail.reviewState === 'READY' && detail.currentQuestion ? <div className="review-attempt-grid">
           <section className="review-question-block"><div className="section-title"><span className="label">{detail.currentQuestion.questionRole === 'DERIVED' ? text('衍生题', 'Derived question') : text('原题', 'Original question')}</span><strong>{text('请翻译为日语', 'Translate into Japanese')}</strong></div><p className="review-question-source">{detail.currentQuestion.sourceText}</p>{detail.currentQuestion.contextText ? <p className="review-question-context"><strong>{text('语境：', 'Context: ')}</strong>{detail.currentQuestion.contextText}</p> : null}<QuestionMetadata detail={detail} /></section>
-          <section className="review-answer-block"><div className="section-title"><span className="label">{text('作答', 'Answer')}</span><strong>{text('输入日语答案', 'Enter your Japanese answer')}</strong></div><textarea aria-label={text('复习日语答案', 'Review answer in Japanese')} value={answerText} maxLength={2000} disabled={submitting || speech.busy} placeholder={text('请输入日语答案', 'Enter your Japanese answer')} onChange={(event) => onAnswerChange(event.target.value)} /><SpeechInput speech={speech}><div className="review-answer-footer"><div className="action-row"><button type="button" disabled={submitting || speech.busy || answerText.length === 0} onClick={() => onAnswerChange('')}>{text('清空', 'Clear')}</button><button type="button" className="primary-button" disabled={submitting || speech.busy || !answerText.trim()} onClick={onSubmit}>{submitting ? text('评分中', 'Scoring') : earlyReview ? text('提交提前复习', 'Submit early review') : text('提交答案', 'Submit answer')}</button></div></div></SpeechInput></section>
+          <section className="review-answer-block"><div className="section-title"><span className="label">{text('作答', 'Answer')}</span><strong>{text('输入日语答案', 'Enter your Japanese answer')}</strong></div><textarea lang="ja" aria-label={text('复习日语答案', 'Review answer in Japanese')} value={answerText} maxLength={2000} disabled={submitting || speech.busy} placeholder={text('请输入日语答案', 'Enter your Japanese answer')} onChange={(event) => onAnswerChange(event.target.value)} /><SpeechInput speech={speech}><div className="review-answer-footer"><div className="action-row"><button type="button" disabled={submitting || speech.busy || answerText.length === 0} onClick={() => onAnswerChange('')}>{text('清空', 'Clear')}</button><button type="button" className="primary-button" disabled={submitting || speech.busy || !answerText.trim()} onClick={onSubmit}>{submitting ? text('评分中', 'Scoring') : earlyReview ? text('提交提前复习', 'Submit early review') : text('提交答案', 'Submit answer')}</button></div></div></SpeechInput></section>
         </div> : null}
         {detail.reviewState === 'READY' && detail.currentQuestion ? <p className="review-answer-helper">{text('提交后将显示评分、标准答案和下一步复习安排。', 'After submitting, you will see the score, standard answers, and next review steps.')}</p> : null}
         {detail.reviewState === 'WAITING' ? <StateMessage title={text('等待下次复习', 'Waiting for next review')} message={text(`下次到期时间：${formatDateTime(detail.dueAt)}。到期前不能提交答案。`, `Next due: ${formatDateTime(detail.dueAt)}. Answers cannot be submitted before then.`)} /> : null}
@@ -99,7 +99,7 @@ function ReviewCardHeading({ detail, showDescription, action }: { detail: Review
   const { text } = useLanguage()
   const expression = detail.focusType === 'EXPRESSION'
   const description = expression
-    ? detail.originalExpression && text(`原来的说法：${detail.originalExpression}`, `Original phrasing: ${detail.originalExpression}`)
+    ? detail.originalExpression && <>{text('原来的说法：', 'Original phrasing: ')}<span lang="ja">{detail.originalExpression}</span></>
     : detail.userErrorTypeDescription
   return <div className="review-card-heading"><div><span className="label">{expression ? text('表达', 'Expression') : `${detail.errorTypeName} · ${detail.errorTypeCode}`}</span><h2>{detail.userErrorTypeName}</h2>{showDescription ? <p>{description || text('暂无说明', 'No description')}</p> : null}</div>{action}</div>
 }
@@ -168,7 +168,7 @@ function ReviewAttemptHistoryList({ attempts }: { attempts: ReviewAttemptHistory
           <div className="review-attempt-history-meta"><span className="review-attempt-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><time dateTime={attempt.createdAt}>{formatDateTime(attempt.createdAt)}</time><span>{text(`第 ${attempt.cycleNo} 周期`, `Cycle ${attempt.cycleNo}`)}</span><span aria-hidden="true">·</span><span>{attempt.questionRole === 'DERIVED' ? text('衍生题', 'Derived') : text('原题', 'Original')}</span></div>
           <div className="review-attempt-history-summary"><span className={`review-attempt-result ${attempt.result === 'PASS' ? 'is-pass' : 'is-fail'}`}>{attempt.result === 'PASS' ? text('通过', 'Passed') : text('失败', 'Failed')}</span><strong className={scoreToneClassName(attempt.totalScore)}>{text(`总分 ${formatReviewAttemptScore(attempt.totalScore)}`, `Score ${formatReviewAttemptScore(attempt.totalScore)}`)}</strong><span>{text('质量', 'Quality')} {attempt.quality} / 5</span></div>
         </div>
-        <div className="review-attempt-history-content"><div className="review-attempt-question"><span>{text('题目', 'Question')}</span><p>{attempt.sourceText}</p></div><div className="review-attempt-reference"><span>{text('参考答案', 'Reference answer')}</span><p>{attempt.referenceAnswer || text('暂无参考答案。', 'No reference answer.')}</p></div><div className="review-attempt-answer"><span>{text('你的答案', 'Your answer')}</span><p>{attempt.answerText}</p></div></div>
+        <div className="review-attempt-history-content"><div className="review-attempt-question"><span>{text('题目', 'Question')}</span><p>{attempt.sourceText}</p></div><div className="review-attempt-reference"><span>{text('参考答案', 'Reference answer')}</span><p lang={attempt.referenceAnswer ? 'ja' : undefined}>{attempt.referenceAnswer || text('暂无参考答案。', 'No reference answer.')}</p></div><div className="review-attempt-answer"><span>{text('你的答案', 'Your answer')}</span><p lang="ja">{attempt.answerText}</p></div></div>
       </li>)}
     </ol>}
   </section>
@@ -206,7 +206,7 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
       {result.derivedGenerationStatus === 'FAILED' ? <div className="review-generation-row"><div><strong>{text('衍生题生成失败', 'Derived question generation failed')}</strong><p>{text('本次评分和复习进度已经保存，可单独重试生成。', 'The score and progress were saved. You can retry generation separately.')}</p></div><button type="button" className="primary-button" disabled={derivedGenerating} onClick={onGenerate}>{derivedGenerating ? text('生成中', 'Generating') : text('重试生成', 'Retry generation')}</button></div> : null}
 
       <div className="review-result-grid">
-        <section className="surface review-result-comparison-card" aria-label={text('原题与对照', 'Prompt and comparison')}>
+        <section className="surface review-result-comparison-card" data-review-passed={passed} aria-label={text('原题与对照', 'Prompt and comparison')}>
           <div className="section-title review-result-card-header">
             <div>
               <span className="label">{text('原题对照', 'Comparison')}</span>
@@ -218,8 +218,8 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
           </div>
           <div className="review-answer-comparison">
             <div className="review-result-row review-result-question"><span>{text('原题', 'Original question')}</span><p>{submittedQuestionSource}</p></div>
-            <div className="review-result-row review-result-user-answer"><span>{text('你的作答', 'Your answer')}</span><p>{submittedAnswer}</p></div>
-            {result.standardAnswers.length > 0 ? [...result.standardAnswers].sort((left, right) => left.sortOrder - right.sortOrder).map((answer) => <div className="review-result-row review-result-standard-answer" key={answer.id}><span>{answer.primaryAnswer ? text('标准参考答案', 'Standard answer') : text('参考答案', 'Reference answer')}</span><p>{answer.answerText}</p></div>) : <div className="review-result-row review-result-standard-answer"><span>{text('标准参考答案', 'Standard answer')}</span><p>{text('暂无标准答案。', 'No standard answers.')}</p></div>}
+            <div className="review-result-row review-result-user-answer"><span>{text('你的作答', 'Your answer')}</span><p lang="ja">{submittedAnswer}</p></div>
+            {result.standardAnswers.length > 0 ? [...result.standardAnswers].sort((left, right) => left.sortOrder - right.sortOrder).map((answer) => <div className="review-result-row review-result-standard-answer" key={answer.id}><span>{answer.primaryAnswer ? text('标准参考答案', 'Standard answer') : text('参考答案', 'Reference answer')}</span><p lang="ja">{answer.answerText}</p></div>) : <div className="review-result-row review-result-standard-answer"><span>{text('标准参考答案', 'Standard answer')}</span><p>{text('暂无标准答案。', 'No standard answers.')}</p></div>}
           </div>
         </section>
 
@@ -253,7 +253,7 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
 
           <section className="review-error-candidates">
             <ReviewList title={text('候选新错误', 'Candidate errors')} emptyText={text('本次未发现需要确认的新错误。', 'No new errors require confirmation.')} items={result.errorAnalysis}>
-              {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}
+              {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p>{item.suggestion}</p></div>}
             </ReviewList>
             <div className="error-record-action">
               <span>{result.errorAnalysis.length > 0 ? text(`${savedCount} / ${result.errorAnalysis.length} 项已加入复习卡片`, `${savedCount} / ${result.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span>

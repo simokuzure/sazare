@@ -64,6 +64,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <div className="snow-backdrop" data-page={activePage} aria-hidden="true" />
       <a className="skip-link" href="#main-workspace">
         {english ? 'Skip to main content' : '跳到主要内容'}
       </a>
@@ -73,8 +74,8 @@ function App() {
             <button type="button" className="brand-link" onClick={() => handleNavigate('practice')} aria-label={t('backToPractice')}>
               <span className="brand-logo-image" aria-hidden="true" />
               <span className="brand-copy">
-                <h1>{t('appTitle')}</h1>
-                <span className="brand-tagline">{t('appTagline')}</span>
+                <h1 lang="ja">{t('appTitle')}</h1>
+                <span className="brand-tagline" lang="ja">{t('appTagline')}</span>
               </span>
             </button>
           </div>

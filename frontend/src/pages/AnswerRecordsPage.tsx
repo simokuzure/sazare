@@ -262,8 +262,8 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
                           {!isCorrection ? <span>{formatLevelDifficulty(record)}</span> : null}
                           <time dateTime={record.createdAt}>{formatCompactDateTime(record.createdAt)}</time>
                         </div>
-                        <p className="dossier-item-primary">{primaryText}</p>
-                        {!isCorrection ? <p className="dossier-item-secondary">{record.answerText}</p> : null}
+                        <p className="dossier-item-primary" lang={isCorrection ? 'ja' : undefined}>{primaryText}</p>
+                        {!isCorrection ? <p className="dossier-item-secondary" lang="ja">{record.answerText}</p> : null}
                       </div>
                       <div className="dossier-item-aside">
                         {record.answerStatus === 'REVIEWED' ? (
@@ -411,8 +411,8 @@ function AnswerRecordComparison({ detail, text }: { detail: UserAnswerDetail; te
 
     return (
       <>
-        <AnswerRecordContentRow label={text('日语原文', 'Your Japanese text')} className="is-source"><p className="pre-wrap-text">{detail.answerText}</p></AnswerRecordContentRow>
-        <AnswerRecordContentRow label={text('完整纠正文稿', 'Revised text')} className="is-standard"><p className="pre-wrap-text">{detail.revisedText ?? '-'}</p></AnswerRecordContentRow>
+        <AnswerRecordContentRow label={text('日语原文', 'Your Japanese text')} className="is-source"><p className="pre-wrap-text" lang="ja">{detail.answerText}</p></AnswerRecordContentRow>
+        <AnswerRecordContentRow label={text('完整纠正文稿', 'Revised text')} className="is-standard"><p className="pre-wrap-text" lang="ja">{detail.revisedText ?? '-'}</p></AnswerRecordContentRow>
       </>
     )
   }
@@ -431,10 +431,10 @@ function DefaultQuestionComparison({ detail, text }: { detail: UserAnswerDetail;
         <div className="answer-record-content-main"><p>{detail.sourceText ?? '-'}</p></div>
         <SourceNotes detail={detail} text={text} />
       </AnswerRecordContentRow>
-      <AnswerRecordContentRow label={text('你的答案', 'Your answer')} className="is-user"><p className="pre-wrap-text">{detail.answerText}</p></AnswerRecordContentRow>
+      <AnswerRecordContentRow label={text('你的答案', 'Your answer')} className="is-user"><p className="pre-wrap-text" lang="ja">{detail.answerText}</p></AnswerRecordContentRow>
       {detail.answers.length > 0 ? detail.answers.map((answer) => (
         <AnswerRecordContentRow key={answer.id} label={answer.answerType === 'STANDARD' ? text('标准答案', 'Standard answer') : text('参考答案', 'Reference answer')} className={answer.answerType === 'STANDARD' ? 'is-standard' : 'is-reference'}>
-          <div className="answer-record-content-main"><p>{answer.answerText}</p></div>
+          <div className="answer-record-content-main"><p lang="ja">{answer.answerText}</p></div>
         </AnswerRecordContentRow>
       )) : <AnswerRecordContentRow label={text('标准答案', 'Standard answer')} className="is-standard"><p>-</p></AnswerRecordContentRow>}
     </>
@@ -459,10 +459,10 @@ function ArticleTranslationComparison({ detail, text }: { detail: UserAnswerDeta
           <div className="answer-record-content-main"><ArticleSegments text={detail.sourceText ?? ''} /></div>
           <SourceNotes detail={detail} text={text} article />
         </AnswerRecordContentRow>
-        <AnswerRecordContentRow label={text('你的完整译文', 'Your translation')} className="is-user"><p className="pre-wrap-text">{detail.answerText}</p></AnswerRecordContentRow>
+        <AnswerRecordContentRow label={text('你的完整译文', 'Your translation')} className="is-user"><p className="pre-wrap-text" lang="ja">{detail.answerText}</p></AnswerRecordContentRow>
         {orderedAnswers.length > 0 ? orderedAnswers.map((answer) => (
           <AnswerRecordContentRow key={answer.id} label={answer.answerType === 'STANDARD' ? text('标准答案', 'Standard answer') : text('参考答案', 'Reference answer')} className={answer.answerType === 'STANDARD' ? 'is-standard' : 'is-reference'}>
-            <div className="answer-record-content-main"><ArticleSegments text={answer.answerText} /></div>
+            <div className="answer-record-content-main"><ArticleSegments text={answer.answerText} lang="ja" /></div>
           </AnswerRecordContentRow>
         )) : <AnswerRecordContentRow label={text('标准答案', 'Standard answer')} className="is-standard"><p>-</p></AnswerRecordContentRow>}
       </>
@@ -485,10 +485,10 @@ function ArticleTranslationComparison({ detail, text }: { detail: UserAnswerDeta
               <p>{sourceSentence}</p>
             </div>
             <div className="answer-record-aligned-responses">
-              <div className="is-user"><strong>{text('用户译文', 'Your translation')}</strong><p>{userSentences[index]}</p></div>
-              <div className="is-standard"><strong>{text('标准答案', 'Standard answer')}</strong><p>{standardSentences[index]}</p></div>
+              <div className="is-user"><strong>{text('用户译文', 'Your translation')}</strong><p lang="ja">{userSentences[index]}</p></div>
+              <div className="is-standard"><strong>{text('标准答案', 'Standard answer')}</strong><p lang="ja">{standardSentences[index]}</p></div>
               {alignedReferences.map((reference, referenceIndex) => (
-                <div className="is-reference" key={reference.id}><strong>{text(`参考答案 ${referenceIndex + 1}`, `Reference ${referenceIndex + 1}`)}</strong><p>{reference.sentences[index]}</p></div>
+                <div className="is-reference" key={reference.id}><strong>{text(`参考答案 ${referenceIndex + 1}`, `Reference ${referenceIndex + 1}`)}</strong><p lang="ja">{reference.sentences[index]}</p></div>
               ))}
             </div>
           </article>
@@ -510,10 +510,10 @@ function CorrectionArticleComparison({ sentences, text }: { sentences: Array<{ o
           <article className="answer-record-aligned-row" key={`${index}-${sentence.original}`}>
             <div className="answer-record-aligned-source">
               <span className="answer-record-row-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              <p>{sentence.original}</p>
+              <p lang="ja">{sentence.original}</p>
             </div>
             <div className="answer-record-aligned-responses">
-              <div className="is-standard"><strong>{text('纠正', 'Revised')}</strong><p>{sentence.revised}</p></div>
+              <div className="is-standard"><strong>{text('纠正', 'Revised')}</strong><p lang="ja">{sentence.revised}</p></div>
             </div>
           </article>
         ))}
@@ -615,9 +615,9 @@ function splitJapaneseSentences(text: string) {
   return sentences
 }
 
-function ArticleSegments({ text }: { text: string }) {
+function ArticleSegments({ text, lang }: { text: string; lang?: 'ja' }) {
   return (
-    <ol className="article-segment-list compact">
+    <ol className="article-segment-list compact" lang={lang}>
       {splitArticleSegments(text).map((segment, index) => <li key={`${index}-${segment}`}>{segment}</li>)}
     </ol>
   )

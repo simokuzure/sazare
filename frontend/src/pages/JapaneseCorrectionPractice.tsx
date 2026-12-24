@@ -188,6 +188,7 @@ export default function JapaneseCorrectionPractice({ active = true }: { active?:
           <>
             {session.notice ? <StatusNotice notice={session.notice} /> : null}
             <textarea
+              lang="ja"
               aria-label={text('需要检查的日语文本', 'Japanese text to check')}
               className="article-answer-input"
               value={session.text}
@@ -285,10 +286,10 @@ function CorrectionResult(props: CorrectionResultProps) {
             <div><dt>{text('表记与完整性', 'Writing & completeness')}</dt><dd>{review.comments.writingCompletenessComment}</dd></div>
           </dl>
           <ReviewList title={text('候选错误', 'Candidate errors')} emptyText={text('本次未发现明确错误。', 'No clear errors were found.')} items={review.errorAnalysis}>
-            {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong>{item.original}</strong><p>{item.issue}</p><p>{text('修订：', 'Revision: ')}{item.suggestion}</p></div>}
+            {(item) => <div><span>{item.errorTypeName} / {item.severity}</span><strong lang="ja">{item.original}</strong><p>{item.issue}</p><p>{text('修订：', 'Revision: ')}<span lang="ja">{item.suggestion}</span></p></div>}
           </ReviewList>
           <ReviewList title={text('修改建议', 'Revision suggestions')} emptyText={text('本次没有额外修改建议。', 'No additional revision suggestions.')} items={review.revisionSuggestions}>{(item) => <p>{item}</p>}</ReviewList>
-          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong>{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
+          <ReviewList title={text('推荐表达', 'Recommended expressions')} emptyText={text('本次没有推荐表达。', 'No recommended expressions.')} items={review.recommendedExpressions}>{(item) => <div><span>{item.formality}</span><strong lang="ja">{item.expression}</strong><p>{item.usage}</p><p>{item.note}</p></div>}</ReviewList>
         </div>
       </details>
       <div className="error-record-action"><span>{review.errorAnalysis.length > 0 ? text(`${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} 项已加入复习卡片`, `${candidates.filter((candidate) => candidate.saved).length} / ${review.errorAnalysis.length} added to review cards`) : text('可手动记录希望继续练习的表达', 'You can manually save an expression for further practice')}</span><button type="button" className="primary-button" onClick={props.onOpenConfirmation}>{text('添加复习卡片', 'Add review card')}</button></div>

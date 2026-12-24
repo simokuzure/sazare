@@ -40,7 +40,7 @@ html .graded-answer .score-summary {
 
 html .graded-answer .score-summary-copy { display: flex; align-items: baseline; gap: 8px; }
 html .graded-answer .score-summary-copy > span { color: var(--muted-foreground); font-size: 12px; }
-html .graded-answer .score-summary-copy strong { margin: 0; color: var(--primary) !important; font-family: var(--font-serif); font-size: 27px; font-weight: 500; line-height: 1; letter-spacing: 0; }
+html .graded-answer .score-summary-copy strong { margin: 0; color: var(--primary) !important; font-family: var(--font-serif); font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: 0; }
 html .graded-answer .score-summary-copy strong small { margin-left: 4px; font-size: 12px; }
 html .graded-answer .score-summary { overflow: visible; }
 html .graded-answer .score-seal { width: 48px; height: 48px; margin: 0; flex: none; background: none; }
@@ -54,7 +54,7 @@ html .graded-answer .score-seal-mark { width: 42px; height: 42px; border-width: 
 .graded-scores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 22px; margin: 0; border-top: 1px dashed var(--border-strong); padding-top: 11px; }
 .graded-scores > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 8px; }
 .graded-scores dt { color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
-.graded-scores dd { margin: 0; color: var(--primary); font-family: var(--font-serif); font-size: 15px; font-variant-numeric: tabular-nums; }
+.graded-scores dd { margin: 0; color: var(--primary); font-family: var(--font-serif); font-size: 16px; font-variant-numeric: tabular-nums; }
 .graded-scores meter { grid-column: 1 / -1; width: 100%; height: 3px; appearance: none; border: 0; border-radius: 2px; background: var(--brand-soft); }
 .graded-scores meter::-webkit-meter-inner-element { display: block; }
 .graded-scores meter::-webkit-meter-bar { height: 3px; border: 0; border-radius: 2px; background: var(--brand-soft); }
@@ -65,7 +65,7 @@ html .graded-answer .score-seal-mark { width: 42px; height: 42px; border-width: 
 
 .best-expression { display: grid; gap: 4px; margin: 0; }
 .best-expression figcaption { color: #536b85; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
-.best-expression p { margin: 0; color: var(--primary); font-family: "Noto Serif JP", "Yu Mincho", var(--font-serif); font-size: 17px; line-height: 1.8; }
+.best-expression p { margin: 0; color: var(--primary); font-family: var(--font-serif); font-size: 16px; line-height: 1.8; }
 
 /* ---------- Quiet surfaces, shared by every width ---------- */
 
@@ -76,7 +76,7 @@ html .answer-records-page .answer-record-overall-feedback { background: none; pa
 
 html .expression-variants-tabs { display: flex; gap: 22px; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: none; padding: 0; box-shadow: none; }
 html .expression-variants-tabs button { min-height: 34px; flex: none; border: 0; border-radius: 0; background: none; color: var(--muted-foreground); padding: 4px 1px; box-shadow: none; }
-html .expression-variants-tabs button.is-selected { color: var(--primary); font-weight: 700; box-shadow: inset 0 -2px 0 var(--primary); }
+html .expression-variants-tabs button.is-selected { color: var(--primary); font-weight: 600; box-shadow: inset 0 -2px 0 var(--primary); }
 
 html .error-count-link { display: inline-flex; width: fit-content; align-items: center; justify-self: start; gap: 7px; border: 1px solid var(--brand-border); border-radius: 999px; background: var(--brand-soft); color: var(--primary); padding: 4px 13px; font-size: 13px; text-decoration: none; }
 html .error-count-link::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vermilion); }
@@ -87,9 +87,9 @@ html .workspace .surface:is(.review-workbench, .review-detail-surface, .review-r
 /* ---------- Review state: three figures and one proportional bar ---------- */
 
 .review-state-bar dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 12px; }
-.review-state-bar dt { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 12.5px; }
+.review-state-bar dt { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 12px; }
 .review-state-bar dt i { width: 8px; height: 8px; border-radius: 2px; }
-.review-state-bar dd { margin: 2px 0 0; color: var(--foreground); font-family: var(--font-serif); font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.review-state-bar dd { margin: 2px 0 0; color: var(--foreground); font-family: var(--font-serif); font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .review-state-track { display: flex; gap: 3px; height: 12px; }
 .review-state-track span { min-width: 0; flex-basis: 0; border-radius: 2px; }
 
@@ -136,7 +136,7 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   html .brand-link { display: inline-flex; align-items: center; min-height: 40px; }
   html .brand-logo-image { display: none; }
   html .brand-copy { display: inline-flex; align-items: baseline; gap: 14px; }
-  html .title-group h1 { color: var(--primary-hover); font-size: 23px; font-weight: 600; letter-spacing: 0.14em; line-height: 1; }
+  html .title-group h1 { color: var(--primary-hover); font-size: 24px; font-weight: 600; letter-spacing: 0.14em; line-height: 1; }
   html .brand-tagline { color: #44566c; font-size: 12px; letter-spacing: 0.08em; line-height: 1.3; white-space: nowrap; }
   html .header-actions { display: contents; }
   html .top-nav { grid-row: 1; grid-column: 2; display: flex; flex-direction: row; gap: 2px; height: var(--bar-h); margin: 0; overflow: visible; }
@@ -154,14 +154,14 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
     color: #3c4d63;
     padding: 0 16px;
     font-family: var(--font-serif);
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.06em;
     box-shadow: none;
   }
 
   html .nav-button:hover:not(:disabled) { color: var(--primary-hover); }
-  html .nav-button.is-active, html .nav-button.is-active:hover:not(:disabled) { border: 0; background: none !important; color: var(--primary-hover); font-weight: 700; box-shadow: none !important; }
+  html .nav-button.is-active, html .nav-button.is-active:hover:not(:disabled) { border: 0; background: none !important; color: var(--primary-hover); font-weight: 600; box-shadow: none !important; }
   html .nav-button .nav-icon { width: 15px; height: 15px; flex: 0 0 15px; }
   html .nav-button::after { inset: auto 16px 7px; width: auto; height: 2px; border-radius: 1px; background: var(--primary); transform: scaleX(0); transition: transform 220ms ease; }
   html .nav-button.is-active::after { transform: none; }
@@ -244,8 +244,8 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   html .page-header .page-header-actions > :is(button, select) { min-height: 36px; height: 36px; }
 
   html .page-header :is(.practice-tabs, .review-list-modes) { overflow: visible; border: 0 !important; border-radius: 0; background: none !important; padding: 0; box-shadow: none !important; }
-  html .page-header :is(.practice-tabs, .review-list-modes) button { min-height: 36px; border: 0; border-radius: 0; background: none; color: #3c4d63; padding: 4px 2px 6px; margin-right: 26px; font-family: var(--font-serif); font-size: 15.5px; letter-spacing: 0.04em; box-shadow: none; }
-  html .page-header :is(.practice-tabs, .review-list-modes) button:is(.is-active, .is-selected, [aria-selected="true"]) { color: var(--primary-hover); font-weight: 700; box-shadow: inset 0 -2px 0 var(--primary); }
+  html .page-header :is(.practice-tabs, .review-list-modes) button { min-height: 36px; border: 0; border-radius: 0; background: none; color: #3c4d63; padding: 4px 2px 6px; margin-right: 26px; font-family: var(--font-serif); font-size: 16px; letter-spacing: 0.04em; box-shadow: none; }
+  html .page-header :is(.practice-tabs, .review-list-modes) button:is(.is-active, .is-selected, [aria-selected="true"]) { color: var(--primary-hover); font-weight: 600; box-shadow: inset 0 -2px 0 var(--primary); }
   html .page-header :is(.practice-tabs, .review-list-modes) button::after { display: none; }
 
   /* ---------- Paper ---------- */
@@ -275,12 +275,12 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
 
   html .practice-grid > .question-panel { position: relative; background: var(--paper); }
   html .practice-grid .question-details > div:first-child { margin: 0; border: 0; border-bottom: 1px solid var(--hairline); background: none !important; padding: 6px 0 16px; }
-  html .practice-grid .question-panel:not(.article-question-panel) .question-details > div:first-child dd { font-size: 23px !important; font-weight: 500; line-height: 1.6; }
+  html .practice-grid .question-panel:not(.article-question-panel) .question-details > div:first-child dd { font-size: 24px !important; font-weight: 500; line-height: 1.6; }
 
   /* The same ruled sheet is written on, then handed back graded */
   html :is(.practice-grid, .japanese-correction-grid) .answer-panel > textarea,
   html .review-answer-block > textarea,
-  html :is(.practice-grid, .japanese-correction-grid) .graded-answer p { font-family: "Noto Serif JP", "Yu Mincho", var(--font-serif); font-size: 18px; line-height: 40px; background: repeating-linear-gradient(180deg, transparent 0 39px, var(--rule) 39px 40px); background-attachment: local; }
+  html :is(.practice-grid, .japanese-correction-grid) .graded-answer p { font-family: var(--font-serif); font-size: var(--text-lg); line-height: 40px; background: repeating-linear-gradient(180deg, transparent 0 39px, var(--rule) 39px 40px); background-attachment: local; }
   html :is(.practice-grid, .japanese-correction-grid) .answer-panel > textarea,
   html .review-answer-block > textarea { border: 0; border-radius: 0; color: var(--foreground); padding: 0 4px; box-shadow: none; }
   html :is(.practice-grid, .japanese-correction-grid) .answer-panel > textarea:focus-visible,
@@ -330,8 +330,8 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   html .practice-grid:has(> .question-panel.is-empty) > .answer-panel:not(:has(> .notice)) { display: none; }
   html .practice-grid:has(> .question-panel.is-empty) > .answer-panel > :not(.notice) { display: none; }
   html .practice-grid:has(> .question-panel.is-empty) > .answer-panel { position: absolute; top: 10px; left: 500px; width: 340px; min-height: 0; padding: 14px; }
-  html .practice-grid:has(> .question-panel.is-empty) > .generator-panel { width: 480px; margin-top: 10px; background: url("/illustrations/ornament-bamboo.webp") right -16px top -16px / 150px auto no-repeat, var(--paper); padding: 22px 28px 24px; box-shadow: 0 28px 60px -30px rgba(24, 36, 54, 0.5); }
-  html .practice-grid:has(> .question-panel.is-empty) .generator-heading strong { font-size: 19px; }
+  html .practice-grid:has(> .question-panel.is-empty) > .generator-panel { width: 480px; margin-top: 10px; background: var(--paper); padding: 22px 28px 24px; box-shadow: 0 28px 60px -30px rgba(24, 36, 54, 0.5); }
+  html .practice-grid:has(> .question-panel.is-empty) .generator-heading strong { font-size: 20px; }
   html .practice-grid:has(> .question-panel.is-empty) form.form-grid { gap: 14px 12px; }
 
   /* ---------- Review cards: one rack of paper strips, scrolled sideways ---------- */
@@ -373,8 +373,8 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   html .review-page .review-card-table td:nth-child(1) strong { display: block; height: 100%; max-height: 100%; overflow: hidden; font-family: var(--font-serif); font-size: 24px; font-weight: 600; line-height: 1.4; letter-spacing: 0.05em; text-wrap: balance; white-space: normal; writing-mode: vertical-rl; }
 
   html .review-page .review-card-table td:nth-child(3) { display: contents; }
-  html .review-page .review-card-table .review-state-badge { grid-area: state; justify-self: start; position: static; min-width: 0; border-radius: 3px; padding: 7px 3px; font-size: 12.5px; line-height: 1.2; letter-spacing: 0.12em; writing-mode: vertical-rl; }
-  html .review-page .review-card-table td:nth-child(2) { grid-area: kind; justify-self: start; min-height: 0; overflow: hidden; margin-left: 4px; color: var(--muted-foreground); font-size: 12.5px; letter-spacing: 0.14em; writing-mode: vertical-rl; }
+  html .review-page .review-card-table .review-state-badge { grid-area: state; justify-self: start; position: static; min-width: 0; border-radius: 3px; padding: 7px 3px; font-size: 12px; line-height: 1.2; letter-spacing: 0.12em; writing-mode: vertical-rl; }
+  html .review-page .review-card-table td:nth-child(2) { grid-area: kind; justify-self: start; min-height: 0; overflow: hidden; margin-left: 4px; color: var(--muted-foreground); font-size: 12px; letter-spacing: 0.14em; writing-mode: vertical-rl; }
   html .review-page .review-card-table td:nth-child(2) .table-secondary-text { display: none; }
 
   html .review-page .review-card-table td:nth-child(3) .table-secondary-text { grid-area: due; display: block; margin: 0; border-top: 1px solid var(--border-soft); padding-top: 9px; font-size: 12px; white-space: nowrap; }
@@ -396,7 +396,7 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   /* Latin titles read across, so the English strip is a little wider */
   html:lang(en-US) .review-page .review-card-table tbody tr { width: 212px; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto auto; grid-template-areas: "state kind" "name name" "due due" "cycle cycle" "count count" "act act"; }
   html:lang(en-US) .review-page .review-card-table td:nth-child(1) { justify-self: start; }
-  html:lang(en-US) .review-page .review-card-table td:nth-child(1) strong { font-size: 21px; writing-mode: horizontal-tb; }
+  html:lang(en-US) .review-page .review-card-table td:nth-child(1) strong { font-size: 20px; writing-mode: horizontal-tb; }
   html:lang(en-US) .review-page .review-card-table :is(.review-state-badge, td:nth-child(2)) { padding: 3px 8px; letter-spacing: 0; writing-mode: horizontal-tb; }
 
   html .card-rack-turn:not([hidden]) { position: absolute; top: calc(50% - 28px); z-index: 3; display: grid; width: 44px; height: 44px; min-height: 0; place-items: center; border: 1px solid var(--hairline); border-radius: 50%; background: var(--paper); color: var(--primary); padding: 0 0 3px; font-size: 24px; line-height: 1; box-shadow: 0 10px 24px -8px rgba(24, 36, 54, 0.5); }
@@ -439,20 +439,20 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
   html .learning-statistics-page .statistics-kpi-strip { gap: 0; border: 1px solid var(--hairline); border-radius: 6px; background: var(--paper); padding: 0; box-shadow: var(--paper-shadow); }
   html .learning-statistics-page .statistics-metric-item, html .learning-statistics-page .statistics-metric-item + .statistics-metric-item { border: 0; border-radius: 0; background: none; padding: 11px 24px 10px; box-shadow: none; }
   html .learning-statistics-page .statistics-metric-item + .statistics-metric-item { border-left: 1px solid var(--border-soft); }
-  html .learning-statistics-page .statistics-metric-item strong { font-size: 30px; font-weight: 500; line-height: 1.2; }
+  html .learning-statistics-page .statistics-metric-item strong { font-size: 28px; font-weight: 500; line-height: 1.2; }
   html .learning-statistics-page .statistics-chart-surface { background: var(--paper); }
   html .learning-statistics-page .statistics-review-compact { display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; gap: 12px; }
   html .learning-statistics-page .review-period-summary { display: flex; gap: 36px; margin: 0; border: 0; border-top: 1px solid var(--border-soft); padding: 10px 0 0; }
   html .learning-statistics-page .review-period-summary div { display: flex; align-items: baseline; gap: 10px; border: 0; padding: 0; }
   html .learning-statistics-page .statistics-side-stack .section-title { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 10px; }
-  html .learning-statistics-page .statistics-side-stack .section-title .label { overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+  html .learning-statistics-page .statistics-side-stack .section-title .label { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   html .learning-statistics-page .statistics-side-stack .section-title strong { flex: none; }
 }
 
 /* The subtitle drops below the title before it can run into the scenery */
 @media (min-width: 1100px) and (max-width: 1400px) {
   html .page-header .page-title-row { flex-direction: column; gap: 1px; }
-  html .page-header .page-title-row p { font-size: 12.5px; }
+  html .page-header .page-title-row p { font-size: 12px; }
 }
 
 @media (min-width: 1100px) and (max-width: 1260px) {
@@ -463,7 +463,7 @@ html .review-result-score-card:has(.score-summary) > .section-title .label { col
 
 @media (max-width: 1099px) {
   html .workspace .surface { border-color: var(--hairline); border-radius: 8px; background-color: var(--paper); }
-  html :is(.answer-panel > textarea, .review-answer-block > textarea) { border: 0; border-radius: 0; background: repeating-linear-gradient(180deg, transparent 0 35px, var(--rule) 35px 36px); background-attachment: local; padding: 0 4px; font-family: "Noto Serif JP", "Yu Mincho", var(--font-serif); font-size: 17px; line-height: 36px; box-shadow: none; }
+  html :is(.answer-panel > textarea, .review-answer-block > textarea) { border: 0; border-radius: 0; background: repeating-linear-gradient(180deg, transparent 0 35px, var(--rule) 35px 36px); background-attachment: local; padding: 0 4px; font-family: var(--font-serif); font-size: 16px; line-height: 36px; box-shadow: none; }
   html .graded-answer { border: 0; background: none; padding: 0; }
   html .answer-panel .graded-answer { position: relative; }
 }

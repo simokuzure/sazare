@@ -35,7 +35,7 @@
 }
 
 .title-group h1 {
-  font-size: 32px;
+  font-size: 28px;
 }
 
 .label {
@@ -234,7 +234,7 @@ button:disabled {
 
 .statistics-metric-card strong {
   color: var(--foreground);
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.1;
 }
 
@@ -292,7 +292,7 @@ button:disabled {
   margin: 4px 0 0;
   color: var(--foreground);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .practice-grid {
@@ -448,7 +448,7 @@ button:disabled {
   background: var(--border);
   color: var(--foreground);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   content: counter(list-item);
 }
 
@@ -522,7 +522,7 @@ button:disabled {
 
 .section-title strong,
 .placeholder-panel strong {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .form-grid,
@@ -822,7 +822,7 @@ textarea:focus {
 .answer-reference > strong {
   display: block;
   margin-bottom: 8px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .answer-reference ol {
@@ -1361,7 +1361,7 @@ textarea:focus {
   color: var(--muted-foreground);
   padding: 3px 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1412,7 +1412,7 @@ textarea:focus {
 
 .review-progress small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .review-detail-toolbar {
@@ -1485,7 +1485,7 @@ textarea:focus {
 
 .review-metric-grid strong {
   color: var(--foreground);
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .review-metric-grid small {
@@ -1560,13 +1560,13 @@ textarea:focus {
 .review-attempt-history-summary strong {
   color: var(--foreground);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .review-attempt-result {
   border-radius: 999px;
   padding: 3px 8px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .review-attempt-result.is-pass {
@@ -1641,7 +1641,7 @@ textarea:focus {
   margin: 0;
   color: var(--foreground);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.65;
 }
 
@@ -1679,7 +1679,7 @@ textarea:focus {
 
 .review-state-message > strong {
   color: var(--foreground);
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .review-result-banner {
@@ -1741,13 +1741,13 @@ textarea:focus {
 
 .review-total-score strong {
   color: var(--foreground);
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1;
 }
 
 .review-quality strong {
   color: var(--foreground);
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1;
 }
 
@@ -1777,7 +1777,7 @@ textarea:focus {
 }
 
 .review-score-grid dd {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .review-standard-answers ol {
@@ -1875,7 +1875,7 @@ textarea:focus {
 }
 
 .score-grid dd {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .review-section {
@@ -1884,7 +1884,7 @@ textarea:focus {
 }
 
 .review-section > strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .review-section p {

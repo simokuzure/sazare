@@ -6,8 +6,8 @@
 .import-file-info { display: flex; min-width: 0; align-items: center; gap: 10px; font-size: 12px; }
 .import-file-copy { min-width: 0; }
 .import-file-copy strong { display: block; overflow-wrap: anywhere; font-size: 13px; line-height: 18px; }
-.import-file-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; color: var(--muted-foreground); line-height: 16px; }
-.import-file-info .import-file-icon { display: grid; place-items: center; flex-shrink: 0; width: 25px; height: 30px; border: 1px solid var(--border-strong); border-radius: 3px; color: var(--primary); font-size: 9px; }
+.import-file-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.import-file-info .import-file-icon { display: grid; place-items: center; flex-shrink: 0; width: 25px; height: 30px; border: 1px solid var(--border-strong); border-radius: 3px; color: var(--primary); font-size: 12px; }
 .import-file-status { color: var(--success); }
 .import-file-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
 .import-file-actions button { min-height: 34px; padding: 6px 11px; font-size: 12px; }
@@ -25,7 +25,7 @@
 .import-upload-panel.is-dragging .import-upload-dropzone { background: var(--brand-soft); border-color: var(--primary); }
 .import-upload-symbol { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius); background: var(--brand-soft); color: var(--primary); }
 .import-upload-symbol svg { width: 38px; height: 38px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.import-upload-dropzone h4 { margin: 4px 0 0; max-width: 100%; overflow-wrap: anywhere; font-size: 17px; }
+.import-upload-dropzone h4 { margin: 4px 0 0; max-width: 100%; overflow-wrap: anywhere; font-size: 16px; }
 .import-upload-dropzone p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
 .import-upload-ready { color: var(--success); font-size: 12px; }
 .import-upload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
@@ -75,15 +75,15 @@
 .import-candidate-meta small { font-size: 12px; }
 .import-list-empty { margin: 0; padding: 20px 14px; color: var(--muted-foreground); font-size: 13px; }
 .import-editor-placeholder { grid-column: 2 / -1; display: grid; place-content: center; min-height: 340px; text-align: center; color: var(--muted-foreground); }
-.import-editor-placeholder h3 { margin: 0; color: var(--foreground); font-size: 19px; }
+.import-editor-placeholder h3 { margin: 0; color: var(--foreground); font-size: 20px; }
 .import-editor-placeholder p { max-width: 360px; margin: 12px auto; line-height: 1.7; }
 .import-analysis-body, .import-editor-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 14px; }
 .import-analysis-body { display: flex; flex-direction: column; gap: 20px; }
 .import-analysis-body > * { flex-shrink: 0; }
-.import-detail-title h4 { margin: 0 0 6px; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.import-detail-title h4 { margin: 0 0 6px; font-size: var(--text-lg); line-height: 1.5; overflow-wrap: anywhere; }
 .import-detail-title > span { background: var(--brand-soft); color: var(--primary); border-radius: 4px; padding: 2px 6px; font-size: 12px; }
 .import-detail-title small { margin-left: 8px; color: var(--muted-foreground); font-size: 12px; }
-.import-analysis-body section > h4 { color: var(--muted-foreground); font-size: 12px; font-weight: 500; margin: 0 0 7px; }
+.import-analysis-body section > h4 { color: var(--muted-foreground); font-size: 12px; font-weight: 600; margin: 0 0 7px; }
 .import-evidence blockquote { border-left: 3px solid var(--border-strong); margin: 8px 0 0; padding: 13px 12px; background: var(--background); }
 .import-evidence blockquote > span { font-size: 12px; color: var(--muted-foreground); }
 .import-analysis-body p { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85; font-size: 14px; }
@@ -93,7 +93,7 @@
 .import-method label { display: flex; flex: 1; justify-content: center; align-items: center; gap: 7px; min-height: 32px; padding: 4px; white-space: nowrap; }
 .import-method label:has(input:checked) { background: var(--card); color: var(--primary); border-radius: 3px; box-shadow: var(--shadow-sm); }
 .chat-import-page .import-select-item { display: flex; align-items: center; gap: 6px; color: var(--primary); }
-.import-select-item > span { font-weight: 500; }
+.import-select-item > span { font-weight: 400; }
 .import-question-fields { gap: 12px; }
 .import-impact { margin: 0; color: var(--primary); background: var(--brand-soft); padding: 8px 10px; line-height: 1.65; font-size: 12px; }
 .import-target-info { display: grid; gap: 4px; background: var(--secondary); padding: 10px; font-size: 13px; }
@@ -113,7 +113,7 @@
 .import-source-dialog { width: min(760px, calc(100% - 32px)); max-height: calc(100dvh - 48px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); padding: 20px; box-shadow: var(--shadow-md); }
 .import-source-dialog::backdrop { background: rgb(27 37 45 / 45%); }
 .import-dialog-heading, .import-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.import-dialog-heading h3 { margin: 0; font-size: 18px; }
+.import-dialog-heading h3 { margin: 0; font-size: var(--text-lg); }
 .import-source-dialog pre { max-height: 60dvh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--background); padding: 14px; border-radius: 5px; font: inherit; line-height: 1.75; }
 .import-dialog-actions { justify-content: flex-end; font-size: 13px; }
 .import-dialog-actions [role="alert"] { color: var(--danger); }
@@ -158,7 +158,7 @@
   .import-file-menu, .import-file-actions > button { flex: 1; }
   .import-file-menu summary { min-height: 44px; }
   .import-file-panel.import-upload-panel { margin-top: 10px; padding: 18px; }
-  .import-upload-heading h3 { font-size: 21px; }
+  .import-upload-heading h3 { font-size: 20px; }
   .import-upload-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 18px; }
   .import-upload-dropzone { min-height: 280px; padding: 18px 12px; }
   .import-upload-guide { border-top: 1px solid var(--border); padding-top: 18px; }

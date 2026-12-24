@@ -43,6 +43,12 @@ const EMPTY_PAGE: PageData<ReviewCard> = { items: [], page: 1, size: 20, total: 
 
 type WorkbenchView = 'LIST' | 'CARD_DETAIL' | 'REVIEW' | 'RESULT' | 'IMPORT'
 
+// 词汇表达与语用两大类下的二级错误类型，与语法、语义类卡片用不同的裱边颜色区分
+const WORDING_ERROR_CODES = new Set([
+  'WORD_SENSE', 'SYNONYM', 'COLLOCATION', 'FALSE_FRIEND', 'CHINESE_CALQUE', 'WORD_ORDER', 'REDUNDANCY', 'UNNATURAL_EXPRESSION',
+  'POLITENESS', 'HONORIFIC', 'HUMBLE', 'STYLE_CONSISTENCY', 'FORMALITY', 'ADDRESSEE',
+])
+
 export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange: LeaveGuardListener }) {
   const { learningMode, text } = useLanguage()
   const [filters, setFilters] = useState<ReviewCardFilterState>({ ...INITIAL_FILTERS, learningMode })
@@ -480,7 +486,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
           <tbody>{cards.items.map((card) => {
             const due = card.status === 'ACTIVE' && isDue(card.dueAt)
             const deleting = deletingCardId === card.id
-            return <tr key={card.id}>
+            return <tr key={card.id} data-card-tint={reviewCardTint(card)}>
               <td className="table-ellipsis-cell" data-label={text('复习重点', 'Learning focus')} title={card.userErrorTypeName}><strong>{card.userErrorTypeName}</strong></td>
               <td className="table-ellipsis-cell" data-label={text('全局分类', 'Category')} title={card.focusType === 'EXPRESSION' ? text('表达', 'Expression') : `${card.errorTypeName} (${card.errorTypeCode})`}>{card.focusType === 'EXPRESSION' ? text('表达', 'Expression') : <>{card.errorTypeName}<span className="table-secondary-text">{card.errorTypeCode}</span></>}</td>
               <td data-label={text('到期状态', 'Due status')}><span className={`review-state-badge ${card.status === 'MASTERED' ? 'is-mastered' : due ? 'is-ready' : 'is-waiting'}`}>{card.status === 'MASTERED' ? text('已掌握', 'Mastered') : due ? text('已到期', 'Due') : text('等待中', 'Waiting')}</span><span className="table-secondary-text">{card.status === 'MASTERED' ? formatDateTime(card.masteredAt) : dueText(card.dueAt, text)}</span></td>
@@ -504,4 +510,9 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
 
 function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError'
+}
+
+function reviewCardTint(card: ReviewCard): 'expression' | 'wording' | 'grammar' {
+  if (card.focusType === 'EXPRESSION') return 'expression'
+  return WORDING_ERROR_CODES.has(card.errorTypeCode) ? 'wording' : 'grammar'
 }
