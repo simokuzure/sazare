@@ -66,6 +66,7 @@ public class ReviewAttemptService {
     private final ReviewCycleStateService cycleStateService;
     private final ReviewCardScheduleService cardScheduleService;
     private final ReviewDerivedQuestionGenerator derivedQuestionGenerator;
+    private final ReviewSubmissionService submissionService;
     private final TransactionTemplate transactionTemplate;
 
     public ReviewAttemptService(
@@ -77,6 +78,7 @@ public class ReviewAttemptService {
             ReviewCycleStateService cycleStateService,
             ReviewCardScheduleService cardScheduleService,
             ReviewDerivedQuestionGenerator derivedQuestionGenerator,
+            ReviewSubmissionService submissionService,
             TransactionTemplate transactionTemplate
     ) {
         this.entityLoader = entityLoader;
@@ -87,10 +89,16 @@ public class ReviewAttemptService {
         this.cycleStateService = cycleStateService;
         this.cardScheduleService = cardScheduleService;
         this.derivedQuestionGenerator = derivedQuestionGenerator;
+        this.submissionService = submissionService;
         this.transactionTemplate = transactionTemplate;
     }
 
     public ReviewAttemptVO submit(Long cardId, ReviewAttemptRequest request) {
+        return submissionService.executeOnce(
+                cardId, request.submissionId(), () -> scoreAndSave(cardId, request));
+    }
+
+    private ReviewAttemptVO scoreAndSave(Long cardId, ReviewAttemptRequest request) {
         ReviewAttemptContext context = loadContext(cardId, request);
         ScoredReview scored = answerScorer.score(
                 context.userErrorType(), context.errorType(), context.question(), context.standardAnswers(),

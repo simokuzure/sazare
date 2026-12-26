@@ -12,7 +12,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --test tests/chat-import.model.cjs tests/error-messages.cjs",
+    "test": "node --test tests/chat-import.model.cjs tests/error-messages.cjs tests/reconnect.cjs",
     "preview": "vite preview"
   },
   "dependencies": {

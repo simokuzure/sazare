@@ -1,4 +1,5 @@
 import { readApiResponse } from './client'
+import { fetchWithReconnect } from './reconnect'
 import type { PageData } from '../types/api'
 import type {
   DerivedQuestionGenerationResult,
@@ -50,7 +51,8 @@ export async function submitReviewAttempt(
   cardId: number,
   payload: ReviewAttemptPayload,
 ): Promise<ReviewAttemptResult> {
-  const response = await fetch(`/api/review-cards/${cardId}/attempts`, {
+  // submissionId 保证重发幂等：首次请求已保存时，后端返回首次的评分结果。
+  const response = await fetchWithReconnect(`/api/review-cards/${cardId}/attempts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
