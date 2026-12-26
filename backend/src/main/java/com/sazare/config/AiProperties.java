@@ -104,7 +104,7 @@ public class AiProperties {
 
     public static class Google {
 
-        private String model = "gemini-3.6-flash";
+        private String model = "gemini-helium";
         private String transcriptionModel = "gemini-3.5-transcribe";
         private String liveTranscriptionModel = "gemini-3.5-transcribe-live";
         private String embeddingModel = "gemini-embedding-001";

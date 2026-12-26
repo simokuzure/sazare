@@ -32,25 +32,25 @@ class GoogleGenerateContentClientTest {
 
     @Test
     void shouldFallbackFromConfiguredModelAndPreserveRequest() {
-        GoogleGenerateContentClient client = client(" models/gemini-3.8-flash ", QUOTA, QUOTA, SUCCESS);
+        GoogleGenerateContentClient client = client(" models/gemini-helium ", QUOTA, QUOTA, SUCCESS);
 
         assertThat(generate(client)).isEqualTo("ok");
-        assertModels("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.7-flash");
+        assertModels("gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash");
         assertThat(bodies).hasSize(3).containsOnly(bodies.getFirst());
         assertThat(headers).hasSize(3).containsOnly(headers.getFirst());
-        assertThat(properties.getModel()).isEqualTo(" models/gemini-3.8-flash ");
+        assertThat(properties.getModel()).isEqualTo(" models/gemini-helium ");
     }
 
     @Test
     void shouldStopAfterFallbackSuccess() {
-        assertThat(generate(client("gemini-3.6-flash", QUOTA, SUCCESS))).isEqualTo("ok");
-        assertModels("gemini-3.6-flash", "gemini-3.7-flash");
+        assertThat(generate(client("gemini-3.8-flash", QUOTA, SUCCESS))).isEqualTo("ok");
+        assertModels("gemini-3.8-flash", "gemini-helium");
     }
 
     @Test
     void shouldNotRetrySuccess() {
-        assertThat(generate(client("gemini-3.7-flash", SUCCESS))).isEqualTo("ok");
-        assertModels("gemini-3.7-flash");
+        assertThat(generate(client("gemini-3.6-flash", SUCCESS))).isEqualTo("ok");
+        assertModels("gemini-3.6-flash");
         assertThat(delays).isEmpty();
     }
 
@@ -65,36 +65,36 @@ class GoogleGenerateContentClientTest {
 
     @Test
     void shouldStopRetryingAfterRecovery() {
-        assertThat(generate(client("gemini-3.8-flash", UNAVAILABLE, SUCCESS))).isEqualTo("ok");
-        assertModels("gemini-3.8-flash", "gemini-3.8-flash");
+        assertThat(generate(client("gemini-helium", UNAVAILABLE, SUCCESS))).isEqualTo("ok");
+        assertModels("gemini-helium", "gemini-helium");
         assertThat(delays).containsExactly(2_000L);
     }
 
     @Test
     void shouldPreserveLastUnavailableErrorAfterRetryLimit() {
-        GoogleGenerateContentClient client = client("gemini-3.8-flash", UNAVAILABLE, UNAVAILABLE,
+        GoogleGenerateContentClient client = client("gemini-helium", UNAVAILABLE, UNAVAILABLE,
                 new AiProviderHttpResponse(503,
                         "{\"error\":{\"status\":\"UNAVAILABLE\",\"message\":\"Still busy\"}}"));
         assertThatThrownBy(() -> generate(client)).isInstanceOf(AiProviderHttpException.class)
                 .hasMessage("Google AI 日语纠错服务返回异常: HTTP 503 UNAVAILABLE - Still busy");
-        assertModels("gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.8-flash");
+        assertModels("gemini-helium", "gemini-helium", "gemini-helium");
         assertThat(delays).containsExactly(2_000L, 4_000L);
     }
 
     @Test
     void shouldShareRetryLimitAcrossQuotaFallbackModels() {
-        GoogleGenerateContentClient client = client("gemini-3.8-flash",
+        GoogleGenerateContentClient client = client("gemini-helium",
                 UNAVAILABLE, QUOTA, UNAVAILABLE, QUOTA, UNAVAILABLE);
         assertThatThrownBy(() -> generate(client)).isInstanceOf(AiProviderHttpException.class)
                 .satisfies(error -> assertThat(((AiProviderHttpException) error).getStatusCode()).isEqualTo(503));
-        assertModels("gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash",
-                "gemini-3.6-flash", "gemini-3.7-flash");
+        assertModels("gemini-helium", "gemini-helium", "gemini-3.8-flash",
+                "gemini-3.8-flash", "gemini-3.6-flash");
         assertThat(delays).containsExactly(2_000L, 4_000L);
     }
 
     @Test
     void shouldStopOnInterruptionAndRestoreInterruptFlag() {
-        properties.setModel("gemini-3.8-flash");
+        properties.setModel("gemini-helium");
         properties.setApiKey("test-key");
         properties.setBaseUrl("https://example.test/v1beta/");
         GoogleGenerateContentClient client = new GoogleGenerateContentClient(properties, new ObjectMapper(),
@@ -108,7 +108,7 @@ class GoogleGenerateContentClientTest {
             assertThatThrownBy(() -> generate(client)).isInstanceOf(BusinessException.class)
                     .hasMessage("Google AI 重试等待被中断");
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
-            assertModels("gemini-3.8-flash");
+            assertModels("gemini-helium");
         } finally {
             Thread.interrupted();
         }
@@ -116,21 +116,21 @@ class GoogleGenerateContentClientTest {
 
     @Test
     void shouldTryEachModelOnlyOnceAndPreserveFinalError() {
-        GoogleGenerateContentClient client = client("gemini-3.7-flash", QUOTA, QUOTA, QUOTA);
+        GoogleGenerateContentClient client = client("gemini-3.6-flash", QUOTA, QUOTA, QUOTA);
         assertThatThrownBy(() -> generate(client))
                 .isInstanceOf(AiProviderHttpException.class)
                 .hasMessage("Google AI 日语纠错服务返回异常: HTTP 429 RESOURCE_EXHAUSTED - Quota exceeded");
-        assertModels("gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.8-flash");
+        assertModels("gemini-3.6-flash", "gemini-helium", "gemini-3.8-flash");
     }
 
     @ParameterizedTest
     @ValueSource(ints = {400, 401, 403, 404, 500})
     void shouldStopOnNonQuotaErrorEvenDuringFallback(int status) {
-        GoogleGenerateContentClient client = client("gemini-3.8-flash", QUOTA,
+        GoogleGenerateContentClient client = client("gemini-helium", QUOTA,
                 new AiProviderHttpResponse(status, "{}"));
         assertThatThrownBy(() -> generate(client)).isInstanceOf(AiProviderHttpException.class)
                 .satisfies(error -> assertThat(((AiProviderHttpException) error).getStatusCode()).isEqualTo(status));
-        assertModels("gemini-3.8-flash", "gemini-3.6-flash");
+        assertModels("gemini-helium", "gemini-3.8-flash");
         assertThat(delays).isEmpty();
     }
 
@@ -143,10 +143,10 @@ class GoogleGenerateContentClientTest {
 
     @Test
     void shouldNotRetryInvalidSuccessfulResponse() {
-        GoogleGenerateContentClient client = client("gemini-3.8-flash", new AiProviderHttpResponse(200, "{}"));
+        GoogleGenerateContentClient client = client("gemini-helium", new AiProviderHttpResponse(200, "{}"));
         assertThatThrownBy(() -> generate(client)).isInstanceOf(BusinessException.class)
                 .hasMessageContaining("缺少候选结果");
-        assertModels("gemini-3.8-flash");
+        assertModels("gemini-helium");
     }
 
     private GoogleGenerateContentClient client(String model, AiProviderHttpResponse... responses) {
