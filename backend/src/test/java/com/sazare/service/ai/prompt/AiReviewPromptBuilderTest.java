@@ -31,9 +31,20 @@ class AiReviewPromptBuilderTest {
     }
 
     @Test
+    void scoringPromptShouldFailAnswerThatAvoidsReviewFocusWithoutCallingItWrong() {
+        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
+                userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に乗れました");
+
+        assertThat(prompt.systemPrompt())
+                .contains("没有用到复习重点时，不算掌握，即使句子本身正确自然")
+                .contains("考查语义、语气或词义的区分时", "必须先肯定它没有问题", "没有用到复习重点本身不是错误")
+                .doesNotContain("自然且满足复习重点的等价表达可以接受");
+    }
+
+    @Test
     void questionPromptShouldContainExistingQuestionsAndSingleQuestionContract() {
         var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).build(
-                userErrorType(), errorType(), List.of(question()), Map.of(10L, List.of(answer())),
+                userErrorType(), errorType(), List.of(question()), List.of(), Map.of(10L, List.of(answer())),
                 List.of(new AiQuestionTagOptionDTO("DAILY_TRAVEL", "日常出行", "日常交通出行场景")),
                 List.of(new AiQuestionTagOptionDTO("FUNCTION_CONFIRM", "确认", "确认信息")));
 
@@ -45,6 +56,25 @@ class AiReviewPromptBuilderTest {
                 .contains("只有省略会造成歧义");
         assertThat(prompt.userPrompt()).contains(
                 "请翻译", "電車に間に合いました", "DAILY_TRAVEL", "FUNCTION_CONFIRM", "tagCodes");
+    }
+
+    @Test
+    void errorQuestionPromptShouldKeepErrorTriggerFromOriginalQuestionOnly() {
+        Question derived = question();
+        derived.setId(11L);
+        derived.setSourceText("已有衍生题题干");
+        var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).build(
+                userErrorType(), errorType(), List.of(question()), List.of(derived),
+                Map.of(10L, List.of(answer())), List.of(), List.of());
+
+        assertThat(prompt.systemPrompt())
+                .contains("错误卡片附加规则", "题干必须保留同类诱因", "REFERENCE答案可以变换其他部分，但同样不得绕开复习重点", "原题是判断诱因的唯一基准")
+                .doesNotContain("表达卡片附加规则");
+        String originalSection = prompt.userPrompt().substring(
+                prompt.userPrompt().indexOf("原题及答案"), prompt.userPrompt().indexOf("已有衍生题及答案"));
+        assertThat(originalSection).contains("请翻译").doesNotContain("已有衍生题题干");
+        assertThat(prompt.userPrompt()).contains("已有衍生题题干")
+                .doesNotContain("\"grammarPoint\" : \"に間に合う\"");
     }
 
     @Test
@@ -73,10 +103,11 @@ class AiReviewPromptBuilderTest {
     @Test
     void expressionQuestionPromptShouldKeepTargetExpressionAndPoliteness() {
         var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).buildForExpression(
-                expressionFocus(null), question(), List.of(question()), Map.of(10L, List.of(answer())),
+                expressionFocus(null), List.of(question()), List.of(), Map.of(10L, List.of(answer())),
                 List.of(new AiQuestionTagOptionDTO("DAILY_TRAVEL", "日常出行", "日常交通出行场景")), List.of());
 
-        assertThat(prompt.systemPrompt()).contains("1到10个答案", "核心表达", "礼貌程度", "originalExpression");
+        assertThat(prompt.systemPrompt()).contains("1到10个答案", "核心表达", "礼貌程度", "originalExpression")
+                .doesNotContain("错误卡片附加规则");
         assertThat(prompt.userPrompt()).contains(
                 "\"targetExpression\" : \"電車に間に合いました\"", "\"targetContext\" : \"日常交流\"");
     }

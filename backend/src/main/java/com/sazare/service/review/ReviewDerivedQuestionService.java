@@ -98,12 +98,18 @@ public class ReviewDerivedQuestionService {
         TranslationDirection direction = TranslationDirection.fromLearningMode(userErrorType.getLearningMode());
         List<AiQuestionTagOptionDTO> sceneTagOptions = toTagOptions(sceneTags, direction);
         List<AiQuestionTagOptionDTO> functionTagOptions = toTagOptions(functionTags, direction);
+        List<Question> originalQuestions = selectByRole(cycleQuestions, questionsById, QUESTION_ORIGINAL);
+        List<Question> derivedQuestions = selectByRole(cycleQuestions, questionsById, QUESTION_DERIVED);
+        if (originalQuestions.isEmpty()) {
+            throw business("当前周期缺少原题");
+        }
         AiQuestionPrompt prompt = userErrorType.getFocusType() == ReviewFocusType.EXPRESSION
                 ? questionPromptBuilder.buildForExpression(
-                        userErrorType, requireOriginalQuestion(cycleQuestions, questionsById), questions,
+                        userErrorType, originalQuestions, derivedQuestions,
                         answersByQuestionId, sceneTagOptions, functionTagOptions)
                 : questionPromptBuilder.build(
-                        userErrorType, errorType, questions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+                        userErrorType, errorType, originalQuestions, derivedQuestions,
+                        answersByQuestionId, sceneTagOptions, functionTagOptions);
         Set<String> sourceTexts = questions.stream().map(Question::getSourceText).collect(Collectors.toSet());
         AiReviewGeneratedQuestionDTO generated = responseValidator.parseQuestion(
                 questionClient.generateQuestion(prompt, sceneTagOptions, functionTagOptions),
@@ -160,16 +166,16 @@ public class ReviewDerivedQuestionService {
         return new GeneratedQuestionIds(derived.getId(), cycleQuestion.getId());
     }
 
-    private Question requireOriginalQuestion(
+    private List<Question> selectByRole(
             List<ReviewCycleQuestion> cycleQuestions,
-            Map<Long, Question> questionsById
+            Map<Long, Question> questionsById,
+            String questionRole
     ) {
         return cycleQuestions.stream()
-                .filter(item -> QUESTION_ORIGINAL.equals(item.getQuestionRole()))
+                .filter(item -> questionRole.equals(item.getQuestionRole()))
                 .map(item -> questionsById.get(item.getQuestionId()))
                 .filter(Objects::nonNull)
-                .findFirst()
-                .orElseThrow(() -> business("当前周期缺少原题"));
+                .toList();
     }
 
     private Question newDerivedQuestion(

@@ -43,6 +43,18 @@ public class AiReviewQuestionPromptBuilder {
             输出前检查题干独立自然、复习重点得到体现、所有答案语义完整且语体一致、grammarPoint与标准答案相符，并确认JSON及标签合法；发现问题先修正，不输出检查过程或增加字段。
             """;
 
+    private static final String ERROR_RULES = """
+
+            【错误卡片附加规则】以下规则优先于上文。
+            这张卡片用于确认用户不再犯同一个错误，新题必须仍有机会让用户犯这个错误。
+            1. 先根据复习重点的名称、说明和原题，判断是原题中的哪个词语、句式或语义关系诱发了错误（以下称诱因），以及对应的正确说法。
+            2. 题干必须保留同类诱因。变化的是人物、事件和情境，不是诱因；诱因是具体词语或句式时可以沿用原词。不得把诱因改写成能直接对应正确日语的说法，否则用户照字面翻译就能答对。例如复习“吃药”应说「薬を飲む」时，题干仍要写“吃药”，不能改成“服药”。
+            3. STANDARD主答案必须实际用到正确说法，并且它是该题干与语境下最自然的选择；如果换一个更简单的说法就能同样自然地绕开，应重新选择情境或题干。REFERENCE答案可以变换其他部分，但同样不得绕开复习重点。
+            4. 复习重点是区分两种说法或含义时，新题必须处在两者容易混淆的场合，不能选择只会想到其中一种的场合。
+            5. 原题是判断诱因的唯一基准。已有衍生题只用于避免重复，它们可能已经偏离复习重点，不得参照其中的措辞或考查方式。
+            6. 输出前站在用户的角度翻译一遍题干：如果不掌握复习重点也能自然答对，必须重写题干。
+            """;
+
     private static final String EXPRESSION_RULES = """
 
             【表达卡片附加规则】以下规则优先于上文。
@@ -64,7 +76,8 @@ public class AiReviewQuestionPromptBuilder {
     public AiQuestionPrompt build(
             UserErrorType userErrorType,
             ErrorType errorType,
-            List<Question> cycleQuestions,
+            List<Question> originalQuestions,
+            List<Question> derivedQuestions,
             Map<Long, List<QuestionAnswer>> answersByQuestionId,
             List<AiQuestionTagOptionDTO> sceneTagOptions,
             List<AiQuestionTagOptionDTO> functionTagOptions
@@ -74,21 +87,22 @@ public class AiReviewQuestionPromptBuilder {
         targetError.put("userErrorTypeDescription", userErrorType.getDescription());
         targetError.put("errorTypeCode", errorType.getCode());
         targetError.put("errorTypeName", errorType.getName());
-        return build(SYSTEM_PROMPT, userErrorType.getLearningMode(), targetError,
-                cycleQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+        return build(SYSTEM_PROMPT + ERROR_RULES, userErrorType.getLearningMode(), targetError,
+                originalQuestions, derivedQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
     }
 
     /**
-     * @param originalQuestion 创建表达卡片时的原题，其主答案就是用户想掌握的说法
+     * @param originalQuestions 首个原题是创建表达卡片时的题目，其主答案就是用户想掌握的说法
      */
     public AiQuestionPrompt buildForExpression(
             UserErrorType userErrorType,
-            Question originalQuestion,
-            List<Question> cycleQuestions,
+            List<Question> originalQuestions,
+            List<Question> derivedQuestions,
             Map<Long, List<QuestionAnswer>> answersByQuestionId,
             List<AiQuestionTagOptionDTO> sceneTagOptions,
             List<AiQuestionTagOptionDTO> functionTagOptions
     ) {
+        Question originalQuestion = originalQuestions.getFirst();
         String targetExpression = answersByQuestionId.getOrDefault(originalQuestion.getId(), List.of()).stream()
                 .filter(answer -> Boolean.TRUE.equals(answer.getPrimaryAnswer()))
                 .map(QuestionAnswer::getAnswerText)
@@ -100,34 +114,25 @@ public class AiReviewQuestionPromptBuilder {
         focus.put("targetContext", originalQuestion.getContextText());
         focus.put("originalExpression", userErrorType.getOriginalExpression());
         return build(SYSTEM_PROMPT + EXPRESSION_RULES, userErrorType.getLearningMode(), focus,
-                cycleQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
+                originalQuestions, derivedQuestions, answersByQuestionId, sceneTagOptions, functionTagOptions);
     }
 
     private AiQuestionPrompt build(
             String systemPrompt,
             String learningMode,
             Map<String, Object> reviewFocus,
-            List<Question> cycleQuestions,
+            List<Question> originalQuestions,
+            List<Question> derivedQuestions,
             Map<Long, List<QuestionAnswer>> answersByQuestionId,
             List<AiQuestionTagOptionDTO> sceneTagOptions,
             List<AiQuestionTagOptionDTO> functionTagOptions
     ) {
-        List<Map<String, Object>> existingQuestions = cycleQuestions.stream()
-                .map(question -> {
-                    Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("sourceText", question.getSourceText());
-                    item.put("contextText", question.getContextText());
-                    item.put("grammarPoint", question.getGrammarPoint());
-                    item.put("answers", answersByQuestionId.getOrDefault(question.getId(), List.of()));
-                    return item;
-                })
-                .toList();
-
         String userPrompt = """
-                请根据复习重点和本周期已有题目生成一道新的复习衍生题。
+                请根据复习重点和原题生成一道新的复习衍生题。
 
                 复习重点：%s
-                本周期已有题目及答案：%s
+                原题及答案：%s
+                已有衍生题及答案（仅用于避免重复）：%s
                 场景标签候选：%s
                 功能标签候选：%s
 
@@ -135,11 +140,30 @@ public class AiReviewQuestionPromptBuilder {
                 {"question":{"sourceText":"中文题干","contextText":"中文语境","grammarPoint":"语法点","tagCodes":["场景标签code","可选的功能标签code"],"answers":[{"answerText":"日语答案","answerType":"STANDARD","primaryAnswer":true,"sortOrder":0}]}}
                 """.formatted(
                 toJson(reviewFocus),
-                toJson(existingQuestions),
+                toJson(toQuestionItems(originalQuestions, answersByQuestionId)),
+                toJson(toQuestionItems(derivedQuestions, answersByQuestionId)),
                 toJson(sceneTagOptions),
                 toJson(functionTagOptions));
         TranslationDirection direction = TranslationDirection.fromLearningMode(learningMode);
         return new AiQuestionPrompt(direction.applyPromptRules(systemPrompt), direction.applyPromptRules(userPrompt));
+    }
+
+    /**
+     * 不传 grammarPoint：原题可能来自其它卡片或练习，它的语法点与当前复习重点无关，会误导出题方向。
+     */
+    private List<Map<String, Object>> toQuestionItems(
+            List<Question> questions,
+            Map<Long, List<QuestionAnswer>> answersByQuestionId
+    ) {
+        return questions.stream()
+                .map(question -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("sourceText", question.getSourceText());
+                    item.put("contextText", question.getContextText());
+                    item.put("answers", answersByQuestionId.getOrDefault(question.getId(), List.of()));
+                    return item;
+                })
+                .toList();
     }
 
     private String toJson(Object value) {
