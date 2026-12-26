@@ -4,7 +4,7 @@
 
 > 言葉の海へ、今日もひとつ小石を
 
-一个面向个人本地使用的日语学习项目，覆盖中译日、英译日、文章翻译与日语纠错。系统将 AI 题目生成、结构化评分、用户确认、间隔复习和学习统计串联为完整学习闭环。
+一个面向个人使用的日语学习项目，覆盖中译日、英译日、文章翻译与日语纠错。系统将 AI 题目生成、结构化评分、用户确认、间隔复习和学习统计串联为完整学习闭环。
 
 ## 项目界面
 
@@ -57,6 +57,7 @@ AI 返回内容始终作为候选数据；错误分析只有在用户主动确�
 - 支持日语内容纠错，返回完整修订稿、分项评分、错误候选和修改建议。
 - 支持导入 Markdown 聊天记录，由 AI 分析错误与表达优化建议，确认后加入复习卡片。
 - 评分结果包含总分、分项评价、错误分析、推荐表达和完整参考答案。
+- 「换个说法」提供同一句话的其他自然说法，以及随意、礼貌、正式等不同语体，可直接加入复习卡片。
 - 支持语音输入，录音后转写为日语文字，可编辑后提交。
 
 ### AI 与题库
@@ -68,7 +69,7 @@ AI 返回内容始终作为候选数据；错误分析只有在用户主动确�
 
 ### 复习与统计
 
-- 用户可确认 AI 错误候选，也可手动记录需要优化的表达。
+- 用户可确认 AI 错误候选，也可将想掌握的说法保存为表达卡片，题面可以只保留句子中的一部分。
 - 复习卡片支持复习历史、衍生题生成、逻辑删除，以及结合动态复习目标的 FSRS-6 间隔调度。
 - 答题记录统一展示短句、文章和日语纠错结果。
 - 学习统计展示连续与累计打卡、练习趋势、评分维度、卡片状态和复习表现。
@@ -81,26 +82,23 @@ AI 返回内容始终作为候选数据；错误分析只有在用户主动确�
 | 前端 | React 19、TypeScript 5、Vite 7、Recharts 3、Oxlint |
 | 数据 | PostgreSQL 16、pgvector 0.8.6 |
 | 本地开发 | Docker Compose、Windows PowerShell |
-| AI | Google Gemini API |
+| AI | Google Gemini API、OpenAI API |
 
 ## 项目结构
 
 ```text
 sazare/
-├─ assets/
-│  └─ readme/                  README 页面截图
-│     └─ en/                   英文 README 页面截图
+├─ assets/readme/              README 页面截图
 ├─ backend/                    Spring Boot 后端
 │  └─ src/main/resources/
 │     ├─ db/migration/         Flyway 迁移脚本（结构与默认数据）
 │     └─ mapper/               MyBatis XML
 ├─ frontend/                   React 前端
-├─ docker-compose.yml          PostgreSQL
-├─ README.md                   英文项目说明（默认）
-├─ README.zh-CN.md             中文项目说明
-└─ README.ja.md                日文项目说明
+├─ docs/                       部署说明
+├─ Dockerfile                  前后端合并部署的镜像
+├─ docker-compose.yml          本地 PostgreSQL
+└─ start.cmd / start.ps1       Windows 一键启动
 ```
-
 
 ## 快速开始
 
@@ -116,6 +114,7 @@ sazare/
 
 ```powershell
 git clone https://github.com/simokuzure/sazare.git
+cd sazare
 ```
 
 ### 一键启动（Windows）
@@ -130,16 +129,9 @@ git clone https://github.com/simokuzure/sazare.git
 
 ```powershell
 docker compose up -d
-docker compose ps
 ```
 
-默认服务：
-
-| 服务 | 地址 | Compose 服务名 |
-| --- | --- | --- |
-| PostgreSQL | `localhost:5432` | `postgres` |
-
-停止基础服务：
+数据库地址为 `localhost:5432`。停止数据库：
 
 ```powershell
 docker compose down
@@ -165,12 +157,11 @@ $env:GOOGLE_AI_API_KEY = "你的 API Key"
 ```powershell
 $env:AI_PROVIDER = "openai"
 $env:OPENAI_API_KEY = "你的 OpenAI API Key"
-$env:OPENAI_MODEL = "gpt-6.1-sol"
 ```
 
 OpenAI 用于文本功能；语音转写和向量生成仍使用 Google。出题包含向量去重，需同时配置 `GOOGLE_AI_API_KEY`。
 
-语音输入通过 `.env` 中的 `SPEECH_TRANSCRIPTION_MODE` 切换：`live` 为实时转写（默认），`file` 为录音结束后上传。模型配置见 [`.env.example`](.env.example)。
+语音输入通过 `.env` 中的 `SPEECH_TRANSCRIPTION_MODE` 切换：`live` 为实时转写（默认），`file` 为录音结束后上传。各功能使用的模型可在 `.env` 中修改，见 [`.env.example`](.env.example)。
 
 `AI_PROVIDER` 默认为 `google`，设为 `mock` 可使用模拟实现。修改配置后重启后端；密钥仅存于后端环境，不提交到仓库。
 
@@ -197,3 +188,7 @@ npm.cmd run dev
 ```
 
 前端地址为 `http://localhost:5173`。Vite 会将 `/api` 请求代理到 `http://localhost:8080`。
+
+## 部署
+
+可部署到 Google Cloud Run，并使用 Neon 托管 PostgreSQL，步骤见[部署说明](docs/deploy-cloud-run.md)。
