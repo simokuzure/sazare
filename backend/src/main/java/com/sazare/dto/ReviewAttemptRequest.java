@@ -14,10 +14,13 @@ public record ReviewAttemptRequest(
         @Size(max = 2000, message = "answerText 长度不能超过 2000")
         String answerText,
 
-        boolean earlyReview
+        boolean earlyReview,
+
+        @Size(max = 64, message = "submissionId 长度不能超过 64")
+        String submissionId
 ) {
 
     public ReviewAttemptRequest(Long cycleQuestionId, String answerText) {
-        this(cycleQuestionId, answerText, false);
+        this(cycleQuestionId, answerText, false, null);
     }
 }

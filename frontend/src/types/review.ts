@@ -206,6 +206,7 @@ export type ReviewAttemptPayload = {
   cycleQuestionId: number
   answerText: string
   earlyReview?: boolean
+  submissionId: string
 }
 
 export type ReviewAttemptResult = {

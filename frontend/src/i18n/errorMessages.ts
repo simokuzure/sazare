@@ -109,7 +109,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   'sourceText 必须包含英文且不能包含中文': 'The source text must contain English without Chinese characters.',
   'sourceText 必须包含中文': 'The source text must contain Chinese characters.',
   '复习题英文必须是英文且不能包含中文': 'The review prompt must use English without Chinese characters.',
-  '纯日语纠错的复习题中文文本必须包含中文': 'The review prompt must contain Chinese characters.',
+  '复习题中文必须包含中文': 'The review prompt must contain Chinese characters.',
   '文章答案必须包含日语假名': 'The article answer must contain Japanese kana.',
   '目标日语表达必须包含日语假名': 'The target Japanese expression must contain Japanese kana.',
   '日语参考答案必须包含日语假名': 'The Japanese reference answer must contain Japanese kana.',

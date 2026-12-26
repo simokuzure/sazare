@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
+import { createSubmissionId } from '../api/reconnect'
 import {
   deleteReviewCard,
   fetchReviewCard,
@@ -27,6 +28,7 @@ import {
 import { dueText, emptyListText, formatDateTime, isDue, listModeDescription, listModeLabel } from '../components/review/reviewPresentation'
 import type { PageData, PracticeNotice } from '../types/api'
 import type {
+  ReviewAttemptPayload,
   ReviewAttemptResult,
   ReviewCard,
   ReviewCardDetail,
@@ -70,6 +72,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
   const [submittedQuestionSource, setSubmittedQuestionSource] = useState('')
   const [submittedQuestionContext, setSubmittedQuestionContext] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const pendingAttemptRef = useRef<ReviewAttemptPayload | null>(null)
   const [attemptResult, setAttemptResult] = useState<ReviewAttemptResult | null>(null)
   const [actionNotice, setActionNotice] = useState<PracticeNotice | null>(null)
   const [derivedGenerating, setDerivedGenerating] = useState(false)
@@ -248,15 +251,20 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       return
     }
 
-    const { sourceText: questionSource, contextText: questionContext } = detail.currentQuestion
+    const { cycleQuestionId, sourceText: questionSource, contextText: questionContext } = detail.currentQuestion
+    // 失败后原样再次提交时沿用同一标识，避免服务端已保存的作答被当成新作答。
+    const pending = pendingAttemptRef.current
+    const payload = pending?.cycleQuestionId === cycleQuestionId
+      && pending.answerText === normalizedAnswer
+      && pending.earlyReview === earlyReview
+      ? pending
+      : { cycleQuestionId, answerText: normalizedAnswer, earlyReview, submissionId: createSubmissionId() }
+    pendingAttemptRef.current = payload
     setSubmitting(true)
     setActionNotice(null)
     try {
-      const result = await submitReviewAttempt(selectedCardId, {
-        cycleQuestionId: detail.currentQuestion.cycleQuestionId,
-        answerText: normalizedAnswer,
-        earlyReview,
-      })
+      const result = await submitReviewAttempt(selectedCardId, payload)
+      pendingAttemptRef.current = null
       setSubmittedAnswer(normalizedAnswer)
       setSubmittedQuestionSource(questionSource)
       setSubmittedQuestionContext(questionContext)

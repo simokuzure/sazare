@@ -4,7 +4,7 @@
 
 > 言葉の海へ、今日もひとつ小石を
 
-A Japanese learning application designed for personal use in a local environment. It supports Chinese-to-Japanese and English-to-Japanese sentence and article translation, as well as Japanese proofreading. AI question generation, structured scoring, user confirmation, spaced repetition, and learning analytics form a complete learning loop.
+A Japanese learning application designed for personal use. It supports Chinese-to-Japanese and English-to-Japanese sentence and article translation, as well as Japanese proofreading. AI question generation, structured scoring, user confirmation, spaced repetition, and learning analytics form a complete learning loop.
 
 ## Interface
 
@@ -69,7 +69,7 @@ AI-generated output is always treated as unverified candidate data. Only error a
 
 ### Review and analytics
 
-- Review and confirm potential errors identified by AI, or manually save expressions you want to master as expression cards.
+- Review and confirm potential errors identified by AI, or save expressions you want to master as expression cards, using the whole sentence or just part of it as the prompt.
 - Review cards support review history, derived questions, soft deletion, and FSRS-6 scheduling with dynamic review targets.
 - View sentence, article, and Japanese proofreading results in a unified answer history.
 - Track the current streak, total study days, practice trends, score dimensions, card status, and review performance.
@@ -82,24 +82,22 @@ AI-generated output is always treated as unverified candidate data. Only error a
 | Frontend | React 19, TypeScript 5, Vite 7, Recharts 3, Oxlint |
 | Data | PostgreSQL 16, pgvector 0.8.6 |
 | Local development | Docker Compose, Windows PowerShell |
-| AI | Google Gemini API |
+| AI | Google Gemini API, OpenAI API |
 
 ## Project structure
 
 ```text
 sazare/
-├─ assets/
-│  └─ readme/                  README screenshot assets
-│     └─ en/                   English UI screenshots
+├─ assets/readme/              README screenshots
 ├─ backend/                    Spring Boot backend
 │  └─ src/main/resources/
 │     ├─ db/migration/         Flyway migrations (schema and default data)
 │     └─ mapper/               MyBatis XML files
 ├─ frontend/                   React frontend
-├─ docker-compose.yml          PostgreSQL
-├─ README.md                   English documentation (default)
-├─ README.zh-CN.md             Simplified Chinese documentation
-└─ README.ja.md                Japanese documentation
+├─ docs/                       Deployment guide
+├─ Dockerfile                  Single image serving the frontend and backend
+├─ docker-compose.yml          Local PostgreSQL
+└─ start.cmd / start.ps1       One-command startup on Windows
 ```
 
 ## Quick start
@@ -116,6 +114,7 @@ sazare/
 
 ```powershell
 git clone https://github.com/simokuzure/sazare.git
+cd sazare
 ```
 
 ### One-command startup (Windows)
@@ -130,16 +129,9 @@ Logs are saved in `.codex-tmp/start/`. Manual startup steps follow.
 
 ```powershell
 docker compose up -d
-docker compose ps
 ```
 
-Default services:
-
-| Service | Address | Compose service name |
-| --- | --- | --- |
-| PostgreSQL | `localhost:5432` | `postgres` |
-
-Stop the services:
+The database listens on `localhost:5432`. To stop it:
 
 ```powershell
 docker compose down
@@ -165,12 +157,11 @@ To use the official OpenAI API for text features:
 ```powershell
 $env:AI_PROVIDER = "openai"
 $env:OPENAI_API_KEY = "your OpenAI API key"
-$env:OPENAI_MODEL = "gpt-6.1-sol"
 ```
 
 OpenAI handles text features; speech transcription and embeddings still use Google. Question generation uses embedding-based deduplication and also requires `GOOGLE_AI_API_KEY`.
 
-For voice input, set `SPEECH_TRANSCRIPTION_MODE` in `.env` to `live` (default, streaming) or `file` (upload after recording). See [`.env.example`](.env.example) for model settings.
+For voice input, set `SPEECH_TRANSCRIPTION_MODE` in `.env` to `live` (default, streaming) or `file` (upload after recording). You can change the model for each feature in `.env`; see [`.env.example`](.env.example).
 
 `AI_PROVIDER` defaults to `google`; use `mock` for mock implementations. Restart the backend after configuration changes. Keep API keys in the backend environment and out of version control.
 
@@ -197,3 +188,7 @@ npm.cmd run dev
 ```
 
 The frontend is available at `http://localhost:5173`. Vite proxies `/api` requests to `http://localhost:8080`.
+
+## Deployment
+
+The application can run on Google Cloud Run with PostgreSQL hosted on Neon. See the [deployment guide](docs/deploy-cloud-run.md) (in Chinese).

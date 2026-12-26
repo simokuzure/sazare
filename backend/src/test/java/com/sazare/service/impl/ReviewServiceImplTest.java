@@ -46,6 +46,7 @@ import com.sazare.service.review.ReviewCycleStateService;
 import com.sazare.service.review.ReviewDerivedQuestionGenerator;
 import com.sazare.service.review.ReviewEntityLoader;
 import com.sazare.service.review.ReviewPracticeErrorRecorder;
+import com.sazare.service.review.ReviewSubmissionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,6 +65,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -274,6 +276,7 @@ class ReviewServiceImplTest {
                 cycleStateService,
                 cardScheduleService,
                 derivedQuestionGenerator,
+                new ReviewSubmissionService(Clock.systemUTC()),
                 transactionTemplate
         );
         service = new ReviewServiceImpl(
@@ -420,7 +423,7 @@ class ReviewServiceImplTest {
                 .thenReturn(progress(2, 1, 0, 1, 1, 0, 0));
 
         var result = service.submitReviewAttempt(
-                1L, new ReviewAttemptRequest(30L, "電車に間に合いました", true));
+                1L, new ReviewAttemptRequest(30L, "電車に間に合いました", true, null));
 
         ArgumentCaptor<LocalDateTime> dueAtCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
         ArgumentCaptor<LocalDateTime> reviewedAtCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
@@ -448,6 +451,24 @@ class ReviewServiceImplTest {
         assertThatThrownBy(() -> service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "答案")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("最近答错");
+    }
+
+    @Test
+    void resentSubmissionShouldReturnFirstResultAfterCardIsNoLongerDue() {
+        ReviewCard card = stubReadyAttempt("RETRY", "ORIGINAL", 0, 6);
+        when(scoringClient.scoreAnswer(any())).thenReturn("""
+                {"review":{"quality":2,"targetErrorResolved":false,"feedback":"目标错误仍存在。","scores":{"grammarVocabularyScore":80,"naturalFluencyScore":70,"scenarioAdaptationScore":90,"informationCompletenessScore":81},"errorAnalysis":[]}}
+                """);
+        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 0, 1, 0, 1, 0, 0));
+        ReviewAttemptRequest request = new ReviewAttemptRequest(30L, "電車を間に合いました", false, "submission-1");
+
+        var first = service.submitReviewAttempt(1L, request);
+        card.setDueAt(first.nextDueAt());
+        var resent = service.submitReviewAttempt(1L, request);
+
+        assertThat(resent).isEqualTo(first);
+        verify(scoringClient).scoreAnswer(any());
+        verify(attemptMapper).insertAttempt(any());
     }
 
     @Test

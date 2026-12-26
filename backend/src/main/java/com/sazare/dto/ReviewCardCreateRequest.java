@@ -13,6 +13,7 @@ import java.util.List;
  * @param alternativeExpressions 与目标说法等价的其他说法，作为参考答案
  * @param originalExpression     用户原来的说法，复习时写回它不算通过；未知时为空
  * @param contextText            使用语境；为空时沿用原题语境
+ * @param reviewSourceText       复习题面；为空时沿用原题或所选原句，纯日语纠错必填
  */
 public record ReviewCardCreateRequest(
         @NotBlank(message = "复习重点不能为空")

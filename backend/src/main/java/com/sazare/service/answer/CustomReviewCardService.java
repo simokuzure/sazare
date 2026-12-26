@@ -34,7 +34,6 @@ public class CustomReviewCardService {
     private static final String USER_ERROR_TYPE_STATUS_ACTIVE = "ACTIVE";
     private static final String DEFAULT_CORRECTION_REVIEW_LEVEL = "N3";
     private static final int DEFAULT_CORRECTION_REVIEW_DIFFICULTY = 3;
-    private static final int REVIEW_SOURCE_TEXT_MAX_LENGTH = 1000;
     private static final String UNSPECIFIED_CONTEXT = "未指定具体语境。";
     private static final String UNSPECIFIED_CONTEXT_EN = "No specific context.";
     private static final Pattern JAPANESE_KANA_PATTERN = Pattern.compile("[\\p{IsHiragana}\\p{IsKatakana}]");
@@ -113,28 +112,37 @@ public class CustomReviewCardService {
     }
 
     /**
-     * 复习题原文来源：纯日语纠错取用户填写的文本，文章题取用户选择的原句，短句题沿用原题。
+     * 想掌握的说法可能只对应原句的一部分，因此优先使用用户填写的题面；未填写时沿用原题，纯日语纠错没有原题，必须填写。
      */
     private String resolveReviewSource(
             Question question,
             String learningMode,
             ReviewCardCreateRequest request
     ) {
+        String customSourceText = trimToNull(request.reviewSourceText());
         if (question == null) {
-            String sourceText = requireText(request.reviewSourceText(), "纯日语纠错必须填写复习题中文");
-            TranslationDirection direction = TranslationDirection.fromLearningMode(learningMode);
-            boolean invalidLanguage = direction == TranslationDirection.ZH_TO_JA
-                    ? !HAN_PATTERN.matcher(sourceText).find()
-                    : HAN_PATTERN.matcher(sourceText).find();
-            if (sourceText.length() > REVIEW_SOURCE_TEXT_MAX_LENGTH || invalidLanguage) {
-                String message = direction == TranslationDirection.ZH_TO_JA
-                        ? "纯日语纠错的复习题中文文本必须包含中文"
-                        : "复习题英文必须是英文且不能包含中文";
-                throw new BusinessException(ErrorCode.PARAM_ERROR, message);
-            }
-            return sourceText;
+            return requireSourceLanguage(
+                    requireText(customSourceText, "纯日语纠错必须填写复习题中文"), learningMode);
         }
+        String originalSourceText = resolveOriginalSource(question, request);
+        return customSourceText == null
+                ? originalSourceText
+                : requireSourceLanguage(customSourceText, learningMode);
+    }
 
+    private String requireSourceLanguage(String sourceText, String learningMode) {
+        TranslationDirection direction = TranslationDirection.fromLearningMode(learningMode);
+        boolean containsHan = HAN_PATTERN.matcher(sourceText).find();
+        if (direction == TranslationDirection.ZH_TO_JA && !containsHan) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "复习题中文必须包含中文");
+        }
+        if (direction == TranslationDirection.EN_TO_JA && containsHan) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "复习题英文必须是英文且不能包含中文");
+        }
+        return sourceText;
+    }
+
+    private String resolveOriginalSource(Question question, ReviewCardCreateRequest request) {
         TranslationDirection direction = TranslationDirection.fromQuestionType(question.getQuestionType());
         if (direction.isArticle(question.getQuestionType())) {
             if (request.sourceSegmentIndex() == null) {

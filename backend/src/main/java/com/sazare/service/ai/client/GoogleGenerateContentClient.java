@@ -22,8 +22,8 @@ public final class GoogleGenerateContentClient {
     public static final String JSON_CONTENT_TYPE = "application/json";
     private static final int MAX_UNAVAILABLE_RETRIES = 2;
     private static final long INITIAL_RETRY_DELAY_MILLIS = 2_000;
-    private static final List<String> FLASH_MODELS = List.of(
-            "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"
+    private static final List<String> FALLBACK_MODELS = List.of(
+            "gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"
     );
 
     private final AiProperties.Google properties;
@@ -135,8 +135,8 @@ public final class GoogleGenerateContentClient {
         }
         List<String> models = new ArrayList<>();
         models.add(model);
-        if (FLASH_MODELS.contains(model)) {
-            for (String fallback : FLASH_MODELS) {
+        if (FALLBACK_MODELS.contains(model)) {
+            for (String fallback : FALLBACK_MODELS) {
                 if (!fallback.equals(model)) {
                     models.add(fallback);
                 }
@@ -162,7 +162,7 @@ public final class GoogleGenerateContentClient {
             if (response.statusCode() != 429 || !candidates.hasNext()) {
                 return response;
             }
-            log.warn("Google AI 模型额度受限，尝试下一个 Flash 模型: model={}, status=429", candidate);
+            log.warn("Google AI 模型额度受限，尝试下一个备用模型: model={}, status=429", candidate);
             candidate = candidates.next();
         }
     }

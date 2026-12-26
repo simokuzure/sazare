@@ -50,7 +50,7 @@ ai:
       api-key: ${OPENAI_API_KEY:}
       base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     google:
-      model: ${GOOGLE_AI_MODEL:gemini-3.8-flash}
+      model: ${GOOGLE_AI_MODEL:gemini-helium}
       # file 模式使用 transcription-model；live 模式使用 live-transcription-model。
       transcription-model: ${GOOGLE_AI_TRANSCRIPTION_MODEL:gemini-3.5-transcribe}
       live-transcription-model: ${GOOGLE_AI_LIVE_TRANSCRIPTION_MODEL:gemini-3.5-transcribe-live}

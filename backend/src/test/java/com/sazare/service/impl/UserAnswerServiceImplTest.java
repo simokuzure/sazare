@@ -602,6 +602,50 @@ class UserAnswerServiceImplTest {
     }
 
     @Test
+    void createReviewCardShouldUseEditedSourceTextAndKeepOriginalTags() {
+        stubExpressionCardCreation();
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+        Tag sourceTag = sceneTag();
+        when(tagMapper.selectEnabledTagsByQuestionId(100L)).thenReturn(List.of(sourceTag));
+
+        userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "散步的说法", "公園を散歩する", null, " 去公园散步 "));
+
+        ArgumentCaptor<Question> questionCaptor = ArgumentCaptor.forClass(Question.class);
+        verify(questionMapper).insertQuestion(questionCaptor.capture());
+        assertThat(questionCaptor.getValue().getSourceText()).isEqualTo("去公园散步");
+        verify(questionTagMapper).insertQuestionTag(500L, sourceTag.getId());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void createReviewCardShouldUseEditedArticleSegment() {
+        stubExpressionCardCreation();
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+        when(questionMapper.selectQuestionById(100L)).thenReturn(articleQuestion());
+
+        userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "表达愉快", "楽しく過ごしました。", 1, "我们过得很愉快。"));
+
+        ArgumentCaptor<Question> questionCaptor = ArgumentCaptor.forClass(Question.class);
+        verify(questionMapper).insertQuestion(questionCaptor.capture());
+        assertThat(questionCaptor.getValue().getSourceText()).isEqualTo("我们过得很愉快。");
+    }
+
+    @Test
+    void createReviewCardShouldRejectEditedSourceTextWithoutChinese() {
+        when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(localUser());
+        when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
+
+        assertThatThrownBy(() -> userAnswerService.createReviewCard(10L, new ReviewCardCreateRequest(
+                "散步的说法", "公園を散歩する", null, "walk in the park")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("复习题中文必须包含中文");
+
+        verify(userErrorTypeMapper, never()).insertUserErrorType(any());
+    }
+
+    @Test
     void createReviewCardShouldRejectTargetSameAsOriginalExpression() {
         when(userMapper.selectEnabledUserByCode("LOCAL_DEFAULT")).thenReturn(localUser());
         when(userAnswerMapper.selectActiveUserAnswerById(1L, 10L)).thenReturn(reviewedUserAnswer());
@@ -764,7 +808,7 @@ class UserAnswerServiceImplTest {
                 10L,
                 new ReviewCardCreateRequest("练习自然表达", "自然な表現です。", null, "ありがとう")
         )).isInstanceOf(BusinessException.class)
-                .hasMessageContaining("中文文本");
+                .hasMessageContaining("复习题中文必须包含中文");
 
         verify(userErrorTypeMapper, never()).insertUserErrorType(any());
     }

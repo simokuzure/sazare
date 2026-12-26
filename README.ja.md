@@ -4,7 +4,7 @@
 
 > 言葉の海へ、今日もひとつ小石を
 
-個人がローカル環境で利用するための日本語学習アプリケーションです。中国語・英語から日本語への短文／文章翻訳と、日本語文の添削に対応しています。AIによる問題生成、構造化された採点、ユーザーによる確認、間隔反復学習、学習分析を一連の学習サイクルとしてつなぎます。
+個人利用向けの日本語学習アプリケーションです。中国語・英語から日本語への短文／文章翻訳と、日本語文の添削に対応しています。AIによる問題生成、構造化された採点、ユーザーによる確認、間隔反復学習、学習分析を一連の学習サイクルとしてつなぎます。
 
 ## 画面イメージ
 
@@ -57,6 +57,7 @@ AIの出力は常に未検証の候補データとして扱います。ユーザ
 - 日本語文を添削し、全文の修正版、項目別スコア、エラー候補、修正提案を提示します。
 - Markdown 形式のチャット履歴をインポートし、AI が分析したエラーや表現の改善案を確認して復習カードに保存できます。
 - 採点結果では、総合スコア、項目別評価、エラー分析、推奨表現、参考解答を確認できます。
+- 同じ内容を伝える別の自然な言い方や、カジュアル・丁寧・フォーマルな言い方を確認し、復習カードに保存できます。
 - 音声入力で録音を日本語のテキストに変換し、編集してから送信できます。
 
 ### AIと問題管理
@@ -68,7 +69,7 @@ AIの出力は常に未検証の候補データとして扱います。ユーザ
 
 ### 復習と学習分析
 
-- AIが検出したエラー候補を確認して保存できるほか、改善したい表現を手動で記録できます。
+- AIが検出したエラー候補を確認して保存できるほか、身につけたい表現を表現カードとして保存できます。問題文は文全体でも一部だけでもかまいません。
 - 復習カードは、復習履歴、派生問題の生成、論理削除、動的な復習目標を組み合わせたFSRS-6スケジューリングに対応します。
 - 短文、文章、日本語添削の結果を解答履歴で一元的に確認できます。
 - 連続学習日数、累計学習日数、練習傾向、採点項目、カード状態、復習実績を確認できます。
@@ -81,24 +82,22 @@ AIの出力は常に未検証の候補データとして扱います。ユーザ
 | フロントエンド | React 19、TypeScript 5、Vite 7、Recharts 3、Oxlint |
 | データ | PostgreSQL 16、pgvector 0.8.6 |
 | ローカル開発 | Docker Compose、Windows PowerShell |
-| AI | Google Gemini API |
+| AI | Google Gemini API、OpenAI API |
 
 ## プロジェクト構成
 
 ```text
 sazare/
-├─ assets/
-│  └─ readme/                  README用スクリーンショット
-│     └─ en/                   英語表示のスクリーンショット
+├─ assets/readme/              README用スクリーンショット
 ├─ backend/                    Spring Bootバックエンド
 │  └─ src/main/resources/
 │     ├─ db/migration/         Flywayマイグレーション（スキーマと初期データ）
 │     └─ mapper/               MyBatis XMLファイル
 ├─ frontend/                   Reactフロントエンド
-├─ docker-compose.yml          PostgreSQL
-├─ README.md                   英語ドキュメント（デフォルト）
-├─ README.zh-CN.md             中国語ドキュメント
-└─ README.ja.md                日本語ドキュメント
+├─ docs/                       デプロイ手順
+├─ Dockerfile                  フロントエンドとバックエンドをまとめたイメージ
+├─ docker-compose.yml          ローカル用 PostgreSQL
+└─ start.cmd / start.ps1       Windows 用の一括起動
 ```
 
 ## クイックスタート
@@ -115,6 +114,7 @@ sazare/
 
 ```powershell
 git clone https://github.com/simokuzure/sazare.git
+cd sazare
 ```
 
 ### 一括起動（Windows）
@@ -129,16 +129,9 @@ git clone https://github.com/simokuzure/sazare.git
 
 ```powershell
 docker compose up -d
-docker compose ps
 ```
 
-デフォルトのサービス：
-
-| サービス | アドレス | Compose サービス名 |
-| --- | --- | --- |
-| PostgreSQL | `localhost:5432` | `postgres` |
-
-サービスを停止するには、次のコマンドを実行します。
+データベースのアドレスは `localhost:5432` です。停止するには、次のコマンドを実行します。
 
 ```powershell
 docker compose down
@@ -164,12 +157,11 @@ $env:GOOGLE_AI_API_KEY = "your API key"
 ```powershell
 $env:AI_PROVIDER = "openai"
 $env:OPENAI_API_KEY = "your OpenAI API key"
-$env:OPENAI_MODEL = "gpt-6.1-sol"
 ```
 
 OpenAI はテキスト機能を担当し、音声文字起こしと埋め込みは引き続き Google を使用します。問題生成には埋め込みによる重複判定があるため、`GOOGLE_AI_API_KEY` も必要です。
 
-音声入力は `.env` の `SPEECH_TRANSCRIPTION_MODE` で切り替えます。`live` はリアルタイム文字起こし（デフォルト）、`file` は録音終了後のアップロード方式です。モデル設定は [`.env.example`](.env.example) を参照してください。
+音声入力は `.env` の `SPEECH_TRANSCRIPTION_MODE` で切り替えます。`live` はリアルタイム文字起こし（デフォルト）、`file` は録音終了後のアップロード方式です。各機能で使うモデルは `.env` で変更できます。[`.env.example`](.env.example) を参照してください。
 
 `AI_PROVIDER` のデフォルトは `google` で、`mock` は模擬実装を使用します。設定変更後はバックエンドを再起動してください。API キーはバックエンドの環境にのみ設定し、リポジトリには含めないでください。
 
@@ -196,3 +188,7 @@ npm.cmd run dev
 ```
 
 フロントエンドは `http://localhost:5173` で利用できます。Vite は `/api` へのリクエストを `http://localhost:8080` にプロキシします。
+
+## デプロイ
+
+Google Cloud Run と、Neon でホストする PostgreSQL の構成でデプロイできます。手順は[デプロイガイド](docs/deploy-cloud-run.md)（中国語）を参照してください。

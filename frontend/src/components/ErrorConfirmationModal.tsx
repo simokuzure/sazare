@@ -41,11 +41,15 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
   const [originalExpression, setOriginalExpression] = useState(initialOriginalExpression)
   const [contextText, setContextText] = useState(initialContextText)
   const [sourceSegmentIndex, setSourceSegmentIndex] = useState('')
-  const [reviewSourceText, setReviewSourceText] = useState('')
+  const initialSourceText = reviewCardSource.kind === 'FIXED' ? reviewCardSource.sourceText : ''
+  const [reviewSourceText, setReviewSourceText] = useState(initialSourceText)
   const [customNotice, setCustomNotice] = useState<PracticeNotice | null>(null)
-  const articleReferenceText = reviewCardSource.kind === 'ARTICLE' && sourceSegmentIndex
-    ? reviewCardSource.segments.find((item) => item.index === Number(sourceSegmentIndex))?.referenceText
-    : null
+  const selectedSegment = reviewCardSource.kind === 'ARTICLE' && sourceSegmentIndex
+    ? reviewCardSource.segments.find((item) => item.index === Number(sourceSegmentIndex))
+    : undefined
+  const articleReferenceText = selectedSegment?.referenceText
+  const defaultSourceText = selectedSegment?.text ?? initialSourceText
+  const sourceTextChanged = reviewSourceText.trim() !== defaultSourceText.trim()
   const visibleRecommendedExpressions = [...new Set(
     (reviewCardSource.kind === 'ARTICLE' ? [articleReferenceText ?? ''] : recommendedExpressions)
       .map((item) => item.trim())
@@ -101,13 +105,15 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
     setOriginalExpression(initialOriginalExpression)
     setContextText(initialContextText)
     setSourceSegmentIndex('')
-    setReviewSourceText('')
+    setReviewSourceText(initialSourceText)
   }
 
   function selectSourceSegment(value: string) {
     setSourceSegmentIndex(value)
     if (reviewCardSource.kind !== 'ARTICLE') return
-    setOriginalExpression(reviewCardSource.segments.find((item) => String(item.index) === value)?.answerExcerpt ?? '')
+    const segment = reviewCardSource.segments.find((item) => String(item.index) === value)
+    setOriginalExpression(segment?.answerExcerpt ?? '')
+    setReviewSourceText(segment?.text ?? '')
   }
 
   function cancelCustomEditing() {
@@ -128,8 +134,8 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
       setCustomNotice({ kind: 'error', title: text('请选择中文原句', 'Select a source sentence'), message: text('文章复习卡片必须绑定一条中文原句。', 'An article review card must be linked to one English source sentence.') })
       return false
     }
-    if (reviewCardSource.kind === 'CORRECTION' && !reviewSourceText.trim()) {
-      setCustomNotice({ kind: 'error', title: text('请填写复习题中文', 'Enter the review prompt'), message: text('纯日语纠错需要提供中译日复习题面。', 'Add an English prompt for this review card.') })
+    if (!reviewSourceText.trim()) {
+      setCustomNotice({ kind: 'error', title: text('请填写复习题中文', 'Enter the review prompt'), message: text('复习时会根据这段中文写出日语。', 'You will translate this English prompt into Japanese during review.') })
       return false
     }
     return true
@@ -145,7 +151,7 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
         originalExpression: originalExpression.trim(),
         contextText: contextText.trim(),
         ...(reviewCardSource.kind === 'ARTICLE' ? { sourceSegmentIndex: Number(sourceSegmentIndex) } : {}),
-        ...(reviewCardSource.kind === 'CORRECTION' ? { reviewSourceText: reviewSourceText.trim() } : {}),
+        ...(sourceTextChanged ? { reviewSourceText: reviewSourceText.trim() } : {}),
       })
       onCustomSaved?.(card)
       return true
@@ -203,11 +209,11 @@ export default function ErrorConfirmationModal({ analyses, candidates, userError
             </div>
             <p className="error-confirmation-hint">{text('记录想掌握的说法，复习时练习主动用出来；写回原来的说法不算通过。', 'Save a phrasing you want to master. Repeating your original phrasing will not count as a pass.')}</p>
             <label><span>{text('复习重点', 'Review focus')}</span><input value={customName} maxLength={128} disabled={busy} onChange={(event) => setCustomName(event.target.value)} /></label>
-            {reviewCardSource.kind === 'FIXED' ? <label><span>{text('复习题中文', 'Review source')}</span><textarea value={reviewCardSource.sourceText} readOnly /></label> : null}
             {reviewCardSource.kind === 'ARTICLE' ? <label><span>{text('选择中文原句', 'Select an English source sentence')}</span><select value={sourceSegmentIndex} disabled={busy} onChange={(event) => selectSourceSegment(event.target.value)}><option value="">{text('请选择', 'Select')}</option>{reviewCardSource.segments.map((segment) => <option key={segment.index} value={segment.index}>{text(`第 ${segment.index + 1} 句：`, `Sentence ${segment.index + 1}: `)}{segment.text}</option>)}</select></label> : null}
-            {reviewCardSource.kind === 'CORRECTION' ? <label><span>{text('复习题中文', 'Review source')}</span><textarea value={reviewSourceText} maxLength={1000} disabled={busy} placeholder={text('输入用于中译日复习的中文题面', 'Enter an English prompt for English-to-Japanese review')} onChange={(event) => setReviewSourceText(event.target.value)} /></label> : null}
+            {reviewCardSource.kind !== 'ARTICLE' || sourceSegmentIndex ? <label><span>{text('复习题中文', 'Review source')}</span><textarea value={reviewSourceText} maxLength={1000} disabled={busy} placeholder={text('输入用于中译日复习的中文题面', 'Enter an English prompt for English-to-Japanese review')} onChange={(event) => setReviewSourceText(event.target.value)} /></label> : null}
+            {reviewCardSource.kind !== 'CORRECTION' && sourceTextChanged && originalExpression.trim() ? <p className="error-confirmation-hint">{text('题面已修改，请让下面“原来的说法”也只保留对应的部分。', 'The review source has changed. Trim the original phrasing below to match it.')}</p> : null}
             {visibleRecommendedExpressions.length > 0 ? <div className="custom-review-recommendations"><span>{reviewCardSource.kind === 'ARTICLE' ? text('所选原句的日语翻译答案', 'Japanese answer for the selected source sentence') : text('推荐日语表达', 'Recommended Japanese expressions')}</span><ul>{visibleRecommendedExpressions.map((expression) => <li key={expression} lang="ja">{expression}</li>)}</ul></div> : null}
-            <label><span>{text('目标日语表达', 'Target Japanese expression')}</span><textarea lang="ja" value={targetExpression} maxLength={2000} disabled={busy} placeholder={text('输入希望掌握的完整日语表达', 'Enter the complete Japanese expression to learn')} onChange={(event) => setTargetExpression(event.target.value)} /></label>
+            <label><span>{text('目标日语表达', 'Target Japanese expression')}</span><textarea lang="ja" value={targetExpression} maxLength={2000} disabled={busy} placeholder={text('输入与复习题中文对应的日语表达', 'Enter the Japanese expression that matches the review source')} onChange={(event) => setTargetExpression(event.target.value)} /></label>
             <label><span>{text('原来的说法（选填）', 'Original phrasing (optional)')}</span><textarea lang="ja" value={originalExpression} maxLength={5000} disabled={busy} onChange={(event) => setOriginalExpression(event.target.value)} /></label>
             <label><span>{text('使用语境（选填）', 'Context (optional)')}</span><textarea value={contextText} maxLength={1000} disabled={busy} placeholder={text('说明说话对象和场合；不填时只判断是否自然', 'Describe the listener and situation. If blank, only naturalness is judged.')} onChange={(event) => setContextText(event.target.value)} /></label>
             <div className="custom-review-card-actions"><button type="button" disabled={busy} onClick={cancelCustomEditing}>{text('取消添加表达卡片', 'Cancel')}</button></div>
