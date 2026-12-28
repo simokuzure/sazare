@@ -423,8 +423,10 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
         </section>
 
         <section className={selectedQuestion ? 'surface question-panel' : 'surface question-panel is-empty'} aria-label={text('题目预览', 'Question preview')}>
-          <div className="section-title"><span className="label">{text('题目预览', 'Preview')}</span><strong>{selectedQuestion ? text(`题目 #${selectedQuestion.id}`, `Question #${selectedQuestion.id}`) : text('尚未选择题目', 'No question yet')}</strong></div>
-          {generatedQuestions.length > 1 ? <div className="question-selector" aria-label={text('题目选择', 'Question selection')}>{generatedQuestions.map((question, index) => <button key={question.id} type="button" className={selectedQuestionIndex === index ? 'is-selected' : ''} onClick={() => handleSelectQuestion(index)}>{index + 1}</button>)}</div> : null}
+          <div className="section-title question-heading">
+            <div><span className="label">{text('题目预览', 'Preview')}</span><strong>{selectedQuestion ? text(`题目 #${selectedQuestion.id}`, `Question #${selectedQuestion.id}`) : text('尚未选择题目', 'No question yet')}</strong></div>
+            {generatedQuestions.length > 1 ? <div className="question-selector" role="group" aria-label={text('题目选择', 'Question selection')}>{generatedQuestions.map((question, index) => <button key={question.id} type="button" className={selectedQuestionIndex === index ? 'is-selected' : ''} aria-pressed={selectedQuestionIndex === index} onClick={() => handleSelectQuestion(index)}>{index + 1}</button>)}</div> : null}
+          </div>
           {selectedQuestion ? null : <Illustration name="empty-practice-sentence" className="question-empty-illustration" />}
           <dl className="question-details">
             <div><dt>{text('中文原文', 'Source')}</dt><dd>{selectedQuestion?.sourceText ?? text('暂无题目', 'No question')}</dd></div>

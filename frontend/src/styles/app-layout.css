@@ -531,8 +531,18 @@
   margin-top: 0;
 }
 
-.question-panel > .section-title:first-child + .question-selector {
-  padding-block: var(--space-3);
+.question-panel > .question-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Outranks the nested .section-title > div grid in snow-decor.css */
+html .workspace .question-heading > .question-selector {
+  display: flex;
+  gap: 6px;
 }
 
 .article-segment-list li {
