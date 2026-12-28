@@ -2,6 +2,7 @@ package com.sazare.service.ai.validation;
 
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.AiAnswerScoresDTO;
+import com.sazare.dto.AiExpressionVariantsDTO;
 import com.sazare.dto.AiQuestionAnswerDTO;
 import com.sazare.dto.AiReviewDTO;
 import com.sazare.dto.AiReviewGeneratedQuestionDTO;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +42,10 @@ public class ReviewAiResponseValidator {
         JsonNode root = parseRoot(content, "复习评分");
         requireOnlyFields(root, List.of("review"), "复习评分 JSON 顶层");
         JsonNode reviewNode = root.get("review");
+        // “换个说法”单独宽松解析，格式错误时只丢弃这一部分，不影响评分。
+        JsonNode variantsNode = reviewNode instanceof ObjectNode reviewObject
+                ? reviewObject.remove("expressionVariants")
+                : null;
         requireOnlyFields(reviewNode,
                 List.of("quality", "targetErrorResolved", "feedback", "scores", "errorAnalysis"),
                 "复习评分 review");
@@ -60,10 +66,18 @@ public class ReviewAiResponseValidator {
         try {
             AiReviewDTO review = objectMapper.treeToValue(root, AiReviewScoringResponseDTO.class).review();
             validateReview(review, errorTypesByCode, answerText);
-            return review;
+            return review.targetErrorResolved()
+                    ? withVariants(review, AiExpressionVariantsParser.parse(variantsNode, answerText))
+                    : review;
         } catch (JacksonException exception) {
             throw invalid("复习评分输出不是合法 JSON");
         }
+    }
+
+    private AiReviewDTO withVariants(AiReviewDTO review, AiExpressionVariantsDTO variants) {
+        return new AiReviewDTO(
+                review.quality(), review.targetErrorResolved(), review.feedback(), review.scores(),
+                review.errorAnalysis(), variants);
     }
 
     public AiReviewGeneratedQuestionDTO parseQuestion(

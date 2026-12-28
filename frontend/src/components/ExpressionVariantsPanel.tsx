@@ -3,7 +3,6 @@ import { getErrorMessage } from '../api/client'
 import { createReviewCard } from '../api/userErrorApi'
 import { useLanguage } from '../i18n/LanguageContext'
 import type { PracticeNotice } from '../types/api'
-import type { Question } from '../types/question'
 import type { ExpressionVariants, Politeness } from '../types/review'
 import type { ReviewCardCreatePayload } from '../types/userError'
 import StatusNotice from './StatusNotice'
@@ -30,9 +29,9 @@ function isSameExpression(left: string, right: string) {
   return left.replace(NON_WORD_PATTERN, '') === right.replace(NON_WORD_PATTERN, '')
 }
 
-export default function ExpressionVariantsPanel({ variants, question, userAnswerId, answerText, saved, onSaved }: {
+export default function ExpressionVariantsPanel({ variants, sourceText, userAnswerId, answerText, saved, onSaved }: {
   variants: ExpressionVariants
-  question: Question
+  sourceText: string
   userAnswerId: number
   answerText: string
   saved: SavedExpressions
@@ -71,7 +70,7 @@ export default function ExpressionVariantsPanel({ variants, question, userAnswer
   function buildPayload(row: VariantRow): ReviewCardCreatePayload {
     const suffix = row.audience ? text(`（对${row.audience}）`, ` (to: ${row.audience})`) : ''
     return {
-      name: question.sourceText.slice(0, Math.max(0, CARD_NAME_MAX_LENGTH - suffix.length)) + suffix.slice(0, CARD_NAME_MAX_LENGTH),
+      name: sourceText.slice(0, Math.max(0, CARD_NAME_MAX_LENGTH - suffix.length)) + suffix.slice(0, CARD_NAME_MAX_LENGTH),
       targetExpression: row.expression,
       originalExpression: answerText,
       ...(row.contextText ? { contextText: row.contextText } : {}),

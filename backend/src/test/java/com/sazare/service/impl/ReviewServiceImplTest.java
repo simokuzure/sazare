@@ -51,11 +51,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -118,8 +115,6 @@ class ReviewServiceImplTest {
                 {"review":{"quality":4,"targetErrorResolved":true,"feedback":"目标错误已解决。","scores":{"grammarVocabularyScore":88,"naturalFluencyScore":86,"scenarioAdaptationScore":90,"informationCompletenessScore":92},"errorAnalysis":[]}}
                 """);
         when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 1, 0, 0, 0, 1, 0));
-        when(questionClient.generateQuestion(any(), any(), any())).thenThrow(new BusinessException(
-                com.sazare.exception.ErrorCode.BUSINESS_ERROR, "测试不生成衍生题"));
 
         var result = service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "電車に間に合いました"));
 
@@ -129,6 +124,24 @@ class ReviewServiceImplTest {
         verify(cycleMapper).updateProgress(eq(20L), eq(6), eq(successes + 1), eq(1), any(), any());
         verify(attemptMapper).insertAttempt(argThat(attempt -> attempt.getFsrsRating() == 3
                 && attempt.getFsrsStabilityAfter() != null && attempt.getFsrsDifficultyAfter() != null));
+    }
+
+    @Test
+    void passedAttemptShouldReturnExpressionVariantsWithoutChangingScore() {
+        stubReadyAttempt("RETRY", "ORIGINAL", 0, 6);
+        when(scoringClient.scoreAnswer(any())).thenReturn("""
+                {"review":{"quality":4,"targetErrorResolved":true,"feedback":"目标错误已解决。","scores":{"grammarVocabularyScore":88,"naturalFluencyScore":86,"scenarioAdaptationScore":90,"informationCompletenessScore":92},"errorAnalysis":[],"expressionVariants":{"answerNatural":true,"answerPoliteness":"POLITE","questionPoliteness":"POLITE","questionAudience":"同事","alternatives":[{"expression":"なんとか電車に乗れました","note":"强调费了一番功夫才赶上。"}],"politenessLevels":[{"politeness":"CASUAL","expression":"電車に間に合ったよ","audience":"朋友","contextText":"和朋友聊天。"}]}}}
+                """);
+        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 1, 0, 0, 0, 1, 0));
+
+        var result = service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "電車に間に合いました"));
+
+        assertThat(result.totalScore()).isEqualByComparingTo("89");
+        assertThat(result.expressionVariants().answerNatural()).isTrue();
+        assertThat(result.expressionVariants().politenessLevels()).extracting("expression", "current")
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("電車に間に合ったよ", false),
+                        org.assertj.core.groups.Tuple.tuple("なんとか電車に乗れました", true));
     }
 
     @Test
@@ -275,7 +288,6 @@ class ReviewServiceImplTest {
                 ),
                 cycleStateService,
                 cardScheduleService,
-                derivedQuestionGenerator,
                 new ReviewSubmissionService(Clock.systemUTC()),
                 transactionTemplate
         );
@@ -581,28 +593,17 @@ class ReviewServiceImplTest {
     }
 
     @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void generationFailureAfterPassShouldKeepAttemptAndReturnFailedStatus(CapturedOutput output) {
+    void passedAttemptShouldReturnPendingWithoutWaitingForDerivedQuestion() {
         stubReadyAttempt("RETRY", "ORIGINAL", 0, 4);
         when(scoringClient.scoreAnswer(any())).thenReturn("""
                 {"review":{"quality":4,"targetErrorResolved":true,"feedback":"目标错误已解决。","scores":{"grammarVocabularyScore":88,"naturalFluencyScore":86,"scenarioAdaptationScore":90,"informationCompletenessScore":92},"errorAnalysis":[]}}
                 """);
-        ReviewCycleProgressRow progress = progress(1, 1, 0, 0, 0, 0, 0);
-        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress);
-        when(cycleQuestionMapper.selectAllByCycleId(20L)).thenReturn(List.of(cycleQuestion("PASSED", "ORIGINAL", 1)));
-        when(questionMapper.selectQuestionsByIds(any())).thenReturn(List.of(question()));
-        when(answerMapper.selectActiveAnswersByQuestionIds(any())).thenReturn(List.of(answer()));
-        when(questionClient.generateQuestion(any(), any(), any())).thenThrow(new BusinessException(
-                com.sazare.exception.ErrorCode.BUSINESS_ERROR, "生成失败"));
+        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 1, 0, 0, 0, 0, 0));
 
         var result = service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "電車に間に合いました"));
 
-        assertThat(result.derivedGenerationStatus()).isEqualTo("FAILED");
-        assertThat(output.getOut())
-                .contains("复习衍生题生成失败")
-                .contains("cardId=1")
-                .contains("cycleId=20")
-                .contains("生成失败");
+        assertThat(result.derivedGenerationStatus()).isEqualTo("PENDING");
+        verify(questionClient, never()).generateQuestion(any(), any(), any());
         verify(attemptMapper).insertAttempt(any());
         verify(userAnswerMapper).updateReviewed(
                 eq(40L), eq(88), eq(86), eq(90), eq(92), eq(new BigDecimal("89.00")),

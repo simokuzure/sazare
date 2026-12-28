@@ -498,7 +498,7 @@ export default function ShortSentencePractice({ active = true, initialQuestion =
                 {selectedQuestion && answerReview.expressionVariants ? <ExpressionVariantsPanel
                   key={answerReview.userAnswerId}
                   variants={answerReview.expressionVariants}
-                  question={selectedQuestion}
+                  sourceText={selectedQuestion.sourceText}
                   userAnswerId={answerReview.userAnswerId}
                   answerText={answerText}
                   saved={savedExpressions}

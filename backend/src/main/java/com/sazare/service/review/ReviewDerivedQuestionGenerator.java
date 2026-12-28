@@ -1,6 +1,5 @@
 package com.sazare.service.review;
 
-import com.sazare.dto.ReviewCycleProgressRow;
 import com.sazare.entity.ErrorType;
 import com.sazare.entity.ReviewCard;
 import com.sazare.entity.ReviewCycle;
@@ -46,26 +45,10 @@ public class ReviewDerivedQuestionGenerator {
         DerivedGenerationContext context = transactionTemplate.execute(status -> loadContext(cardId));
         PreparedDerivedQuestion prepared = derivedQuestionService.prepare(
                 context.cycle(), context.userErrorType(), context.errorType());
-        DerivedQuestionWriteResult result = transactionTemplate.execute(status -> savePrepared(
+        GeneratedQuestionIds ids = transactionTemplate.execute(status -> savePrepared(
                 context.card().getId(), context.user().getId(), context.cycle().getId(), prepared));
         return new ReviewDerivedQuestionGenerationVO(
-                result.ids().questionId(), result.ids().cycleQuestionId(), GENERATION_SUCCEEDED);
-    }
-
-    /**
-     * 复习作答后周期需要衍生题时调用，返回生成后的最新进度。
-     */
-    public ReviewCycleProgressRow generateForCycle(
-            Long cardId,
-            Long userId,
-            ReviewCycle cycle,
-            UserErrorType userErrorType,
-            ErrorType errorType
-    ) {
-        PreparedDerivedQuestion prepared = derivedQuestionService.prepare(cycle, userErrorType, errorType);
-        DerivedQuestionWriteResult result = transactionTemplate.execute(
-                status -> savePrepared(cardId, userId, cycle.getId(), prepared));
-        return result.progress();
+                ids.questionId(), ids.cycleQuestionId(), GENERATION_SUCCEEDED);
     }
 
     private DerivedGenerationContext loadContext(Long cardId) {
@@ -83,7 +66,7 @@ public class ReviewDerivedQuestionGenerator {
         return new DerivedGenerationContext(user, card, cycle, userErrorType, errorType);
     }
 
-    private DerivedQuestionWriteResult savePrepared(
+    private GeneratedQuestionIds savePrepared(
             Long cardId,
             Long userId,
             Long expectedCycleId,
@@ -99,8 +82,7 @@ public class ReviewDerivedQuestionGenerator {
             throw business("复习周期已变化，当前不需要生成衍生题");
         }
 
-        GeneratedQuestionIds ids = derivedQuestionService.save(cycle, prepared, LocalDateTime.now());
-        return new DerivedQuestionWriteResult(ids, cycleStateService.loadProgress(cycle));
+        return derivedQuestionService.save(cycle, prepared, LocalDateTime.now());
     }
 
     private BusinessException business(String message) {
@@ -113,12 +95,6 @@ public class ReviewDerivedQuestionGenerator {
             ReviewCycle cycle,
             UserErrorType userErrorType,
             ErrorType errorType
-    ) {
-    }
-
-    private record DerivedQuestionWriteResult(
-            GeneratedQuestionIds ids,
-            ReviewCycleProgressRow progress
     ) {
     }
 }

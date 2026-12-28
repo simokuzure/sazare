@@ -53,6 +53,21 @@ class AiReviewPromptBuilderTest {
     }
 
     @Test
+    void onlyErrorScoringPromptShouldRequestExpressionVariantsAfterPassing() {
+        var builder = new AiReviewScoringPromptBuilder(new ObjectMapper());
+        var errorPrompt = builder.build(
+                userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に間に合いました");
+        var expressionPrompt = builder.build(
+                expressionFocus("電車に乗れました"), null, question(), List.of(answer()), List.of(), "電車に間に合いました");
+
+        assertThat(errorPrompt.systemPrompt())
+                .contains("quality 为 0 到 2 时 expressionVariants 必须为 null", "都不得出现复习重点要纠正的错误");
+        assertThat(errorPrompt.userPrompt()).contains("}],\"expressionVariants\":{");
+        assertThat(expressionPrompt.systemPrompt()).doesNotContain("expressionVariants");
+        assertThat(expressionPrompt.userPrompt()).doesNotContain("expressionVariants");
+    }
+
+    @Test
     void questionPromptShouldContainExistingQuestionsAndSingleQuestionContract() {
         var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).build(
                 userErrorType(), errorType(), List.of(question()), List.of(), Map.of(10L, List.of(answer())),

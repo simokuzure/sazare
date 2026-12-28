@@ -36,6 +36,7 @@ import type {
   ReviewCardListMode,
 } from '../types/review'
 import type { UserErrorType } from '../types/userError'
+import type { SavedExpressions } from '../components/ExpressionVariantsPanel'
 import { useLanguage } from '../i18n/LanguageContext'
 import ChatImportWorkbench from '../components/chat-import/ChatImportWorkbench'
 import type { LeaveGuardListener } from '../types/chatImport'
@@ -75,9 +76,11 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
   const pendingAttemptRef = useRef<ReviewAttemptPayload | null>(null)
   const [attemptResult, setAttemptResult] = useState<ReviewAttemptResult | null>(null)
   const [actionNotice, setActionNotice] = useState<PracticeNotice | null>(null)
-  const [derivedGenerating, setDerivedGenerating] = useState(false)
+  const [generatingCardIds, setGeneratingCardIds] = useState<number[]>([])
+  const selectedCardIdRef = useRef<number | null>(null)
   const [nextCardLoading, setNextCardLoading] = useState(false)
   const [errorCandidates, setErrorCandidates] = useState<ErrorCandidateState[]>([])
+  const [savedExpressions, setSavedExpressions] = useState<SavedExpressions>({})
   const [errorConfirmationOpen, setErrorConfirmationOpen] = useState(false)
   const [errorConfirmationNotice, setErrorConfirmationNotice] = useState<PracticeNotice | null>(null)
   const [errorConfirming, setErrorConfirming] = useState(false)
@@ -102,6 +105,10 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
   }, [filters, listReloadToken])
 
   useEffect(() => {
+    selectedCardIdRef.current = selectedCardId
+  }, [selectedCardId])
+
+  useEffect(() => {
     if (selectedCardId === null) return
     const controller = new AbortController()
     setDetailLoading(true)
@@ -118,6 +125,7 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     return () => controller.abort()
   }, [detailReloadToken, earlyReview, selectedCardId])
 
+  const derivedGenerating = selectedCardId !== null && generatingCardIds.includes(selectedCardId)
   const totalPages = Math.max(1, Math.ceil(cards.total / filters.size))
   const firstItemNo = cards.total === 0 ? 0 : (filters.page - 1) * filters.size + 1
   const lastItemNo = Math.min(filters.page * filters.size, cards.total)
@@ -270,11 +278,13 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       setSubmittedQuestionContext(questionContext)
       setAttemptResult(result)
       setErrorCandidates(result.errorAnalysis.map(toErrorCandidateState))
+      setSavedExpressions({})
       setErrorConfirmationNotice(null)
       setErrorConfirmationOpen(false)
       setView('RESULT')
       setListReloadToken((value) => value + 1)
       setDetailReloadToken((value) => value + 1)
+      if (result.derivedGenerationStatus === 'PENDING') void generateDerivedQuestion(selectedCardId)
     } catch (error: unknown) {
       setActionNotice({ kind: 'error', title: text('提交失败', 'Submission failed'), message: getErrorMessage(error) })
     } finally {
@@ -282,20 +292,30 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
     }
   }
 
-  async function handleGenerateDerivedQuestion() {
+  function handleGenerateDerivedQuestion() {
     if (selectedCardId === null) return
-    setDerivedGenerating(true)
     setActionNotice(null)
+    void generateDerivedQuestion(selectedCardId)
+  }
+
+  // 生成期间用户可能已离开这张卡片，此时不能改动当前页面的状态。
+  async function generateDerivedQuestion(cardId: number) {
+    setGeneratingCardIds((current) => [...current, cardId])
     try {
-      await generateDerivedReviewQuestion(selectedCardId)
-      setAttemptResult((current) => current ? { ...current, derivedGenerationStatus: 'SUCCEEDED' } : current)
-      setAnswerText('')
+      await generateDerivedReviewQuestion(cardId)
+      if (selectedCardIdRef.current !== cardId) return
+      setAttemptResult((current) => current ? {
+        ...current,
+        derivedGenerationStatus: 'SUCCEEDED',
+        progress: { ...current.progress, pendingQuestionCount: current.progress.pendingQuestionCount + 1 },
+      } : current)
       setDetailReloadToken((value) => value + 1)
-      setListReloadToken((value) => value + 1)
     } catch (error: unknown) {
+      if (selectedCardIdRef.current !== cardId) return
+      setAttemptResult((current) => current ? { ...current, derivedGenerationStatus: 'FAILED' } : current)
       setActionNotice({ kind: 'error', title: text('生成失败', 'Generation failed'), message: getErrorMessage(error) })
     } finally {
-      setDerivedGenerating(false)
+      setGeneratingCardIds((current) => current.filter((id) => id !== cardId))
     }
   }
 
@@ -436,11 +456,16 @@ export default function ReviewPage({ onLeaveGuardChange }: { onLeaveGuardChange:
       submittedQuestionSource={submittedQuestionSource}
       submittedAnswer={submittedAnswer}
       candidates={errorCandidates}
+      savedExpressions={savedExpressions}
       notice={actionNotice}
       derivedGenerating={derivedGenerating}
       nextCardLoading={nextCardLoading}
       onGenerate={handleGenerateDerivedQuestion}
       onOpenErrorConfirmation={openErrorConfirmation}
+      onExpressionSaved={(cardKey, expression) => {
+        setSavedExpressions((current) => ({ ...current, [cardKey]: expression }))
+        setListReloadToken((value) => value + 1)
+      }}
       onContinueEarly={continueEarlyReview}
       onNext={handleNextDueCard}
       onBack={returnToList}
