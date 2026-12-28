@@ -42,6 +42,17 @@ class AiReviewPromptBuilderTest {
     }
 
     @Test
+    void scoringPromptShouldPassAvoidanceFocusWhenErrorIsNotRepeated() {
+        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
+                userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に間に合いました");
+
+        assertThat(prompt.systemPrompt())
+                .contains("“不用X”“避免X”", "没有再用X或犯同类错误，并准确表达了题目的意思，就算掌握")
+                .contains("更贴切的说法写进feedback，不作为不通过的理由")
+                .contains("名称只写“误用X”的不属于此类", "除“不用X”“避免X”这类复习重点外");
+    }
+
+    @Test
     void questionPromptShouldContainExistingQuestionsAndSingleQuestionContract() {
         var prompt = new AiReviewQuestionPromptBuilder(new ObjectMapper()).build(
                 userErrorType(), errorType(), List.of(question()), List.of(), Map.of(10L, List.of(answer())),
