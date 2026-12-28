@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
@@ -43,7 +44,10 @@ public record UserAnswerQueryRequest(
         Integer size,
 
         @Pattern(regexp = TranslationDirection.LEARNING_MODE_PATTERN, message = "learningMode 只能是 ZH_TO_JA 或 EN_TO_JA")
-        String learningMode
+        String learningMode,
+
+        @Size(max = 100, message = "keyword 不能超过 100 个字符")
+        String keyword
 ) {
     public UserAnswerQueryRequest {
         answerStatus = answerStatus == null || answerStatus.isBlank() ? null : answerStatus.trim();
@@ -52,6 +56,7 @@ public record UserAnswerQueryRequest(
         page = page == null ? 1 : page;
         size = size == null ? 20 : size;
         learningMode = learningMode == null || learningMode.isBlank() ? "ZH_TO_JA" : learningMode.trim();
+        keyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
     }
 
     public UserAnswerQueryRequest(
@@ -63,7 +68,7 @@ public record UserAnswerQueryRequest(
             Integer page,
             Integer size
     ) {
-        this(answerStatus, null, questionId, level, minTotalScore, maxTotalScore, page, size, "ZH_TO_JA");
+        this(answerStatus, null, questionId, level, minTotalScore, maxTotalScore, page, size, "ZH_TO_JA", null);
     }
 
     public String getAnswerStatus() {
@@ -76,6 +81,10 @@ public record UserAnswerQueryRequest(
 
     public String getQuestionType() {
         return questionType;
+    }
+
+    public String getKeyword() {
+        return keyword;
     }
 
     public String getLevel() {

@@ -68,6 +68,12 @@
         <if test="request.questionId != null">
             and ua.question_id = #{request.questionId}
         </if>
+        <if test="request.keyword != null">
+            and (
+                strpos(lower(ua.answer_text), lower(#{request.keyword})) &gt; 0
+                or strpos(lower(q.source_text), lower(#{request.keyword})) &gt; 0
+            )
+        </if>
         <if test="request.level != null">
             and q.level = #{request.level}
         </if>

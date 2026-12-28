@@ -5,6 +5,7 @@ import com.sazare.common.TranslationDirection;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
@@ -49,7 +50,10 @@ public record QuestionQueryRequest(
         Integer size,
 
         @Min(value = 1, message = "id 必须大于等于 1")
-        Long id
+        Long id,
+
+        @Size(max = 100, message = "keyword 不能超过 100 个字符")
+        String keyword
 ) {
     public QuestionQueryRequest {
         learningMode = learningMode == null || learningMode.isBlank() ? null : learningMode.trim();
@@ -58,10 +62,15 @@ public record QuestionQueryRequest(
         sourceType = sourceType == null || sourceType.isBlank() ? null : sourceType.trim();
         page = page == null ? 1 : page;
         size = size == null ? 20 : size;
+        keyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
     }
 
     public Long getId() {
         return id;
+    }
+
+    public String getKeyword() {
+        return keyword;
     }
 
     public String getLearningMode() {

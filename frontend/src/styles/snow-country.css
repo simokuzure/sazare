@@ -2663,6 +2663,11 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   width: 96px;
 }
 
+.dossier-filter-bar .keyword-filter input,
+.anthology-filter-fields .keyword-filter input {
+  width: 180px;
+}
+
 .dossier-empty-card {
   display: flex;
   flex: 1 1 auto;

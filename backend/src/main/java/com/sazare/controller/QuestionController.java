@@ -20,6 +20,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -99,7 +100,9 @@ public class QuestionController {
             @Min(value = 1, message = "size 必须在 1 到 100 之间")
             @Max(value = 100, message = "size 必须在 1 到 100 之间")
             @RequestParam(defaultValue = "20") Integer size,
-            @Positive(message = "id 必须大于 0") @RequestParam(required = false) Long id
+            @Positive(message = "id 必须大于 0") @RequestParam(required = false) Long id,
+            @Size(max = 100, message = "keyword 不能超过 100 个字符")
+            @RequestParam(required = false) String keyword
     ) {
         QuestionQueryRequest request = new QuestionQueryRequest(
                 learningMode,
@@ -114,7 +117,8 @@ public class QuestionController {
                 enabled,
                 page,
                 size,
-                id
+                id,
+                keyword
         );
         return ApiResponse.success(questionService.listQuestions(request));
     }
@@ -153,6 +157,7 @@ public class QuestionController {
                 enabled,
                 1,
                 1,
+                null,
                 null
         );
         return ApiResponse.success(questionService.getRandomQuestions(request, count));

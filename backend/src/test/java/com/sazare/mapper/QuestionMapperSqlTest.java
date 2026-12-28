@@ -18,9 +18,9 @@ class QuestionMapperSqlTest {
     void listQuestionSqlShouldScopeAllTypesToLearningMode() throws Exception {
         Configuration configuration = loadConfiguration();
         QuestionQueryRequest directionRequest = new QuestionQueryRequest(
-                "EN_TO_JA", null, null, null, null, null, null, null, null, true, 1, 20, null);
+                "EN_TO_JA", null, null, null, null, null, null, null, null, true, 1, 20, null, null);
         QuestionQueryRequest shortQuestionRequest = new QuestionQueryRequest(
-                null, "TRANSLATION_ZH_TO_JA", null, null, null, null, null, null, null, true, 1, 20, null);
+                null, "TRANSLATION_ZH_TO_JA", null, null, null, null, null, null, null, true, 1, 20, null, null);
 
         BoundSql directionSql = configuration
                 .getMappedStatement("com.sazare.mapper.QuestionMapper.countQuestions")
@@ -59,7 +59,7 @@ class QuestionMapperSqlTest {
     void randomQuestionSqlShouldExcludeReviewDerivedQuestionsAndUseRequestedLimit() throws Exception {
         Configuration configuration = loadConfiguration();
         QuestionQueryRequest request = new QuestionQueryRequest(
-                null, "TRANSLATION_ZH_TO_JA", null, null, null, null, null, null, null, true, 1, 1, null);
+                null, "TRANSLATION_ZH_TO_JA", null, null, null, null, null, null, null, true, 1, 1, null, null);
         BoundSql boundSql = configuration
                 .getMappedStatement("com.sazare.mapper.QuestionMapper.selectRandomQuestionIds")
                 .getBoundSql(Map.of("request", request, "limit", 3));
@@ -74,7 +74,7 @@ class QuestionMapperSqlTest {
     void listAndCountShouldFilterByIdWithoutRestrictingStatus() throws Exception {
         Configuration configuration = loadConfiguration();
         QuestionQueryRequest request = new QuestionQueryRequest(
-                "ZH_TO_JA", null, null, null, null, null, null, null, null, null, 1, 20, 42L);
+                "ZH_TO_JA", null, null, null, null, null, null, null, null, null, 1, 20, 42L, null);
 
         for (String statement : new String[]{"countQuestions", "selectQuestionIds"}) {
             BoundSql sql = configuration
@@ -83,6 +83,38 @@ class QuestionMapperSqlTest {
             assertThat(sql.getSql()).contains("q.id = ?").doesNotContain("q.enabled =");
             assertThat(sql.getParameterMappings()).extracting("property").contains("request.id");
         }
+    }
+
+    @Test
+    void listAndCountShouldSearchKeywordInSourceTextAndActiveAnswers() throws Exception {
+        Configuration configuration = loadConfiguration();
+        QuestionQueryRequest request = new QuestionQueryRequest(
+                "ZH_TO_JA", null, null, null, null, null, null, null, null, null, 1, 20, null, " 放心 ");
+
+        for (String statement : new String[]{"countQuestions", "selectQuestionIds"}) {
+            BoundSql sql = configuration
+                    .getMappedStatement("com.sazare.mapper.QuestionMapper." + statement)
+                    .getBoundSql(Map.of("request", request, "limit", 20, "offset", 0));
+            assertThat(sql.getSql())
+                    .contains("strpos(lower(q.source_text), lower(?)) > 0")
+                    .contains("strpos(lower(qa.answer_text), lower(?)) > 0", "qa.deleted = false");
+            assertThat(sql.getParameterMappings())
+                    .filteredOn(mapping -> mapping.getProperty().equals("request.keyword"))
+                    .hasSize(2);
+        }
+        assertThat(request.keyword()).isEqualTo("放心");
+    }
+
+    @Test
+    void blankKeywordShouldNotRestrictQuestions() throws Exception {
+        QuestionQueryRequest request = new QuestionQueryRequest(
+                "ZH_TO_JA", null, null, null, null, null, null, null, null, null, 1, 20, null, "  ");
+
+        BoundSql sql = loadConfiguration()
+                .getMappedStatement("com.sazare.mapper.QuestionMapper.countQuestions")
+                .getBoundSql(Map.of("request", request));
+
+        assertThat(sql.getSql()).doesNotContain("strpos");
     }
 
     private static Configuration loadConfiguration() throws Exception {

@@ -10,6 +10,7 @@ export type UserAnswerFilterState = {
   answerStatus: AnswerStatus
   questionType: '' | QuestionType | 'JAPANESE_CORRECTION'
   questionId: string
+  keyword: string
   level: string
   minTotalScore: string
   maxTotalScore: string

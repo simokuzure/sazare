@@ -3,6 +3,7 @@ import Illustration from '../components/Illustration'
 import type { ReactNode } from 'react'
 import { getErrorMessage } from '../api/client'
 import { fetchUserAnswerDetail, fetchUserAnswers } from '../api/userAnswerApi'
+import KeywordFilter from '../components/KeywordFilter'
 import PageHeader from '../components/PageHeader'
 import type { AnswerStatus, UserAnswerDetail, UserAnswerFilterState, UserAnswerRecord } from '../types/userAnswer'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -20,6 +21,7 @@ const INITIAL_FILTERS: UserAnswerFilterState = {
   answerStatus: '',
   questionType: '',
   questionId: '',
+  keyword: '',
   level: '',
   minTotalScore: '',
   maxTotalScore: '',
@@ -138,6 +140,11 @@ export default function AnswerRecordsPage({ onOpenQuestion }: AnswerRecordsPageP
       />
       <section className="dossier-shell answer-records-panel target-list-panel" aria-label="answer records query" aria-busy={loading}>
         <form className="surface dossier-filter-bar answer-record-filter-bar" onSubmit={(event) => event.preventDefault()}>
+          <KeywordFilter
+            value={filters.keyword}
+            placeholder={text('搜索原文或作答', 'Search source or answer')}
+            onChange={(keyword) => updateFilters({ keyword })}
+          />
           <label>
             <span>{text('题型', 'Type')}</span>
             <select

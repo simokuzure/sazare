@@ -67,6 +67,9 @@ export async function fetchQuestions(filters: QuestionFilterState, signal?: Abor
   if (filters.id) {
     searchParams.set('id', filters.id)
   }
+  if (filters.keyword) {
+    searchParams.set('keyword', filters.keyword)
+  }
   const tagCodes = parseCodeList(filters.tagCodes)
   if (tagCodes.length > 0) {
     searchParams.set('tagCodes', tagCodes.join(','))
