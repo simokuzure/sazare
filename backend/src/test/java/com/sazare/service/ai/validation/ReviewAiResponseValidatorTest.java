@@ -4,6 +4,8 @@ import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -43,6 +45,35 @@ class ReviewAiResponseValidatorTest {
 
         assertThat(review.quality()).isEqualTo(4);
         assertThat(review.feedback()).isEqualTo("目标错误已解决。");
+    }
+
+    @Test
+    void shouldKeepExpressionVariantsOnlyWhenPassed() {
+        String variants = """
+                {"answerNatural":true,"answerPoliteness":"POLITE","questionPoliteness":"POLITE","questionAudience":"同事","alternatives":[{"expression":"なんとか電車に乗れました","note":"强调费了一番功夫才赶上。"}],"politenessLevels":[]}""";
+
+        var passed = validator.parseScoring(scoring(3, true, variants), options, "電車に間に合いました");
+        var failed = validator.parseScoring(scoring(2, false, variants), options, "電車に間に合いました");
+
+        assertThat(passed.expressionVariants().alternatives()).extracting("expression")
+                .containsExactly("なんとか電車に乗れました");
+        assertThat(failed.expressionVariants()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "\"格式错误\"", "[]", "{\"alternatives\":[{\"expression\":1}]}"})
+    void invalidExpressionVariantsShouldNotAffectScoring(String variants) {
+        var review = validator.parseScoring(scoring(4, true, variants), options, "電車に間に合いました");
+
+        assertThat(review.quality()).isEqualTo(4);
+        assertThat(review.scores().naturalFluencyScore()).isEqualTo(81);
+        assertThat(review.expressionVariants()).isNull();
+    }
+
+    private String scoring(int quality, boolean resolved, String variants) {
+        return """
+                {"review":{"quality":%d,"targetErrorResolved":%s,"feedback":"反馈。","scores":{"grammarVocabularyScore":80,"naturalFluencyScore":81,"scenarioAdaptationScore":82,"informationCompletenessScore":83},"errorAnalysis":[],"expressionVariants":%s}}
+                """.formatted(quality, resolved, variants);
     }
 
     @Test

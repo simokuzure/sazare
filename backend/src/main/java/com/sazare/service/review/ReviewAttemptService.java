@@ -20,13 +20,12 @@ import com.sazare.mapper.ReviewCycleMapper;
 import com.sazare.mapper.ReviewCycleQuestionMapper;
 import com.sazare.mapper.UserAnswerMapper;
 import com.sazare.service.review.ReviewAnswerScorer.ScoredReview;
+import com.sazare.util.ExpressionVariantsVOConverter;
 import com.sazare.util.QuestionVOConverter;
 import com.sazare.util.ReviewDueAtCalculator;
 import com.sazare.vo.AnswerErrorAnalysisVO;
 import com.sazare.vo.AnswerScoresVO;
 import com.sazare.vo.ReviewAttemptVO;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -43,7 +42,6 @@ import java.util.Map;
 @Service
 public class ReviewAttemptService {
 
-    private static final Logger log = LoggerFactory.getLogger(ReviewAttemptService.class);
     private static final String CARD_ACTIVE = "ACTIVE";
     private static final String CARD_MASTERED = "MASTERED";
     private static final String STATUS_RETRY = "RETRY";
@@ -53,8 +51,7 @@ public class ReviewAttemptService {
     private static final String ATTEMPT_SOURCE_REVIEW = "REVIEW";
     private static final String ANSWER_STATUS_SUBMITTED = "SUBMITTED";
     private static final String GENERATION_NOT_REQUIRED = "NOT_REQUIRED";
-    private static final String GENERATION_SUCCEEDED = "SUCCEEDED";
-    private static final String GENERATION_FAILED = "FAILED";
+    private static final String GENERATION_PENDING = "PENDING";
     private static final int PASS_QUALITY_THRESHOLD = 3;
     private static final int SCORE_DIMENSION_COUNT = 4;
 
@@ -65,7 +62,6 @@ public class ReviewAttemptService {
     private final ReviewAnswerScorer answerScorer;
     private final ReviewCycleStateService cycleStateService;
     private final ReviewCardScheduleService cardScheduleService;
-    private final ReviewDerivedQuestionGenerator derivedQuestionGenerator;
     private final ReviewSubmissionService submissionService;
     private final TransactionTemplate transactionTemplate;
 
@@ -77,7 +73,6 @@ public class ReviewAttemptService {
             ReviewAnswerScorer answerScorer,
             ReviewCycleStateService cycleStateService,
             ReviewCardScheduleService cardScheduleService,
-            ReviewDerivedQuestionGenerator derivedQuestionGenerator,
             ReviewSubmissionService submissionService,
             TransactionTemplate transactionTemplate
     ) {
@@ -88,7 +83,6 @@ public class ReviewAttemptService {
         this.answerScorer = answerScorer;
         this.cycleStateService = cycleStateService;
         this.cardScheduleService = cardScheduleService;
-        this.derivedQuestionGenerator = derivedQuestionGenerator;
         this.submissionService = submissionService;
         this.transactionTemplate = transactionTemplate;
     }
@@ -107,24 +101,9 @@ public class ReviewAttemptService {
 
         ReviewAttemptWriteResult writeResult = transactionTemplate.execute(
                 status -> saveAttempt(context, request, review));
-        ReviewCycleProgressRow progress = writeResult.progress();
-        String generationStatus = GENERATION_NOT_REQUIRED;
-        if (writeResult.requiresDerivedQuestion()) {
-            try {
-                progress = derivedQuestionGenerator.generateForCycle(
-                        writeResult.card().getId(), context.user().getId(), writeResult.cycle(),
-                        context.userErrorType(), context.errorType());
-                generationStatus = GENERATION_SUCCEEDED;
-            } catch (BusinessException exception) {
-                log.error(
-                        "复习衍生题生成失败: cardId={}, cycleId={}",
-                        writeResult.card().getId(),
-                        writeResult.cycle().getId(),
-                        exception
-                );
-                generationStatus = GENERATION_FAILED;
-            }
-        }
+        // 衍生题由客户端看到评分后另行请求生成：在这里等待会拖慢评分显示，
+        // 而 Cloud Run 返回响应后会限制 CPU，也不能交给进程内线程继续执行。
+        String generationStatus = writeResult.requiresDerivedQuestion() ? GENERATION_PENDING : GENERATION_NOT_REQUIRED;
 
         return new ReviewAttemptVO(
                 writeResult.userAnswer().getId(), review.quality(), writeResult.passed() ? RESULT_PASS : RESULT_FAIL,
@@ -135,7 +114,9 @@ public class ReviewAttemptService {
                         review.scores().informationCompletenessScore()
                 ), writeResult.totalScore(),
                 toErrorAnalysisVO(review.errorAnalysis(), scored.errorTypesByCode()),
-                cycleStateService.toProgressVO(writeResult.cycle(), progress), writeResult.nextDueAt(),
+                ExpressionVariantsVOConverter.toVO(
+                        review.expressionVariants(), review.errorAnalysis().isEmpty(), context.standardAnswers()),
+                cycleStateService.toProgressVO(writeResult.cycle(), writeResult.progress()), writeResult.nextDueAt(),
                 writeResult.completed() ? CARD_MASTERED : CARD_ACTIVE,
                 context.standardAnswers().stream().map(QuestionVOConverter::toAnswerVO).toList(), generationStatus
         );

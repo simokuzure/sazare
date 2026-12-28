@@ -38,6 +38,7 @@ export default function LearningStatisticsPage() {
   const [filters, setFilters] = useState<LearningStatisticsFilters>({ learningMode, range: 'LAST_30_DAYS' })
   const [customStartDate, setCustomStartDate] = useState('')
   const [customEndDate, setCustomEndDate] = useState('')
+  const [customPanelOpen, setCustomPanelOpen] = useState(false)
   const [statistics, setStatistics] = useState<LearningStatistics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -95,6 +96,11 @@ export default function LearningStatisticsPage() {
   }, [statistics, text])
 
   function selectRange(range: LearningStatisticsRange) {
+    if (range === 'CUSTOM' && filters.range === 'CUSTOM') {
+      setCustomPanelOpen((open) => !open)
+      return
+    }
+    setCustomPanelOpen(range === 'CUSTOM')
     if (range === 'CUSTOM') {
       const today = getTokyoToday()
       const startDate = customStartDate || today
@@ -127,6 +133,7 @@ export default function LearningStatisticsPage() {
               type="button"
               className={filters.range === option.value ? 'is-active' : undefined}
               aria-pressed={filters.range === option.value}
+              aria-expanded={option.value === 'CUSTOM' ? customPanelOpen : undefined}
               onClick={() => selectRange(option.value)}
             >
               {text(option.label, option.value === 'LAST_7_DAYS' ? 'Last 7 days' : option.value === 'LAST_30_DAYS' ? 'Last 30 days' : option.value === 'LAST_90_DAYS' ? 'Last 90 days' : 'Custom')}
@@ -134,7 +141,7 @@ export default function LearningStatisticsPage() {
           ))}
         </div>}
       />
-      {filters.range === 'CUSTOM' ? (
+      {customPanelOpen ? (
         <section className="statistics-custom-range-panel" aria-label={text('自定义统计范围', 'Custom statistics range')}>
           <div className="statistics-custom-range">
             <label><span>{text('开始日期', 'Start date')}</span><input type="date" value={customStartDate} onChange={(event) => setCustomStartDate(event.target.value)} /></label>

@@ -13,6 +13,7 @@ public record ReviewAttemptVO(
         AnswerScoresVO scores,
         BigDecimal totalScore,
         List<AnswerErrorAnalysisVO> errorAnalysis,
+        ExpressionVariantsVO expressionVariants,
         ReviewCycleProgressVO progress,
         LocalDateTime nextDueAt,
         String cardStatus,

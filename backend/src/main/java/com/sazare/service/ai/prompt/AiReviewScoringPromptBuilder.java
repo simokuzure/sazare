@@ -25,7 +25,8 @@ public class AiReviewScoringPromptBuilder {
             先根据复习重点的名称、说明和参考答案判断它考查什么，再判断答案是否满足：
             - 考查特定的词语、搭配、助词、活用或句型时，答案必须实际用到该说法。允许活用、礼貌体、口语缩略、表记差异，以及说明中并列推荐的其他说法；助词、活用、接续类只看该语法是否用对，所搭配的词语可以不同。
             - 考查语义、语气或词义的区分时，只要准确表达了应有的含义、没有混淆，用词可以与参考答案不同。
-            - 答案换用其他说法而没有用到复习重点时，不算掌握，即使句子本身正确自然。
+            - 复习重点名称写明某处“不用X”“避免X”时，考查的是不再犯这个错误：只要答案在该处没有再用X或犯同类错误，并准确表达了题目的意思，就算掌握，即使没有用到说明中推荐的说法。更贴切的说法写进feedback，不作为不通过的理由。名称只写“误用X”的不属于此类，仍按前两条判断。
+            - 除“不用X”“避免X”这类复习重点外，答案换用其他说法而没有用到复习重点时，不算掌握，即使句子本身正确自然。
             quality 只能是0到5的整数：0=空白或无关；1=完全没有掌握复习重点；2=仍未掌握但部分可用，或句子正确但没有用到复习重点；
             3=已掌握复习重点但有较明显的其他问题；4=已掌握且仅有轻微问题；5=正确、自然且符合场景。
             quality为0到2时targetErrorResolved必须为false；quality为3到5时必须为true。
@@ -35,7 +36,14 @@ public class AiReviewScoringPromptBuilder {
             errorAnalysis只记录有明确依据的候选新错误，没有用到复习重点本身不是错误；original必须是用户答案中的连续片段。
             errorTypeCode必须来自输入的errorTypeOptions，severity只能是LOW、MEDIUM、HIGH。
             同一errorTypeCode与original组合不得重复。建议的复习重点名称应具体、可复现，不能使用宽泛分类名。
-            """ + ReviewFocusPromptRules.NAMING;
+            """ + ReviewFocusPromptRules.NAMING + """
+
+            """ + ExpressionVariantsPromptRules.RULES + """
+            先完成评分，再决定 expressionVariants：
+            - quality 为 0 到 2 时 expressionVariants 必须为 null，让用户先练好复习重点；quality 为 3 到 5 时才填写。
+            - alternatives 不要求用到复习重点，但不得重复参考答案中已有的说法。
+            - alternatives 和 politenessLevels 中的所有说法都不得出现复习重点要纠正的错误。
+            """;
 
     private static final String EXPRESSION_SYSTEM_PROMPT = """
             你是日语表达卡片的复习评分助手。只输出一个合法 JSON 对象，不要输出 Markdown 或额外说明。
@@ -54,6 +62,9 @@ public class AiReviewScoringPromptBuilder {
             errorTypeCode必须来自输入的errorTypeOptions，severity只能是LOW、MEDIUM、HIGH。
             同一errorTypeCode与original组合不得重复。建议的复习重点名称应具体、可复现，不能使用宽泛分类名。
             """ + ReviewFocusPromptRules.NAMING;
+
+    private static final String EXPRESSION_VARIANTS_JSON = """
+            ,"expressionVariants":{"answerNatural":false,"answerPoliteness":"POLITE","questionPoliteness":"POLITE","questionAudience":"中文适用对象","alternatives":[{"expression":"日语说法","note":"中文说明语感或使用差别"}],"politenessLevels":[{"politeness":"CASUAL","expression":"日语说法","audience":"中文适用对象","contextText":"中文情境描述"}]}""";
 
     private final ObjectMapper objectMapper;
 
@@ -83,13 +94,14 @@ public class AiReviewScoringPromptBuilder {
                 用户答案：%s
 
                 JSON结构：
-                {"review":{"quality":0,"targetErrorResolved":false,"feedback":"中文反馈","scores":{"grammarVocabularyScore":0,"naturalFluencyScore":0,"scenarioAdaptationScore":0,"informationCompletenessScore":0},"errorAnalysis":[{"errorTypeCode":"可选code","original":"用户答案片段","issue":"中文说明","suggestion":"中文建议","severity":"MEDIUM","suggestedUserErrorTypeName":"不透露正确答案的具体复习重点","suggestedUserErrorTypeDescription":"适用情形、需改进的表达和推荐用法"}]}}
+                {"review":{"quality":0,"targetErrorResolved":false,"feedback":"中文反馈","scores":{"grammarVocabularyScore":0,"naturalFluencyScore":0,"scenarioAdaptationScore":0,"informationCompletenessScore":0},"errorAnalysis":[{"errorTypeCode":"可选code","original":"用户答案片段","issue":"中文说明","suggestion":"中文建议","severity":"MEDIUM","suggestedUserErrorTypeName":"不透露正确答案的具体复习重点","suggestedUserErrorTypeDescription":"适用情形、需改进的表达和推荐用法"}]%s}}
                 """.formatted(
                 toJson(expression ? expressionFocus(userErrorType) : errorFocus(userErrorType, errorType)),
                 toJson(question),
                 toJson(answers),
                 toJson(errorTypeOptions),
-                answerText.trim()
+                answerText.trim(),
+                expression ? "" : EXPRESSION_VARIANTS_JSON
         );
         TranslationDirection direction = TranslationDirection.fromLearningMode(userErrorType.getLearningMode());
         return new AiQuestionPrompt(

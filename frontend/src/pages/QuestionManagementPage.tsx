@@ -3,6 +3,7 @@ import Illustration from '../components/Illustration'
 import { getErrorMessage } from '../api/client'
 import { fetchAllTags } from '../api/tagApi'
 import { deleteQuestion, fetchQuestion, fetchQuestions as queryQuestions, parseCodeList, saveQuestion, toggleQuestionEnabled } from '../api/questionApi'
+import KeywordFilter from '../components/KeywordFilter'
 import PageHeader from '../components/PageHeader'
 import TagCascadeSelect from '../components/TagCascadeSelect'
 import {
@@ -46,6 +47,7 @@ const INITIAL_QUESTION_FILTERS: QuestionFilterState = {
   tagCodes: '',
   sourceType: '',
   id: '',
+  keyword: '',
   page: 1,
   size: 20,
 }
@@ -476,6 +478,11 @@ export default function QuestionManagementPage({ initialQuestionId = null, onPra
                   ))}
                 </div>
                 <div className="anthology-filter-fields">
+                  <KeywordFilter
+                    value={questionFilters.keyword}
+                    placeholder={text('搜索原文或参考答案', 'Search source or answers')}
+                    onChange={(keyword) => updateQuestionFilters({ keyword })}
+                  />
                   <label>
                     <span>{text('等级', 'JLPT')}</span>
                     <select value={questionFilters.level} onChange={(event) => updateQuestionFilters({ level: event.target.value })}>

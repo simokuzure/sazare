@@ -7,6 +7,7 @@ public record AiReviewDTO(
         Boolean targetErrorResolved,
         String feedback,
         AiAnswerScoresDTO scores,
-        List<AiAnswerErrorAnalysisDTO> errorAnalysis
+        List<AiAnswerErrorAnalysisDTO> errorAnalysis,
+        AiExpressionVariantsDTO expressionVariants
 ) {
 }

@@ -21,6 +21,9 @@ export async function fetchUserAnswers(
   if (filters.questionId) {
     searchParams.set('questionId', filters.questionId)
   }
+  if (filters.keyword) {
+    searchParams.set('keyword', filters.keyword)
+  }
   if (filters.level) {
     searchParams.set('level', filters.level)
   }

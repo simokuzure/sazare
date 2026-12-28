@@ -1902,6 +1902,10 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
   font-weight: 600;
 }
 
+.review-derived-ready.is-pending {
+  color: var(--muted-foreground);
+}
+
 .review-derived-ready + .review-fsrs-toggle {
   margin-left: 0;
 }
@@ -2661,6 +2665,11 @@ button:not(.primary-button):not(.danger-button):not(.nav-button):not(.brand-link
 
 .anthology-filter-fields input {
   width: 96px;
+}
+
+.dossier-filter-bar .keyword-filter input,
+.anthology-filter-fields .keyword-filter input {
+  width: 180px;
 }
 
 .dossier-empty-card {

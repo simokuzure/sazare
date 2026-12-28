@@ -63,4 +63,22 @@ class UserAnswerQueryRequestTest {
                         "size"
                 );
     }
+
+    @Test
+    void shouldTrimKeywordAndIgnoreBlankKeyword() {
+        assertThat(keywordRequest(" ホッと ").keyword()).isEqualTo("ホッと");
+        assertThat(keywordRequest("  ").keyword()).isNull();
+    }
+
+    @Test
+    void shouldRejectTooLongKeyword() {
+        assertThat(validator.validate(keywordRequest("あ".repeat(100)))).isEmpty();
+        assertThat(validator.validate(keywordRequest("あ".repeat(101))))
+                .extracting(ConstraintViolation::getMessage)
+                .containsExactly("keyword 不能超过 100 个字符");
+    }
+
+    private UserAnswerQueryRequest keywordRequest(String keyword) {
+        return new UserAnswerQueryRequest(null, null, null, null, null, null, null, null, null, keyword);
+    }
 }

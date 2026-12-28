@@ -64,7 +64,18 @@ export async function submitReviewAttempt(
   return result.data
 }
 
-export async function generateDerivedReviewQuestion(
+const pendingGenerations = new Map<number, Promise<DerivedQuestionGenerationResult>>()
+
+/** 同一张卡片正在生成时共用同一请求：离开页面再回来重试也不会重复调用 AI。 */
+export function generateDerivedReviewQuestion(cardId: number): Promise<DerivedQuestionGenerationResult> {
+  const pending = pendingGenerations.get(cardId)
+  if (pending) return pending
+  const generation = requestDerivedReviewQuestion(cardId).finally(() => pendingGenerations.delete(cardId))
+  pendingGenerations.set(cardId, generation)
+  return generation
+}
+
+async function requestDerivedReviewQuestion(
   cardId: number,
 ): Promise<DerivedQuestionGenerationResult> {
   const response = await fetch(`/api/review-cards/${cardId}/derived-question-generations`, {

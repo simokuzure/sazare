@@ -111,7 +111,7 @@ export type ReviewCardStatus = 'ACTIVE' | 'MASTERED'
 export type ReviewState = 'WAITING' | 'READY' | 'DERIVED_GENERATION_REQUIRED' | 'MASTERED'
 export type ReviewQuestionRole = 'ORIGINAL' | 'DERIVED'
 export type ReviewResult = 'PASS' | 'FAIL'
-export type DerivedGenerationStatus = 'NOT_REQUIRED' | 'SUCCEEDED' | 'FAILED'
+export type DerivedGenerationStatus = 'NOT_REQUIRED' | 'PENDING' | 'SUCCEEDED' | 'FAILED'
 
 export type ReviewCycleProgress = {
   cycleNo: number
@@ -218,6 +218,7 @@ export type ReviewAttemptResult = {
   scores: AnswerScores
   totalScore: number
   errorAnalysis: AnswerErrorAnalysis[]
+  expressionVariants: ExpressionVariants | null
   progress: ReviewCycleProgress
   nextDueAt: string | null
   cardStatus: ReviewCardStatus

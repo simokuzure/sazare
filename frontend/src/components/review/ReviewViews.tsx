@@ -5,11 +5,13 @@ import SpeechInput from '../SpeechInput'
 import { useSpeechInput } from '../../hooks/useSpeechInput'
 import PageHeader from '../PageHeader'
 import Illustration from '../Illustration'
+import ExpressionVariantsPanel, { type SavedExpressions } from '../ExpressionVariantsPanel'
 import ReviewList from '../ReviewList'
 import StatusNotice from '../StatusNotice'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { PracticeNotice } from '../../types/api'
 import type {
+  DerivedGenerationStatus,
   ReviewAttemptHistory,
   ReviewAttemptResult,
   ReviewCardDetail,
@@ -112,7 +114,7 @@ function ReviewOverviewAction({ detail, onStart, onStartEarly }: { detail: Revie
   return <div className="review-overview-action"><span>{text('当前卡片已掌握', 'This card is mastered')}</span></div>
 }
 
-function ReviewCycleSummary({ detail, progress, dueAt, derivedGenerated = false }: { detail: ReviewCardDetail | null; progress: ReviewCycleProgress; dueAt?: string | null; derivedGenerated?: boolean }) {
+function ReviewCycleSummary({ detail, progress, dueAt, derivedStatus }: { detail: ReviewCardDetail | null; progress: ReviewCycleProgress; dueAt?: string | null; derivedStatus?: DerivedGenerationStatus }) {
   const { text } = useLanguage()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const fsrs = detail?.schedulingAlgorithm === 'FSRS6'
@@ -130,7 +132,9 @@ function ReviewCycleSummary({ detail, progress, dueAt, derivedGenerated = false 
         <div><span>{text('待处理', 'Pending')}</span><strong>{progress.retryQuestionCount + progress.pendingQuestionCount}</strong></div>
         {resolvedDueAt ? <div><span>{text('下次到期', 'Next due')}</span><strong>{formatDateTime(resolvedDueAt)}</strong></div> : null}
       </div>
-      {derivedGenerated ? <span className="review-derived-ready" role="status">{text('衍生题已生成', 'Derived question ready')}</span> : null}
+      {derivedStatus === 'PENDING' || derivedStatus === 'SUCCEEDED' ? <span className={`review-derived-ready${derivedStatus === 'PENDING' ? ' is-pending' : ''}`} role="status">
+        {derivedStatus === 'PENDING' ? text('衍生题生成中', 'Generating derived question') : text('衍生题已生成', 'Derived question ready')}
+      </span> : null}
       {hasScheduleDetails ? (
         <button
           type="button"
@@ -174,17 +178,19 @@ function ReviewAttemptHistoryList({ attempts }: { attempts: ReviewAttemptHistory
   </section>
 }
 
-export function ReviewResultView({ card, result, submittedQuestionSource, submittedAnswer, candidates, notice, derivedGenerating, nextCardLoading, onGenerate, onOpenErrorConfirmation, onContinueEarly, onNext, onBack, children }: {
+export function ReviewResultView({ card, result, submittedQuestionSource, submittedAnswer, candidates, savedExpressions, notice, derivedGenerating, nextCardLoading, onGenerate, onOpenErrorConfirmation, onExpressionSaved, onContinueEarly, onNext, onBack, children }: {
   card: ReviewCardDetail | null
   result: ReviewAttemptResult
   submittedQuestionSource: string
   submittedAnswer: string
   candidates: ErrorCandidateState[]
+  savedExpressions: SavedExpressions
   notice: PracticeNotice | null
   derivedGenerating: boolean
   nextCardLoading: boolean
   onGenerate: () => void
   onOpenErrorConfirmation: () => void
+  onExpressionSaved: (cardKey: keyof SavedExpressions, expression: string) => void
   onContinueEarly: () => void
   onNext: () => void
   onBack: () => void
@@ -198,10 +204,10 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
       eyebrow={text('复习卡片', 'Review cards')}
       title={text('复习评分', 'Review score')}
       description={card ? `${card.userErrorTypeName} · ${text(`第 ${result.progress.cycleNo} 周期`, `Cycle ${result.progress.cycleNo}`)}` : undefined}
-      actions={<><button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onBack}>{text('返回列表', 'Back to list')}</button>{result.cardStatus === 'ACTIVE' ? <button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onContinueEarly}>{text('继续提前复习', 'Review early again')}</button> : null}<button type="button" className="primary-button" disabled={nextCardLoading || derivedGenerating} onClick={onNext}>{nextCardLoading ? text('加载中', 'Loading') : text('复习下一张', 'Review next card')}</button></>}
+      actions={<><button type="button" disabled={nextCardLoading} onClick={onBack}>{text('返回列表', 'Back to list')}</button>{result.cardStatus === 'ACTIVE' ? <button type="button" disabled={nextCardLoading || derivedGenerating} onClick={onContinueEarly}>{text('继续提前复习', 'Review early again')}</button> : null}<button type="button" className="primary-button" disabled={nextCardLoading} onClick={onNext}>{nextCardLoading ? text('加载中', 'Loading') : text('复习下一张', 'Review next card')}</button></>}
     />
     <section className="surface review-surface review-result-surface">
-      <ReviewCycleSummary detail={card} progress={result.progress} dueAt={result.nextDueAt} derivedGenerated={result.derivedGenerationStatus === 'SUCCEEDED'} />
+      <ReviewCycleSummary detail={card} progress={result.progress} dueAt={result.nextDueAt} derivedStatus={result.derivedGenerationStatus} />
       {notice ? <StatusNotice notice={notice} className="review-notice" /> : null}
       {result.derivedGenerationStatus === 'FAILED' ? <div className="review-generation-row"><div><strong>{text('衍生题生成失败', 'Derived question generation failed')}</strong><p>{text('本次评分和复习进度已经保存，可单独重试生成。', 'The score and progress were saved. You can retry generation separately.')}</p></div><button type="button" className="primary-button" disabled={derivedGenerating} onClick={onGenerate}>{derivedGenerating ? text('生成中', 'Generating') : text('重试生成', 'Retry generation')}</button></div> : null}
 
@@ -250,6 +256,16 @@ export function ReviewResultView({ card, result, submittedQuestionSource, submit
               ? text('本次回答已经体现当前复习重点。', 'This answer demonstrates the current review focus.')
               : text('下一次仍会优先重试这道题。', 'This question will remain a priority for the next attempt.')}
           </p>
+
+          {result.expressionVariants ? <ExpressionVariantsPanel
+            key={result.userAnswerId}
+            variants={result.expressionVariants}
+            sourceText={submittedQuestionSource}
+            userAnswerId={result.userAnswerId}
+            answerText={submittedAnswer}
+            saved={savedExpressions}
+            onSaved={onExpressionSaved}
+          /> : null}
 
           <section className="review-error-candidates">
             <ReviewList title={text('候选新错误', 'Candidate errors')} emptyText={text('本次未发现需要确认的新错误。', 'No new errors require confirmation.')} items={result.errorAnalysis}>

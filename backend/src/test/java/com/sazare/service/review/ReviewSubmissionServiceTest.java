@@ -104,7 +104,7 @@ class ReviewSubmissionServiceTest {
 
     private ReviewAttemptVO nextResult() {
         return new ReviewAttemptVO(
-                (long) executions.incrementAndGet(), 4, "PASS", true, null, null, null, null, null, null, null, null, null);
+                (long) executions.incrementAndGet(), 4, "PASS", true, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static void await(CountDownLatch latch) {

@@ -241,7 +241,8 @@ public class QuestionServiceImpl implements QuestionService {
                 request.enabled(),
                 request.page(),
                 request.size(),
-                request.id()
+                request.id(),
+                request.keyword()
         );
     }
 

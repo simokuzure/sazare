@@ -57,6 +57,7 @@ export type QuestionFilterState = {
   tagCodes: string
   sourceType: '' | 'AI' | 'MANUAL' | 'REVIEW_DERIVED'
   id: string
+  keyword: string
   page: number
   size: number
 }
