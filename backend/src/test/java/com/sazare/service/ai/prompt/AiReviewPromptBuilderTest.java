@@ -31,25 +31,15 @@ class AiReviewPromptBuilderTest {
     }
 
     @Test
-    void scoringPromptShouldFailAnswerThatAvoidsReviewFocusWithoutCallingItWrong() {
+    void scoringPromptShouldPassAnyCorrectPhrasingThatAvoidsTheError() {
         var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
                 userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に乗れました");
 
         assertThat(prompt.systemPrompt())
-                .contains("没有用到复习重点时，不算掌握，即使句子本身正确自然")
-                .contains("考查语义、语气或词义的区分时", "必须先肯定它没有问题", "没有用到复习重点本身不是错误")
-                .doesNotContain("自然且满足复习重点的等价表达可以接受");
-    }
-
-    @Test
-    void scoringPromptShouldPassAvoidanceFocusWhenErrorIsNotRepeated() {
-        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
-                userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に間に合いました");
-
-        assertThat(prompt.systemPrompt())
-                .contains("“不用X”“避免X”", "没有再用X或犯同类错误，并准确表达了题目的意思，就算掌握")
-                .contains("更贴切的说法写进feedback，不作为不通过的理由")
-                .contains("名称只写“误用X”的不属于此类", "除“不用X”“避免X”这类复习重点外");
+                .contains("没有再犯这个错误或同类错误，并准确表达了题目的意思，就算掌握，无论用了哪种说法")
+                .contains("只是正确说法的举例，没有用到它们不能作为不通过的理由")
+                .contains("再次出现这个错误或同类错误，或者意思与题目不符，不算掌握")
+                .contains("不应该怎么说", "不得写成“应使用X”“必须用X”");
     }
 
     @Test
@@ -57,8 +47,8 @@ class AiReviewPromptBuilderTest {
         var builder = new AiReviewScoringPromptBuilder(new ObjectMapper());
         var errorPrompt = builder.build(
                 userErrorType(), errorType(), question(), List.of(answer()), List.of(), "電車に間に合いました");
-        var expressionPrompt = builder.build(
-                expressionFocus("電車に乗れました"), null, question(), List.of(answer()), List.of(), "電車に間に合いました");
+        var expressionPrompt = builder.buildForExpression(
+                expressionFocus("電車に乗れました"), "電車に間に合いました", question(), List.of(answer()), List.of(), "電車に間に合いました");
 
         assertThat(errorPrompt.systemPrompt())
                 .contains("quality 为 0 到 2 时 expressionVariants 必须为 null", "都不得出现复习重点要纠正的错误");
@@ -94,7 +84,7 @@ class AiReviewPromptBuilderTest {
                 Map.of(10L, List.of(answer())), List.of(), List.of());
 
         assertThat(prompt.systemPrompt())
-                .contains("错误卡片附加规则", "题干必须保留同类诱因", "REFERENCE答案可以变换其他部分，但同样不得绕开复习重点", "原题是判断诱因的唯一基准")
+                .contains("错误卡片附加规则", "题干必须保留同类诱因", "REFERENCE答案可以使用其他同样正确自然的说法", "原题是判断诱因的唯一基准")
                 .doesNotContain("表达卡片附加规则");
         String originalSection = prompt.userPrompt().substring(
                 prompt.userPrompt().indexOf("原题及答案"), prompt.userPrompt().indexOf("已有衍生题及答案"));
@@ -116,13 +106,16 @@ class AiReviewPromptBuilderTest {
     }
 
     @Test
-    void expressionScoringPromptShouldRejectOriginalExpressionWithoutErrorType() {
-        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).build(
-                expressionFocus("電車に乗れました"), null, question(), List.of(answer()), List.of(), "電車に乗れました");
+    void expressionScoringPromptShouldRequireCoreExpressionOfTarget() {
+        var prompt = new AiReviewScoringPromptBuilder(new ObjectMapper()).buildForExpression(
+                expressionFocus("電車に乗れました"), "電車に間に合いました", question(), List.of(answer()), List.of(), "電車に乗れました");
 
         assertThat(prompt.systemPrompt())
-                .contains("表达卡片", "originalExpression", "不算通过", "targetErrorResolved", "contextText");
-        assertThat(prompt.userPrompt()).contains("\"originalExpression\" : \"電車に乗れました\"")
+                .contains("表达卡片", "originalExpression", "不算通过", "targetErrorResolved", "contextText")
+                .contains("答案必须正确用出核心表达", "换用其他说法不算通过，即使它语义相同、正确自然", "必须先肯定它没有问题")
+                .doesNotContain("都算通过");
+        assertThat(prompt.userPrompt()).contains(
+                "\"targetExpression\" : \"電車に間に合いました\"", "\"originalExpression\" : \"電車に乗れました\"")
                 .doesNotContain("\"errorTypeName\" :");
     }
 
@@ -132,7 +125,7 @@ class AiReviewPromptBuilderTest {
                 expressionFocus(null), List.of(question()), List.of(), Map.of(10L, List.of(answer())),
                 List.of(new AiQuestionTagOptionDTO("DAILY_TRAVEL", "日常出行", "日常交通出行场景")), List.of());
 
-        assertThat(prompt.systemPrompt()).contains("1到10个答案", "核心表达", "礼貌程度", "originalExpression")
+        assertThat(prompt.systemPrompt()).contains("1到10个答案", "核心表达", "礼貌程度", "originalExpression", "REFERENCE答案同样必须用到核心表达")
                 .doesNotContain("错误卡片附加规则");
         assertThat(prompt.userPrompt()).contains(
                 "\"targetExpression\" : \"電車に間に合いました\"", "\"targetContext\" : \"日常交流\"");

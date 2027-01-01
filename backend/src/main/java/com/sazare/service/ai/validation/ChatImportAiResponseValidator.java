@@ -1,5 +1,6 @@
 package com.sazare.service.ai.validation;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.ChatMessageDTO;
 import com.sazare.dto.AiChatImportAnalysisDTO;
 import com.sazare.exception.BusinessException;
@@ -73,6 +74,7 @@ public class ChatImportAiResponseValidator {
             var candidate = candidates.get(index);
             String location = "第 " + (index + 1) + " 个候选";
             if (candidate == null) throw invalid(location + "不能为空");
+            if (candidate.focusType() == null) throw invalid(location + "缺少类型（focusType）");
             if (candidate.errorTypeId() == null || !typeIds.contains(candidate.errorTypeId())) {
                 throw invalid(location + "的错误分类不在可选范围内");
             }
@@ -85,7 +87,9 @@ public class ChatImportAiResponseValidator {
                 throw invalid(location + "的严重程度必须为 LOW、MEDIUM 或 HIGH");
             }
             if (candidate.evidence() == null || candidate.evidence().isEmpty()) throw invalid(location + "缺少原文引用");
-            if (!focuses.add(candidate.errorTypeId() + ":" + candidate.name().trim())) throw invalid(location + "的分类和重点名称与前面的候选重复");
+            // 表达卡片不区分错误分类，同一学习模式下名称必须唯一。
+            Object category = candidate.focusType() == ReviewFocusType.EXPRESSION ? candidate.focusType() : candidate.errorTypeId();
+            if (!focuses.add(category + ":" + candidate.name().trim())) throw invalid(location + "的分类和重点名称与前面的候选重复");
             for (int evidenceIndex = 0; evidenceIndex < candidate.evidence().size(); evidenceIndex++) {
                 var evidence = candidate.evidence().get(evidenceIndex);
                 String evidenceLocation = location + "的第 " + (evidenceIndex + 1) + " 条引用";

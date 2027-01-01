@@ -1,5 +1,6 @@
 package com.sazare.service.review;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.AiAnswerErrorAnalysisDTO;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.AiReviewDTO;
@@ -44,6 +45,7 @@ public class ReviewAttemptService {
 
     private static final String CARD_ACTIVE = "ACTIVE";
     private static final String CARD_MASTERED = "MASTERED";
+    private static final String QUESTION_ORIGINAL = "ORIGINAL";
     private static final String STATUS_RETRY = "RETRY";
     private static final String STATUS_PASSED = "PASSED";
     private static final String RESULT_PASS = "PASS";
@@ -95,8 +97,8 @@ public class ReviewAttemptService {
     private ReviewAttemptVO scoreAndSave(Long cardId, ReviewAttemptRequest request) {
         ReviewAttemptContext context = loadContext(cardId, request);
         ScoredReview scored = answerScorer.score(
-                context.userErrorType(), context.errorType(), context.question(), context.standardAnswers(),
-                request.answerText());
+                context.userErrorType(), context.errorType(), context.targetExpression(), context.question(),
+                context.standardAnswers(), request.answerText());
         AiReviewDTO review = scored.review();
 
         ReviewAttemptWriteResult writeResult = transactionTemplate.execute(
@@ -137,7 +139,26 @@ public class ReviewAttemptService {
         List<QuestionAnswer> standardAnswers = entityLoader.requireAnswers(question.getId());
         UserErrorType userErrorType = entityLoader.requireUserErrorType(card, user.getId());
         ErrorType errorType = entityLoader.loadErrorType(userErrorType);
-        return new ReviewAttemptContext(user, card, cycle, question, standardAnswers, userErrorType, errorType);
+        String targetExpression = userErrorType.getFocusType() == ReviewFocusType.EXPRESSION
+                ? loadTargetExpression(cycleQuestion) : null;
+        return new ReviewAttemptContext(
+                user, card, cycle, question, standardAnswers, userErrorType, errorType, targetExpression);
+    }
+
+    /**
+     * 表达卡片的目标说法是首个原题的主答案；衍生题换了具体内容，不能只凭衍生题的答案判断要练习什么。
+     */
+    private String loadTargetExpression(ReviewCycleQuestion cycleQuestion) {
+        ReviewCycleQuestion original = reviewCycleQuestionMapper.selectAllByCycleId(cycleQuestion.getReviewCycleId())
+                .stream()
+                .filter(item -> QUESTION_ORIGINAL.equals(item.getQuestionRole()))
+                .findFirst()
+                .orElseThrow(() -> business("当前周期缺少原题"));
+        return entityLoader.requireAnswers(original.getQuestionId()).stream()
+                .filter(answer -> Boolean.TRUE.equals(answer.getPrimaryAnswer()))
+                .map(QuestionAnswer::getAnswerText)
+                .findFirst()
+                .orElseThrow(() -> business("表达卡片缺少目标说法"));
     }
 
     /**
@@ -265,7 +286,8 @@ public class ReviewAttemptService {
             Question question,
             List<QuestionAnswer> standardAnswers,
             UserErrorType userErrorType,
-            ErrorType errorType
+            ErrorType errorType,
+            String targetExpression
     ) {
     }
 

@@ -100,10 +100,11 @@ export function ReviewDetailView({ detail, loading, error, answerText, submittin
 function ReviewCardHeading({ detail, showDescription, action }: { detail: ReviewCardDetail; showDescription: boolean; action?: ReactNode }) {
   const { text } = useLanguage()
   const expression = detail.focusType === 'EXPRESSION'
-  const description = expression
-    ? detail.originalExpression && <>{text('原来的说法：', 'Original phrasing: ')}<span lang="ja">{detail.originalExpression}</span></>
-    : detail.userErrorTypeDescription
-  return <div className="review-card-heading"><div><span className="label">{expression ? text('表达', 'Expression') : `${detail.errorTypeName} · ${detail.errorTypeCode}`}</span><h2>{detail.userErrorTypeName}</h2>{showDescription ? <p>{description || text('暂无说明', 'No description')}</p> : null}</div>{action}</div>
+  const originalExpression = expression ? detail.originalExpression : null
+  return <div className="review-card-heading"><div><span className="label">{expression ? text('表达', 'Expression') : `${detail.errorTypeName} · ${detail.errorTypeCode}`}</span><h2>{detail.userErrorTypeName}</h2>{showDescription ? <>
+    {originalExpression ? <p>{text('原来的说法：', 'Original phrasing: ')}<span lang="ja">{originalExpression}</span></p> : null}
+    {detail.userErrorTypeDescription || !originalExpression ? <p>{detail.userErrorTypeDescription || text('暂无说明', 'No description')}</p> : null}
+  </> : null}</div>{action}</div>
 }
 
 function ReviewOverviewAction({ detail, onStart, onStartEarly }: { detail: ReviewCardDetail; onStart: () => void; onStartEarly: () => void }) {

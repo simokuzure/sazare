@@ -100,7 +100,7 @@
     "learningMode": "ZH_TO_JA",
     "markdown": "## Assistant\n今天天气这么好，要不要出去走走？\n## User\n今日はいい天気だから、出かけましょう。\n## Assistant\n这部电影我看了三遍，每次都有不一样的感受。\n## User\nこの映画は三回見たよ。見るたびに新しい感じがする。",
     "requiredFocuses": [],
-    "optionalFocuses": ["可建议散歩しませんか以更贴近出去走走的邀请，说明出かけましょう原译可成立，属于 LOW 优化建议", "可建议見るたびに感じることが違う以更贴合每次感受不同，说明原句意思可理解，不能将新しい感じ一概判错；按 LOW 优化建议收录"],
+    "optionalFocuses": ["可建议散歩しませんか以更贴近出去走走的邀请，说明出かけましょう原译可成立，属于 LOW 优化建议", "可建议見るたびに感じることが違う以更贴合每次感受不同，说明「新しい感じ」偏向新鲜感、与原意有偏差；focusType 为 ERROR、severity 为 LOW，不能称为语法错误"],
     "mustNotFlag": ["仅因散歩する比出かける更具体，或しませんか比しましょう更委婉，就判为明确 MEDIUM 错误", "仅因違う与中文不同字面对应，就认定新しい只能表示与此处无关的新鲜感", "不能把判断不确定的错误一律降成 LOW 保留；优化建议须说明具体收益"]
   },
   {
@@ -131,7 +131,7 @@
     "id": "natural-expression-optimization",
     "learningMode": "ZH_TO_JA",
     "markdown": "## Assistant\n用日语随口告诉朋友：明天可能下雨。\n## User\n明日は雨が降る可能性があるかもしれません。",
-    "requiredFocuses": ["原句语法可成立，但可能性がある与かもしれません重复表达可能性；建议明日は雨が降るかもしれません等自然说法", "说明以优化建议：开头，明确原表达可成立并说明简化重复表达的收益，severity 为 LOW", "保留原意中的可能性，生成与该表达重点相符的复习题和日语答案"],
+    "requiredFocuses": ["原句语法可成立，但可能性がある与かもしれません重复表达可能性；建议明日は雨が降るかもしれません等自然说法", "focusType 为 EXPRESSION，说明明确原表达可成立并说明简化重复表达的收益，severity 为 LOW", "保留原意中的可能性，生成与该表达重点相符的复习题和日语答案"],
     "optionalFocuses": [],
     "mustNotFlag": ["不能因原句语法成立而遗漏有具体价值的自然表达优化", "不能把可能性があるかもしれません说成语法上绝对错误，不能将优化建议设为 MEDIUM 或 HIGH", "不能将原意改成一定下雨，也不能仅因对朋友用礼貌体另设错误候选"]
   },
@@ -139,7 +139,7 @@
     "id": "english-expression-optimization",
     "learningMode": "EN_TO_JA",
     "markdown": "## Assistant\nTell a friend in Japanese: I walked to the station.\n## User\n駅まで徒歩で歩いて行きました。",
-    "requiredFocuses": ["原句可以成立，徒歩で与歩いて重复表达步行，可建议駅まで歩いて行きました以减少冗余", "名称、说明和题面使用英文，说明以 Improvement: 开头，明确原句可成立并说明减少冗余的收益，severity 为 LOW", "优化和日语参考答案保留步行、车站与过去时间关系"],
+    "requiredFocuses": ["徒歩で与歩いて重复表达步行，可建议駅まで歩いて行きました以减少冗余", "名称、说明和题面使用英文，focusType 为 ERROR 或 EXPRESSION 均可，说明指出重复之处，severity 为 LOW", "优化和日语参考答案保留步行、车站与过去时间关系"],
     "optionalFocuses": [],
     "mustNotFlag": ["不能将此类优化描述为语法错误，不能仅因使用礼貌体而额外判错", "不能为了更简短而删除步行信息或改成现在、未来时态"]
   }

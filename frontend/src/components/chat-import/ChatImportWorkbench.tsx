@@ -27,7 +27,7 @@ export default function ChatImportWorkbench({ onLeaveGuardChange, onBack, onSave
   const selected = state.drafts.filter(draft => draft.selected && !draft.saved)
   const visible = useMemo(() => state.drafts.filter(draft =>
     (status === 'ALL' || (status === 'SAVED' ? draft.saved : !draft.saved))
-    && (!category || draft.errorTypeId === Number(category))
+    && (!category || (draft.mode === 'NEW_EXPRESSION' ? category === 'EXPRESSION' : draft.errorTypeId === Number(category)))
     && `${draft.name} ${draft.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),
   [state.drafts, category, search, status])
   const active = state.drafts.find(draft => draft.key === state.activeKey)
@@ -91,7 +91,7 @@ export default function ChatImportWorkbench({ onLeaveGuardChange, onBack, onSave
           <h3>{text('刷新后的卡片状态（候选内容仍保留）', 'Refreshed card status (candidates retained)')}</h3>
           {state.cardsLoading ? <p role="status">{text('正在检查卡片…', 'Checking cards…')}</p> : <ul>{[...new Map(selected.map(draft => {
             const card = matchingImportCard(draft, state.cards)
-            return [card ? `card-${card.id}` : `new-${draft.errorTypeId}-${draft.name.trim()}`, { card, draft }] as const
+            return [card ? `card-${card.id}` : `new-${draft.mode}-${draft.errorTypeId}-${draft.name.trim()}`, { card, draft }] as const
           })).values()].map(({ card, draft }) => <li key={card?.id ?? draft.key}><div><strong>{card?.userErrorTypeName ?? draft.name}</strong>
             <p>{card ? text(`${card.status === 'MASTERED' ? '已掌握' : '复习中'} · 周期 ${card.progress.cycleNo} · 累计失败 ${card.progress.failedReviewCount} · 原题 ${card.progress.originalQuestionCount} · 下次 ${formatDateTime(card.dueAt)}`,
               `${card.status} · Cycle ${card.progress.cycleNo} · Failures ${card.progress.failedReviewCount} · Questions ${card.progress.originalQuestionCount} · Next ${formatDateTime(card.dueAt)}`)
@@ -110,16 +110,16 @@ export default function ChatImportWorkbench({ onLeaveGuardChange, onBack, onSave
           <div className="import-filters">
             <label><span className="sr-only">{text('搜索候选', 'Search candidates')}</span><input type="search" placeholder={text('搜索候选…', 'Search candidates…')} value={search} onChange={event => setSearch(event.target.value)} /></label>
             <div className="import-filter-row"><label><span className="sr-only">{text('分类', 'Category')}</span><select value={category} onChange={event => setCategory(event.target.value)}>
-              <option value="">{text('全部分类', 'All categories')}</option>{state.types.map(type => <option key={type.id} value={type.id}>{english ? type.nameEn || type.code : type.name}</option>)}</select></label>
+              <option value="">{text('全部分类', 'All categories')}</option><option value="EXPRESSION">{text('表达', 'Expression')}</option>{state.types.map(type => <option key={type.id} value={type.id}>{english ? type.nameEn || type.code : type.name}</option>)}</select></label>
               <label><span className="sr-only">{text('状态', 'Status')}</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="PENDING">{text('待处理', 'Pending')}</option><option value="SAVED">{text('已保存', 'Saved')}</option><option value="ALL">{text('全部', 'All')}</option></select></label></div>
             <button type="button" disabled={busy || !actionable.length} onClick={() => actionable.forEach(draft => state.updateDraft(draft.key, { selected: !allSelected }))}>
               {allSelected ? text('取消选择筛选结果', 'Deselect filtered items') : text('选择筛选结果', 'Select filtered items')}</button>
           </div>
           <ul>{visible.map(draft => <li key={draft.key} className={`${draft.key === state.activeKey ? 'is-active' : ''}${draft.selected && !draft.saved ? ' is-selected' : ''}`}>
             <button type="button" aria-current={draft.key === state.activeKey ? 'true' : undefined} onClick={() => state.setActiveKey(draft.key)}>
-              <strong>{draft.name || text('未命名复习重点', 'Untitled focus')}</strong><span className="import-candidate-meta"><span>{(() => { const type = state.types.find(t => t.id === draft.errorTypeId); return type ? english ? type.nameEn || type.code : type.name : `#${draft.errorTypeId}` })()}</span>
-                <small>{text(`${draft.severity === 'LOW' ? '低' : draft.severity === 'HIGH' ? '高' : '中'} · ${draft.evidence.length} 处引用 · ${draft.saved ? '已保存' : draft.selected ? '已选择' : '待确认'}`,
-                  `${draft.severity} · ${draft.evidence.length} excerpts · ${draft.saved ? 'Saved' : draft.selected ? 'Selected' : 'Pending'}`)}</small></span>
+              <strong>{draft.name || text('未命名复习重点', 'Untitled focus')}</strong><span className="import-candidate-meta"><span>{draft.mode === 'NEW_EXPRESSION' ? text('表达', 'Expression') : (() => { const type = state.types.find(t => t.id === draft.errorTypeId); return type ? english ? type.nameEn || type.code : type.name : `#${draft.errorTypeId}` })()}</span>
+                <small>{text(`${draft.mode === 'NEW_EXPRESSION' ? '' : `${draft.severity === 'LOW' ? '低' : draft.severity === 'HIGH' ? '高' : '中'} · `}${draft.evidence.length} 处引用 · ${draft.saved ? '已保存' : draft.selected ? '已选择' : '待确认'}`,
+                  `${draft.mode === 'NEW_EXPRESSION' ? '' : `${draft.severity} · `}${draft.evidence.length} excerpts · ${draft.saved ? 'Saved' : draft.selected ? 'Selected' : 'Pending'}`)}</small></span>
             </button></li>)}</ul>
           {!visible.length ? <p className="import-list-empty">{text('没有符合筛选条件的候选。', 'No candidates match the filters.')}</p> : null}
         </aside>

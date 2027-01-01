@@ -90,7 +90,7 @@
 .import-correction { padding: 13px 12px; background: var(--success-soft); border-left: 3px solid var(--success); }
 .import-editor-fields { display: grid; gap: 12px; padding: 0; margin: 0; border: 0; min-width: 0; }
 .import-method { display: flex; flex-wrap: wrap; gap: 4px; background: var(--background); border-radius: 5px; padding: 3px; }
-.import-method label { display: flex; flex: 1; justify-content: center; align-items: center; gap: 7px; min-height: 32px; padding: 4px; white-space: nowrap; }
+.import-method label { display: flex; flex: 1 0 auto; justify-content: center; align-items: center; gap: 7px; min-height: 32px; padding: 4px; white-space: nowrap; }
 .import-method label:has(input:checked) { background: var(--card); color: var(--primary); border-radius: 3px; box-shadow: var(--shadow-sm); }
 .chat-import-page .import-select-item { display: flex; align-items: center; gap: 6px; color: var(--primary); }
 .import-select-item > span { font-weight: 400; }

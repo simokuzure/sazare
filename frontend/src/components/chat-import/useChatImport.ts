@@ -170,7 +170,7 @@ export function useChatImport(onLeaveGuardChange: LeaveGuardListener, onSaved: (
 
   function checkDraft(key: number) {
     const draft = drafts.find(item => item.key === key)
-    if (draft && !draft.saved) setErrors(current => ({ ...current, [key]: validateImportDraft(draft, learningMode, types, cards) }))
+    if (draft && !draft.saved) setErrors(current => ({ ...current, [key]: validateImportDraft(draft, learningMode, types, cards, drafts.filter(item => item.selected && !item.saved)) }))
   }
 
   async function confirmSelected() {
@@ -178,7 +178,7 @@ export function useChatImport(onLeaveGuardChange: LeaveGuardListener, onSaved: (
     const selected = drafts.filter(draft => draft.selected && !draft.saved)
     if (!selected.length) return
     const nextErrors: Record<number, DraftErrors> = {}
-    for (const draft of selected) nextErrors[draft.key] = validateImportDraft(draft, learningMode, types, cards)
+    for (const draft of selected) nextErrors[draft.key] = validateImportDraft(draft, learningMode, types, cards, selected)
     setErrors(nextErrors)
     const invalid = selected.find(draft => Object.keys(nextErrors[draft.key]).length)
     if (invalid) {

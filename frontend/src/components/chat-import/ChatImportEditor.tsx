@@ -11,6 +11,7 @@ export default function ChatImportEditor({ draft, candidateCount, types, cards, 
 }) {
   const { learningMode, english, text } = useLanguage()
   const [cardSearch, setCardSearch] = useState('')
+  const expression = draft.mode === 'NEW_EXPRESSION'
   const matched = matchingImportCard(draft, cards)
   const selectedCard = cards.find(card => card.userErrorTypeId === Number(draft.userErrorTypeId))
   const matchesSearch = (card: ReviewCard) => `${card.userErrorTypeName} ${card.errorTypeName}`.toLocaleLowerCase().includes(cardSearch.trim().toLocaleLowerCase())
@@ -20,6 +21,7 @@ export default function ChatImportEditor({ draft, candidateCount, types, cards, 
   const labels: Record<DraftField, string> = {
     errorTypeId: text('学习分类', 'Learning category'), name: text('复习重点名称', 'Learning focus'),
     description: text('重点说明', 'Focus description'), userErrorTypeId: text('目标复习卡片', 'Target review card'),
+    originalExpression: text('原来的说法', 'Original phrasing'),
     reviewSourceText: learningMode === 'ZH_TO_JA' ? '复习题面（中文）' : 'Review prompt (English)',
     referenceAnswer: text('日语参考答案', 'Japanese reference answer'),
   }
@@ -35,8 +37,8 @@ export default function ChatImportEditor({ draft, candidateCount, types, cards, 
       </div>
       <div className="import-analysis-body">
         <div className="import-detail-title"><h4 id="import-detail-heading" tabIndex={-1}>{draft.name || text('未命名复习重点', 'Untitled focus')}</h4>
-          <span>{(() => { const type = types.find(item => item.id === draft.errorTypeId); return type ? english ? type.nameEn || type.code : type.name : `#${draft.errorTypeId}` })()}</span>
-          <small>{text(`严重程度：${draft.severity === 'LOW' ? '低' : draft.severity === 'HIGH' ? '高' : '中'}`, `Severity: ${draft.severity}`)}</small></div>
+          <span>{expression ? text('表达', 'Expression') : (() => { const type = types.find(item => item.id === draft.errorTypeId); return type ? english ? type.nameEn || type.code : type.name : `#${draft.errorTypeId}` })()}</span>
+          {expression ? null : <small>{text(`严重程度：${draft.severity === 'LOW' ? '低' : draft.severity === 'HIGH' ? '高' : '中'}`, `Severity: ${draft.severity}`)}</small>}</div>
         <section className="import-evidence">
           <h4>{text(`原文引用 · ${draft.evidence.length} 处`, `Source excerpts · ${draft.evidence.length}`)}</h4>
           {draft.evidence.map((evidence, index) => <blockquote key={index}>
@@ -58,11 +60,13 @@ export default function ChatImportEditor({ draft, candidateCount, types, cards, 
           <legend className="sr-only">{text('复习卡片内容', 'Review card content')}</legend>
           <div className="import-method" role="radiogroup" aria-label={text('添加方式', 'Add method')}>
             <label><input type="radio" name={`import-mode-${draft.key}`} checked={draft.mode === 'NEW_USER_ERROR_TYPE'}
-              onChange={() => onUpdate({ mode: 'NEW_USER_ERROR_TYPE' })} />{text('新建复习卡片', 'Create a card')}</label>
+              onChange={() => onUpdate({ mode: 'NEW_USER_ERROR_TYPE' })} />{text('新建错误卡片', 'New error card')}</label>
+            <label><input type="radio" name={`import-mode-${draft.key}`} checked={expression}
+              onChange={() => onUpdate({ mode: 'NEW_EXPRESSION' })} />{text('新建表达卡片', 'New expression card')}</label>
             <label><input type="radio" name={`import-mode-${draft.key}`} checked={draft.mode === 'EXISTING_USER_ERROR_TYPE'}
-              disabled={!availableCards.length} onChange={() => onUpdate({ mode: 'EXISTING_USER_ERROR_TYPE' })} />{text('加入已有卡片', 'Add to a card')}</label>
+              disabled={!availableCards.length} onChange={() => onUpdate({ mode: 'EXISTING_USER_ERROR_TYPE' })} />{text('加入已有错误卡片', 'Add to an error card')}</label>
           </div>
-          <div className="import-field-row">
+          {expression ? null : <div className="import-field-row">
             {draft.mode === 'NEW_USER_ERROR_TYPE' ? <label><span>{text('学习分类', 'Learning category')}</span>
               <select {...attrs('errorTypeId')} value={draft.errorTypeId} onChange={event => onUpdate({ errorTypeId: Number(event.target.value) })}>
                 {!types.some(type => type.id === draft.errorTypeId) ? <option value={draft.errorTypeId}>{text('请选择可用分类', 'Choose an available category')}</option> : null}
@@ -71,12 +75,14 @@ export default function ChatImportEditor({ draft, candidateCount, types, cards, 
             <label><span>{text('严重程度', 'Severity')}</span><select value={draft.severity} onChange={event => onUpdate({ severity: event.target.value as ImportSeverity })}>
               <option value="LOW">{text('低', 'Low')}</option><option value="MEDIUM">{text('中', 'Medium')}</option><option value="HIGH">{text('高', 'High')}</option>
             </select></label>
-          </div>
-          {draft.mode === 'NEW_USER_ERROR_TYPE' ? <>
+          </div>}
+          {draft.mode !== 'EXISTING_USER_ERROR_TYPE' ? <>
             <label><span>{text('复习重点名称', 'Learning focus')}</span><input {...attrs('name')} value={draft.name} maxLength={128}
               onChange={event => onUpdate({ name: event.target.value })} />{error('name')}</label>
             <label><span>{text('重点说明', 'Focus description')}</span><textarea {...attrs('description')} value={draft.description} maxLength={255} rows={3}
               onChange={event => onUpdate({ description: event.target.value })} />{error('description')}</label>
+            {expression ? <label><span>{text('原来的说法（复习时写回它不算通过）', 'Original phrasing (repeating it does not pass)')}</span><textarea {...attrs('originalExpression')} lang="ja" value={draft.originalExpression} maxLength={5000} rows={2}
+              onChange={event => onUpdate({ originalExpression: event.target.value })} />{error('originalExpression')}</label> : null}
             {matched ? <p className="import-impact">{text('同分类下已有同名重点，将加入已有卡片：', 'A matching focus exists. This will add to: ')}<strong>{matched.userErrorTypeName}</strong></p> : null}
           </> : <>
             <label><span>{text('搜索已有卡片', 'Search existing cards')}</span><input type="search" value={cardSearch}

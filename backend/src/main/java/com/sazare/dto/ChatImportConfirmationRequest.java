@@ -12,11 +12,12 @@ public record ChatImportConfirmationRequest(
 ) {
     public record Item(
             @NotBlank(message = "确认方式不能为空")
-            @Pattern(regexp = "NEW_USER_ERROR_TYPE|EXISTING_USER_ERROR_TYPE", message = "确认方式不合法") String mode,
+            @Pattern(regexp = "NEW_USER_ERROR_TYPE|EXISTING_USER_ERROR_TYPE|NEW_EXPRESSION", message = "确认方式不合法") String mode,
             @Positive(message = "错误分类 ID 必须大于 0") Long errorTypeId,
             @Positive(message = "用户错误类型 ID 必须大于 0") Long userErrorTypeId,
             @Size(max = 128, message = "复习重点名称不能超过 128 字符") String name,
             @Size(max = 255, message = "复习重点说明不能超过 255 字符") String description,
+            @Size(max = 5000, message = "原来的说法不能超过 5000 字符") String originalExpression,
             @NotBlank(message = "严重程度不能为空")
             @Pattern(regexp = "LOW|MEDIUM|HIGH", message = "严重程度只能是 LOW、MEDIUM 或 HIGH") String severity,
             @NotBlank(message = "复习题面不能为空")

@@ -30,11 +30,14 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.sazare.util.LanguageTextUtils.isSameExpression;
+
 @Service
 public class ChatImportServiceImpl implements ChatImportService {
     private static final Logger log = LoggerFactory.getLogger(ChatImportServiceImpl.class);
     private static final Set<String> UNSUPPORTED_CODES = Set.of(
             "OMISSION", "MISTRANSLATION", "ADDITION", "FALSE_FRIEND", "CHINESE_CALQUE");
+    private static final String MODE_NEW_EXPRESSION = "NEW_EXPRESSION";
     private final ChatMarkdownParser parser;
     private final DictionaryCacheService dictionary;
     private final AiChatImportPromptBuilder promptBuilder;
@@ -91,8 +94,13 @@ public class ChatImportServiceImpl implements ChatImportService {
         LocalDateTime now = LocalDateTime.now();
         Map<Long, List<ChatImportConfirmationRequest.Item>> groups = new TreeMap<>();
         Map<Long, UserErrorType> resolvedTypes = new HashMap<>();
+        List<ChatImportConfirmationRequest.Item> expressions = new ArrayList<>();
         for (var item : request.items()) {
             ChatReviewTextValidator.validate(item.reviewSourceText(), item.referenceAnswer(), request.learningMode());
+            if (MODE_NEW_EXPRESSION.equals(item.mode())) {
+                expressions.add(item);
+                continue;
+            }
             UserErrorType type = resolveType(user.getId(), request.learningMode(), item, now);
             resolvedTypes.put(type.getId(), type);
             groups.computeIfAbsent(type.getId(), ignored -> new ArrayList<>()).add(item);
@@ -122,7 +130,37 @@ public class ChatImportServiceImpl implements ChatImportService {
                     List.of("LOW", "MEDIUM", "HIGH").get(severity), now);
             results.add(new ChatImportConfirmationVO.CardResult(card.getId(), group.getKey(), List.copyOf(ids), action));
         }
+        for (var item : expressions) {
+            results.add(createExpressionCard(user.getId(), request.learningMode(), item, now));
+        }
         return new ChatImportConfirmationVO(List.copyOf(results));
+    }
+
+    private ChatImportConfirmationVO.CardResult createExpressionCard(
+            Long userId, String mode, ChatImportConfirmationRequest.Item item, LocalDateTime now) {
+        if (isBlank(item.name()) || isBlank(item.originalExpression())) throw invalid("新建表达卡片需要名称和原来的说法");
+        String name = item.name().trim();
+        QuestionContent content = new QuestionContent(item.reviewSourceText().trim(), item.referenceAnswer().trim());
+        if (isSameExpression(content.answer(), item.originalExpression())) {
+            throw invalid("“" + name + "”的日语参考答案不能与原来的说法相同");
+        }
+        if (userTypes.existsActiveExpressionByName(userId, mode, name)) {
+            throw invalid("表达卡片“" + name + "”已存在，请修改名称或取消选择");
+        }
+        UserErrorType focus = new UserErrorType();
+        focus.setUserId(userId);
+        focus.setFocusType(ReviewFocusType.EXPRESSION);
+        focus.setLearningMode(mode);
+        focus.setName(name);
+        focus.setDescription(isBlank(item.description()) ? null : item.description().trim());
+        focus.setOriginalExpression(item.originalExpression().trim());
+        focus.setStatus("ACTIVE");
+        focus.setCreatedAt(now);
+        focus.setUpdatedAt(now);
+        userTypes.insertUserErrorType(focus);
+        Long questionId = saveQuestion(content, mode, name, now);
+        ReviewCard card = reviews.createExpressionCard(userId, questionId, focus.getId(), now);
+        return new ChatImportConfirmationVO.CardResult(card.getId(), focus.getId(), List.of(questionId), "CREATED");
     }
 
     private UserErrorType resolveType(Long userId, String mode, ChatImportConfirmationRequest.Item item, LocalDateTime now) {
@@ -134,8 +172,7 @@ public class ChatImportServiceImpl implements ChatImportService {
             requireErrorType(type.getErrorTypeId());
             return type;
         }
-        if (item.errorTypeId() == null || item.name() == null || item.name().isBlank()
-                || item.description() == null || item.description().isBlank()) throw invalid("新建复习重点需要分类、名称和说明");
+        if (item.errorTypeId() == null || isBlank(item.name()) || isBlank(item.description())) throw invalid("新建复习重点需要分类、名称和说明");
         requireErrorType(item.errorTypeId());
         UserErrorType existing = userTypes.selectActiveByUserIdAndErrorTypeIdAndName(
                 userId, item.errorTypeId(), mode, item.name().trim());
@@ -194,6 +231,7 @@ public class ChatImportServiceImpl implements ChatImportService {
         return user;
     }
 
+    private boolean isBlank(String value) { return value == null || value.isBlank(); }
     private BusinessException invalid(String message) { return new BusinessException(ErrorCode.BUSINESS_ERROR, message); }
     private record QuestionContent(String source, String answer) { }
 }

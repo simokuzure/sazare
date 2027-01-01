@@ -518,13 +518,8 @@ html .review-page .review-card-table tbody tr[data-card-tint]:hover {
     linear-gradient(180deg, var(--haze-tint) 0, #fbfcfe 92px);
 }
 
-html .review-page .review-card-table tbody tr[data-card-tint="wording"],
-html .review-page .review-card-table tbody tr[data-card-tint="wording"]:hover {
-  --haze-tint: #d9dee8;
-}
-
-html .review-page .review-card-table tbody tr[data-card-tint="grammar"],
-html .review-page .review-card-table tbody tr[data-card-tint="grammar"]:hover {
+html .review-page .review-card-table tbody tr[data-card-tint="error"],
+html .review-page .review-card-table tbody tr[data-card-tint="error"]:hover {
   --haze-tint: #eadfe3;
 }
 
