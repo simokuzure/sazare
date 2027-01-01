@@ -1,5 +1,6 @@
 package com.sazare.service.ai.validation;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.ChatMessageDTO;
 import com.sazare.dto.AiChatImportAnalysisDTO;
 import com.sazare.dto.AiChatImportAnalysisDTO.Finding;
@@ -77,9 +78,9 @@ class ChatImportAiResponseValidatorTest {
     @Test
     void mapsIndependentFindingsInOneMessageToSeparateCandidates() {
         var input = List.of(new ChatMessageDTO(1, "user", "昨日、図書館に日本語を勉強するました。"));
-        var location = new ChatImportAnalysisVO.Candidate(4L, "动作发生场所", "使用で", "MEDIUM",
+        var location = new ChatImportAnalysisVO.Candidate(ReviewFocusType.ERROR, 4L, "动作发生场所", "使用で", "MEDIUM",
                 List.of(new ChatImportAnalysisVO.Evidence(1, "図書館に")), "図書館で", "我在图书馆学习日语。", "図書館で日本語を勉強します。");
-        var conjugation = new ChatImportAnalysisVO.Candidate(4L, "する的过去敬体", "使用しました", "MEDIUM",
+        var conjugation = new ChatImportAnalysisVO.Candidate(ReviewFocusType.ERROR, 4L, "する的过去敬体", "使用しました", "MEDIUM",
                 List.of(new ChatImportAnalysisVO.Evidence(1, "勉強するました")), "勉強しました", "我昨天学习了日语。", "昨日、日本語を勉強しました。");
         var response = new AiChatImportAnalysisDTO(List.of(check(1,
                 new Finding("図書館に", 0), new Finding("勉強するました", 1))), List.of(location, conjugation));
@@ -90,7 +91,7 @@ class ChatImportAiResponseValidatorTest {
     @Test
     void retainsEvidenceFromEveryMessageWhenFindingsShareOneCandidate() {
         var input = List.of(messages.getFirst(), new ChatMessageDTO(3, "user", "ご飯を食べた前に手を洗います。"));
-        var candidate = new ChatImportAnalysisVO.Candidate(4L, "前に的接续", "使用辞书形", "MEDIUM",
+        var candidate = new ChatImportAnalysisVO.Candidate(ReviewFocusType.ERROR, 4L, "前に的接续", "使用辞书形", "MEDIUM",
                 List.of(new ChatImportAnalysisVO.Evidence(1, "来た前に"), new ChatImportAnalysisVO.Evidence(3, "食べた前に")),
                 "来る前に", "来日本之前学习过。", "日本に来る前に勉強しました。");
         var response = new AiChatImportAnalysisDTO(List.of(
@@ -149,6 +150,22 @@ class ChatImportAiResponseValidatorTest {
     }
 
     @Test
+    void expressionCandidatesRequireFocusTypeAndUniqueNamesAcrossCategories() {
+        var checks = List.of(check(1, new Finding("来た前に", 0), new Finding("来た前に", 1)), check(3));
+        var expression = candidateOf(ReviewFocusType.EXPRESSION, 4L);
+        assertThat(validate(new AiChatImportAnalysisDTO(checks, List.of(expression, candidateOf(ReviewFocusType.ERROR, 4L))))
+                .candidates()).extracting(ChatImportAnalysisVO.Candidate::focusType)
+                .containsExactly(ReviewFocusType.EXPRESSION, ReviewFocusType.ERROR);
+
+        var duplicated = new AiChatImportAnalysisDTO(checks, List.of(expression, candidateOf(ReviewFocusType.EXPRESSION, 5L)));
+        assertThatThrownBy(() -> validator.validate(mapper.writeValueAsString(duplicated), messages, Set.of(4L, 5L), "ZH_TO_JA"))
+                .hasMessageContaining("第 2 个候选的分类和重点名称与前面的候选重复");
+        assertThatThrownBy(() -> validate(new AiChatImportAnalysisDTO(
+                List.of(check(1, new Finding("来た前に", 0)), check(3)), List.of(candidateOf(null, 4L)))))
+                .hasMessageContaining("第 1 个候选缺少类型（focusType）");
+    }
+
+    @Test
     void identifiesCandidateFieldLimitsAndLanguageRequirements() {
         var checks = List.of(check(1, new Finding("来た前に", 0)), check(3));
         var tooLong = candidateWithTexts("前に的接续", "说".repeat(256), "来日本之前学习过。", "日本に来る前に勉強しました。");
@@ -203,8 +220,13 @@ class ChatImportAiResponseValidatorTest {
     }
 
     private ChatImportAnalysisVO.Candidate candidateWithTexts(String name, String description, String source, String answer) {
-        return new ChatImportAnalysisVO.Candidate(4L, name, description, "MEDIUM",
+        return new ChatImportAnalysisVO.Candidate(ReviewFocusType.ERROR, 4L, name, description, "MEDIUM",
                 List.of(new ChatImportAnalysisVO.Evidence(1, "来た前に")), "来る前に", source, answer);
+    }
+
+    private ChatImportAnalysisVO.Candidate candidateOf(ReviewFocusType focusType, Long typeId) {
+        return new ChatImportAnalysisVO.Candidate(focusType, typeId, "前に的接续", "使用辞书形", "LOW",
+                List.of(new ChatImportAnalysisVO.Evidence(1, "来た前に")), "来る前に", "来日本之前学习过。", "日本に来る前に勉強しました。");
     }
 
     private MessageCheck check(int messageId, Finding... findings) {
@@ -216,7 +238,7 @@ class ChatImportAiResponseValidatorTest {
     }
 
     private ChatImportAnalysisVO.Candidate candidate(int id, String original, Long type) {
-        return new ChatImportAnalysisVO.Candidate(type, "前に的接续", "使用辞书形", "MEDIUM",
+        return new ChatImportAnalysisVO.Candidate(ReviewFocusType.ERROR, type, "前に的接续", "使用辞书形", "MEDIUM",
                 List.of(new ChatImportAnalysisVO.Evidence(id, original)), "来る前に", "来日本之前学习过。", "日本に来る前に勉強しました。");
     }
 }

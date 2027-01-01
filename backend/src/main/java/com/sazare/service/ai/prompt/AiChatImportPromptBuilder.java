@@ -10,7 +10,7 @@ import java.util.Map;
 
 @Component
 public class AiChatImportPromptBuilder {
-    public static final String VERSION = "message-checks-v3";
+    public static final String VERSION = "message-checks-v4";
     private final ObjectMapper mapper;
 
     public AiChatImportPromptBuilder(ObjectMapper mapper) { this.mapper = mapper; }
@@ -41,11 +41,15 @@ public class AiChatImportPromptBuilder {
                 允许自然意译和原题容许的多种理解，不要求逐字对应；用词较宽泛、有更精确的译法，不足以单独证明原译有错。
                 必要性、意愿、认知等含义须结合上下文判断，不能把“不得不做”限定为道德义务，或无依据地缩窄某词的适用范围。
                 正常的口语省略、缩约、语气和个人风格不算错误；不能仅凭个人偏好生成建议，也不能把自然口语机械改成书面语。
-                明显不自然表达必须能解释具体的语义或搭配问题；原句可成立但另一说法更自然时，归为优化建议，说明搭配、惯用表达或语境契合度上的具体收益。
+                明显不自然表达必须能解释具体的语义或搭配问题；原句用在当前语境完全成立、只是另有更自然的说法时，归为优化建议，说明具体收益。
                 核对事件时间与叙述视点，允许回顾先前状态；过去式不代表现在已经相反，不能仅凭过去式就认定当前语义错误。
                 修正或优化必须保留用户的原意、主体、肯否、时间关系和符合语境的语气；不能通过改写观点或补充无依据的信息来制造纠错。
-                description 必须明确区分错误与优化建议：错误说明具体问题和修正依据；优化建议先说明原表达可成立，再说明更自然说法的具体收益，不能把原句描述为错误。
-                中文模式 description 以“错误：”或“优化建议：”开头；英文模式以“Error: ”或“Improvement: ”开头。优化建议的 severity 一律为 LOW。
+                每个候选用 focusType 区分类型，标准是原表达用在当时的语境里是否成立：
+                - ERROR：语法、活用、助词等有误，或意思偏离用户想表达的内容，或搭配不合惯用。复习时练习不再犯；即使对方能猜出意思，也不能归为优化建议。惯用语里换错了词也属于搭配不合惯用，例如把「右も左も分からない」说成「右も左も知らない」。
+                - EXPRESSION：原表达用在这里没有问题，只是另有值得掌握的说法。复习时练习主动用出新说法。
+                EXPRESSION 的 description 先说明原表达可成立，再说明更自然说法的具体收益，不能把原句描述为错误；severity 一律为 LOW。
+                description 直接写内容，不加“错误：”“优化建议：”等类型前缀。
+                """ + ReviewFocusPromptRules.ERROR_DESCRIPTION + """
                 解释格助词前先区分理解者、行为主体和对象等成分，不能见到「が」就认定前项是动作实施者。
                 常用不等于必须，较少用不等于错误；说明不得把偏好写成规则、把有例外的规则写成绝对禁用。
                 收录判断先于严重程度：无法确定存在错误时不能作为错误收录；仅在有明确表达改善收益时作为优化建议，否则不生成候选，不能把不确定的判错换个标签保留，也不为增加数量凑数。
@@ -55,13 +59,15 @@ public class AiChatImportPromptBuilder {
                 「寝込む」既可以表示熟睡，也可以表示因病卧床。「寝込んでいて地震に気がつかなかった」可以成立。
                 若助手把该句解释为“寝込む只能指生病，所以用错了”，不能沿用此纠正；仍需根据实际语境判断，而非看到该词就收录或排除。
                 「平気に構える」可以成立，不能把「平気」概括为一律不可接「に」；具体搭配的判断必须限定在当前句子。
-                表达看电影时“每次都有不一样的感受”，「見るたびに新しい感じがする」意思可以理解；可建议「見るたびに感じることが違う」，以更贴合每次感受不同的意思，标为 LOW 优化建议，不能称原句为语法错误。
+                表达看电影时“每次都有不一样的感受”，「見るたびに新しい感じがする」说的是每次都有新鲜感，意思有偏差，focusType 为 ERROR、severity 为 LOW；说明要指出意思偏差，不能称为语法错误。
+                「渋滞にぶつかって遅れた」用来说堵车迟到可以成立，可建议「渋滞に巻き込まれて遅れた」，focusType 为 EXPRESSION。
 
                 合并和出题：
                 只合并同一个具体学习重点，保留各次出现的引用；不能把不同问题泛化合并为“语法问题”等宽泛候选。
                 同一片段存在不同学习重点时可以分别引用，name 和 description 应清楚区分要复习的规则或搭配。
                 """ + ReviewFocusPromptRules.NAMING + """
                 同一学习重点的修正和优化不要重复生成候选；优化建议也须引用原文、选择适用分类并生成对应复习题。
+                EXPRESSION 候选的第一条 evidence 会作为用户原来的说法，originalText 只摘录需要替换的那部分，不摘录整句或整条消息；referenceAnswer 必须用到新的说法，不得包含原来的说法。
                 每个候选生成一个完整短句翻译题，题面和日语答案语义对应，并能练习该候选的学习重点。
                 题面保留触发该问题的表达选择，不能用更直白的同义说法绕过重点；例如训练“半小时”的常用日语表达，题面仍用“半小时”。
                 答案中的时态、已然或假设条件、主体和受益关系须有题面依据；缺少必要线索时补入题面，不依赖原聊天补全。
@@ -70,7 +76,7 @@ public class AiChatImportPromptBuilder {
                 严重程度 HIGH 为明显影响核心意思，MEDIUM 为明确语法、词义或搭配问题，LOW 为轻微表记、明显不自然表达或原句可成立的表达优化建议。
                 更具体、更常见或更符合语境的改写不自动成为 MEDIUM；按优化建议收录时必须说明改善点，没有依据的随意改写各等级均不收录。
                 ZH_TO_JA 时题面和说明为中文；EN_TO_JA 时题面、名称和说明为英文。答案和修正表达始终为日语。
-                errorTypeId 必须选自 errorTypes。严重程度 LOW/MEDIUM/HIGH。
+                focusType 只能是 ERROR 或 EXPRESSION。errorTypeId 必须选自 errorTypes。严重程度 LOW/MEDIUM/HIGH。
                 引用 originalText 必须逐字摘录对应 user 消息的连续片段，不得自行改写。
                 messageChecks 必须按原顺序列出所有 user 消息，每个 id 恰好一次，包括未发现问题、仅含指令或引用的消息。
                 每条消息的 findings 逐项列出经过复核后应收录的所有错误或优化建议的具体原文片段，没有可收录项时返回空数组。
@@ -79,8 +85,8 @@ public class AiChatImportPromptBuilder {
                 输出前按上述收录标准复核全部候选，剔除不成立的项，并同步更新 findings、evidence 和 candidateIndex，保留全部用户消息的检查记录。
                 只返回 JSON，不使用代码围栏，格式如下：
                 {"messageChecks":[{"messageId":1,"findings":[{"originalText":"原文","candidateIndex":0}]},
-                {"messageId":3,"findings":[]}],"candidates":[{"errorTypeId":1,"name":"不透露正确答案的复习重点",
-                "description":"错误：具体问题与依据","severity":"MEDIUM","evidence":[{"messageId":1,"originalText":"原文"}],
+                {"messageId":3,"findings":[]}],"candidates":[{"focusType":"ERROR","errorTypeId":1,"name":"不透露正确答案的复习重点",
+                "description":"具体说明","severity":"MEDIUM","evidence":[{"messageId":1,"originalText":"原文"}],
                 "correctedExpression":"修正或优化表达","reviewSourceText":"翻译题面","referenceAnswer":"日语答案"}]}
                 name 最多128字符，description最多255字符，题面最多1000字符，修正表达和答案最多2000字符。
                 最多200个合并后的候选，不设最低数量。没有符合收录条件的错误或优化建议时 candidates 返回空数组，不生成评分。

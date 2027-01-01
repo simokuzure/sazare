@@ -15,7 +15,7 @@ function load(relative) {
 }
 const model = load('components/chat-import/chatImportModel.ts')
 const api = load('api/chatImportApi.ts')
-const candidate = { errorTypeId: 1, name: '前に接续', description: '使用辞书形', severity: 'MEDIUM',
+const candidate = { focusType: 'ERROR', errorTypeId: 1, name: '前に接续', description: '使用辞书形', severity: 'MEDIUM',
   evidence: [{ messageId: 1, originalText: '来た前に' }], correctedExpression: '来る前に',
   reviewSourceText: '来日本之前学习过。', referenceAnswer: '日本に来る前に勉強しました。' }
 const types = [{ id: 1 }]
@@ -35,6 +35,29 @@ test('target count follows backend name/category reuse, including mastered cards
   assert.equal(model.matchingImportCard(draft, cards).id, 10)
   assert.equal(model.importTargetCount([draft, { ...draft, mode: 'EXISTING_USER_ERROR_TYPE', userErrorTypeId: '101' }], cards), 1)
   assert.equal(model.importTargetCount([draft, { ...draft, name: '另一个重点' }], cards), 2)
+})
+
+test('improvement candidates default to expression cards and never reuse an error card', () => {
+  const draft = model.createImportDraft({ ...candidate, focusType: 'EXPRESSION' }, 0)
+  assert.equal(draft.mode, 'NEW_EXPRESSION')
+  assert.equal(draft.originalExpression, '来た前に')
+  assert.equal(model.matchingImportCard(draft, cards), undefined)
+  const item = model.toImportItem(draft)
+  assert.equal(item.originalExpression, '来た前に')
+  assert.equal('errorTypeId' in item, false)
+  assert.equal('originalExpression' in model.toImportItem({ ...draft, mode: 'NEW_USER_ERROR_TYPE' }), false)
+  assert.equal(model.importTargetCount([draft, { ...draft, errorTypeId: 2 }], cards), 1)
+})
+
+test('expression validation covers duplicate names and unusable original phrasing', () => {
+  const draft = model.createImportDraft({ ...candidate, focusType: 'EXPRESSION' }, 0)
+  const validate = (value, existing = cards, others = []) => model.validateImportDraft(value, 'ZH_TO_JA', [], existing, others)
+  assert.equal(Object.keys(validate(draft)).length, 0)
+  assert.ok(validate(draft, [{ ...cards[0], focusType: 'EXPRESSION' }]).name)
+  assert.ok(validate(draft, cards, [draft, { ...draft, key: 1 }]).name)
+  assert.equal(validate(draft, cards, [draft, { ...draft, key: 1, mode: 'NEW_USER_ERROR_TYPE' }]).name, undefined)
+  assert.ok(validate({ ...draft, originalExpression: ' ' }).originalExpression)
+  assert.ok(validate({ ...draft, originalExpression: '日本に来る前に、勉強しました' }).originalExpression)
 })
 
 test('validation covers unavailable targets, source language and Japanese answer', () => {

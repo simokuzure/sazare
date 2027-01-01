@@ -1,5 +1,6 @@
 package com.sazare.service.review;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.common.TranslationDirection;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.AiReviewDTO;
@@ -46,9 +47,14 @@ public class ReviewAnswerScorer {
         this.aiResponseValidator = aiResponseValidator;
     }
 
+    /**
+     * @param errorType        系统错误类型；表达卡片为 null
+     * @param targetExpression 表达卡片的目标说法；错误卡片为 null
+     */
     public ScoredReview score(
             UserErrorType userErrorType,
             ErrorType errorType,
+            String targetExpression,
             Question question,
             List<QuestionAnswer> standardAnswers,
             String answerText
@@ -59,8 +65,11 @@ public class ReviewAnswerScorer {
         Map<String, AiErrorTypeOptionDTO> errorTypesByCode = errorTypeOptions.stream()
                 .collect(Collectors.toMap(AiErrorTypeOptionDTO::code, Function.identity()));
         try {
-            AiQuestionPrompt prompt = scoringPromptBuilder.build(
-                    userErrorType, errorType, question, standardAnswers, errorTypeOptions, answerText);
+            AiQuestionPrompt prompt = userErrorType.getFocusType() == ReviewFocusType.EXPRESSION
+                    ? scoringPromptBuilder.buildForExpression(
+                            userErrorType, targetExpression, question, standardAnswers, errorTypeOptions, answerText)
+                    : scoringPromptBuilder.build(
+                            userErrorType, errorType, question, standardAnswers, errorTypeOptions, answerText);
             AiReviewDTO review = aiResponseValidator.parseScoring(
                     scoringClient.scoreAnswer(prompt), errorTypesByCode, answerText.trim());
             return new ScoredReview(review, errorTypesByCode);

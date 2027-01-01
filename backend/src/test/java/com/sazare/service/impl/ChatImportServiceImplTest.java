@@ -1,5 +1,6 @@
 package com.sazare.service.impl;
 
+import com.sazare.common.ReviewFocusType;
 import com.sazare.dto.ChatImportConfirmationRequest;
 import com.sazare.dto.AiErrorTypeOptionDTO;
 import com.sazare.dto.AiChatImportAnalysisDTO;
@@ -124,11 +125,47 @@ class ChatImportServiceImplTest {
     void confirmationKeepsKanaHintsInReviewSource() {
         String source = "他仍然在袒护芙丽达。（人名读音：フリーダ。）";
         var item = new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, 2L,
-                null, null, "LOW", source, "彼は今もフリーダをかばっている。");
+                null, null, null, "LOW", source, "彼は今もフリーダをかばっている。");
         service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(item)));
         var question = ArgumentCaptor.forClass(Question.class);
         verify(questions).insertQuestion(question.capture());
         assertThat(question.getValue().getSourceText()).isEqualTo(source);
+    }
+
+    @Test
+    void newExpressionCreatesExpressionCardInsteadOfRecordingError() {
+        when(types.insertUserErrorType(any())).thenAnswer(invocation -> {
+            UserErrorType focus = invocation.getArgument(0); focus.setId(8L); return 1;
+        });
+        ReviewCard card = new ReviewCard(); card.setId(9L);
+        when(reviews.createExpressionCard(eq(1L), eq(5L), eq(8L), any())).thenReturn(card);
+
+        var result = service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA",
+                List.of(expression("原来的说法成立，新说法更贴切", "見るたびに新しい感じがする"))));
+
+        assertThat(result.cards()).containsExactly(
+                new com.sazare.vo.ChatImportConfirmationVO.CardResult(9L, 8L, List.of(5L), "CREATED"));
+        var focus = ArgumentCaptor.forClass(UserErrorType.class);
+        verify(types).insertUserErrorType(focus.capture());
+        assertThat(focus.getValue().getFocusType()).isEqualTo(ReviewFocusType.EXPRESSION);
+        assertThat(focus.getValue().getErrorTypeId()).isNull();
+        assertThat(focus.getValue().getOriginalExpression()).isEqualTo("見るたびに新しい感じがする");
+        assertThat(focus.getValue().getDescription()).isEqualTo("原来的说法成立，新说法更贴切");
+        verify(reviews, never()).recordChatImportErrors(any(), anyList(), any(), anyString(), any());
+    }
+
+    @Test
+    void rejectsExpressionWithoutUsableOriginalPhrasingOrWithExistingName() {
+        assertThatThrownBy(() -> service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(expression(null, " ")))))
+                .hasMessage("新建表达卡片需要名称和原来的说法");
+        assertThatThrownBy(() -> service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA",
+                List.of(expression(null, "見るたびに感じることが違う")))))
+                .hasMessageContaining("不能与原来的说法相同");
+        when(types.existsActiveExpressionByName(1L, "ZH_TO_JA", "看电影的感受")).thenReturn(true);
+        assertThatThrownBy(() -> service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA",
+                List.of(expression(null, "新しい感じがする")))))
+                .hasMessageContaining("表达卡片“看电影的感受”已存在");
+        verifyNoInteractions(questions, answers, reviews);
     }
 
     @Test
@@ -143,7 +180,7 @@ class ChatImportServiceImplTest {
     @Test
     void rejectsDifferentLearningModeAndMissingCardBeforeWritingQuestions() {
         var englishItem = new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, 2L,
-                null, null, "LOW", "I went to school.", "学校に行きました。");
+                null, null, null, "LOW", "I went to school.", "学校に行きました。");
         assertThatThrownBy(() -> service.confirm(new ChatImportConfirmationRequest("EN_TO_JA", List.of(englishItem))))
                 .hasMessageContaining("学习模式");
         when(cards.selectForUpdateByUserErrorTypeId(2L)).thenReturn(null);
@@ -169,8 +206,13 @@ class ChatImportServiceImplTest {
         verify(manager, never()).commit(any());
     }
 
+    private ChatImportConfirmationRequest.Item expression(String description, String originalExpression) {
+        return new ChatImportConfirmationRequest.Item("NEW_EXPRESSION", null, null, "看电影的感受",
+                description, originalExpression, "LOW", "每次看都有不同的感受。", "見るたびに感じることが違う。");
+    }
+
     private ChatImportConfirmationRequest.Item item(String severity) {
         return new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, 2L,
-                null, null, severity, "我去了学校。", "学校に行きました。");
+                null, null, null, severity, "我去了学校。", "学校に行きました。");
     }
 }

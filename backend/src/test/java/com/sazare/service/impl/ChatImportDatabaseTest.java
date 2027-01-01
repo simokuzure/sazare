@@ -39,17 +39,17 @@ class ChatImportDatabaseTest {
                 .findFirst().orElseThrow().id();
         var first = service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(
                 new ChatImportConfirmationRequest.Item("NEW_USER_ERROR_TYPE", errorId, null,
-                        "FSRS事务测试-" + UUID.randomUUID(), "事务回滚", "MEDIUM", "我去了学校。", "学校に行きました。"))));
+                        "FSRS事务测试-" + UUID.randomUUID(), "事务回滚", null, "MEDIUM", "我去了学校。", "学校に行きました。"))));
         var card = first.cards().getFirst();
         assertThat(reviews.getReviewCard(card.cardId(), false).progress().baseTargetSuccessCount()).isEqualTo(8);
         var high = new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, card.userErrorTypeId(),
-                null, null, "HIGH", "我去了学校。", "学校に行きました。");
+                null, null, null, "HIGH", "我去了学校。", "学校に行きました。");
         service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(high)));
         assertThat(reviews.getReviewCard(card.cardId(), false).progress().targetSuccessCount()).isEqualTo(11);
 
         jdbc.update("update review_cards set fsrs_stability=null, fsrs_difficulty=null where id=?", card.cardId());
         var low = new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, card.userErrorTypeId(),
-                null, null, "LOW", "我去了学校。", "学校に行きました。");
+                null, null, null, "LOW", "我去了学校。", "学校に行きました。");
         service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(low)));
 
         var detail = reviews.getReviewCard(card.cardId(), false);
@@ -72,12 +72,12 @@ class ChatImportDatabaseTest {
                 .findFirst().orElseThrow().id();
         var first = service.confirm(new ChatImportConfirmationRequest("ZH_TO_JA", List.of(
                 new ChatImportConfirmationRequest.Item("NEW_USER_ERROR_TYPE", errorId, null,
-                        "导入事务测试-" + UUID.randomUUID(), "事务回滚，不保存测试数据", "MEDIUM", "我去了学校。", "学校に行きました。"))));
+                        "导入事务测试-" + UUID.randomUUID(), "事务回滚，不保存测试数据", null, "MEDIUM", "我去了学校。", "学校に行きました。"))));
         var card = first.cards().getFirst();
         assertThat(card.action()).isEqualTo("CREATED");
         assertThat(value("select failed_review_count from review_cycles where review_card_id = ?", card.cardId())).isZero();
         var item = new ChatImportConfirmationRequest.Item("EXISTING_USER_ERROR_TYPE", null, card.userErrorTypeId(),
-                null, null, "HIGH", "我昨天去了学校。", "昨日学校に行きました。");
+                null, null, null, "HIGH", "我昨天去了学校。", "昨日学校に行きました。");
         var request = new ChatImportConfirmationRequest("ZH_TO_JA", List.of(item, item));
         assertThat(service.confirm(request).cards().getFirst().action()).isEqualTo("UPDATED");
         assertThat(value("select failed_review_count from review_cycles where review_card_id = ?", card.cardId())).isEqualTo(1);
@@ -94,6 +94,24 @@ class ChatImportDatabaseTest {
         assertThat(value("select count(*) from review_attempts where review_card_id=? and attempt_source='CHAT_IMPORT' and user_answer_id is null", card.cardId())).isEqualTo(4);
         assertThat(count("user_answers")).isEqualTo(answersBefore);
         assertThat(count("user_answer_errors")).isEqualTo(errorsBefore);
+    }
+
+    @Test
+    void newExpressionIsStoredWithoutErrorTypeAndShowsOriginalPhrasingAndReason() {
+        String name = "表达导入测试-" + UUID.randomUUID();
+        var item = new ChatImportConfirmationRequest.Item("NEW_EXPRESSION", null, null, name, "新说法更贴切",
+                "見るたびに新しい感じがする", "LOW", "每次看都有不同的感受。", "見るたびに感じることが違う。");
+        var request = new ChatImportConfirmationRequest("ZH_TO_JA", List.of(item));
+
+        var card = service.confirm(request).cards().getFirst();
+
+        assertThat(card.action()).isEqualTo("CREATED");
+        var detail = reviews.getReviewCard(card.cardId(), false);
+        assertThat(detail.focusType()).isEqualTo(com.sazare.common.ReviewFocusType.EXPRESSION);
+        assertThat(detail.originalExpression()).isEqualTo("見るたびに新しい感じがする");
+        assertThat(detail.userErrorTypeDescription()).isEqualTo("新说法更贴切");
+        assertThat(detail.progress().baseTargetSuccessCount()).isEqualTo(6);
+        assertThatThrownBy(() -> service.confirm(request)).hasMessageContaining("已存在");
     }
 
     private long count(String table) { return jdbc.queryForObject("select count(*) from " + table, Long.class); }

@@ -29,8 +29,8 @@ public class AiAnswerScoringPromptBuilder {
             每个 original 必须是用户答案中连续出现的原文片段；不要推测未出现的错误，也不要重复相同 errorTypeCode 与 original 的组合。
             errorTypeCode 必须严格从输入 errorTypeOptions 中选择二级分类编码，不能使用一级分类或自行创造编码。
             issue、suggestion、suggestedUserErrorTypeName、suggestedUserErrorTypeDescription 使用简洁中文。
-            suggestedUserErrorTypeName 必须概括可在多次作答中复习的具体重点，包含要表达的意思或场景以及容易出错的地方；不得使用“助词错误”“词汇错误”“句型错误”“不自然表达”等泛称。description 应说明适用情形、需改进的表达与推荐用法。
-            """ + ReviewFocusPromptRules.NAMING + """
+            suggestedUserErrorTypeName 必须概括可在多次作答中复习的具体重点，包含要表达的意思或场景以及容易出错的地方；不得使用“助词错误”“词汇错误”“句型错误”“不自然表达”等泛称。
+            """ + ReviewFocusPromptRules.NAMING + ReviewFocusPromptRules.ERROR_DESCRIPTION + """
             severity 只能是 LOW、MEDIUM、HIGH。
             scores 中四个维度均为 0 到 100 的整数；totalScore 是四个维度平均值，保留两位小数。
 
@@ -135,7 +135,7 @@ public class AiAnswerScoringPromptBuilder {
                         "suggestion": "对应 sentenceReviews.revisedText",
                         "severity": "MEDIUM",
                         "suggestedUserErrorTypeName": "不透露正确答案的具体复习重点",
-                        "suggestedUserErrorTypeDescription": "触发情形、错误形式与正确用法"
+                        "suggestedUserErrorTypeDescription": "先写不应该怎么说及原因，再写可以怎么说"
                       }
                     ],
                     "revisionSuggestions": ["中文全文修改建议"],
@@ -227,7 +227,7 @@ public class AiAnswerScoringPromptBuilder {
                         "suggestion": "中文修改建议",
                         "severity": "MEDIUM",
                         "suggestedUserErrorTypeName": "不透露正确答案的具体复习重点，例如：表示赶上交通工具时的助词选择",
-                        "suggestedUserErrorTypeDescription": "触发情形、错误形式与正确用法，例如：表示赶上交通工具时使用「交通工具に間に合う」，不能说「交通工具を間に合う」。"
+                        "suggestedUserErrorTypeDescription": "先写不应该怎么说及原因，再写可以怎么说，例如：表示赶上交通工具时，不应该说「電車を間に合う」，因为「間に合う」的对象不用「を」表示；可以说「電車に間に合う」。"
                       }
                     ],
                     "revisionSuggestions": ["中文修改建议"],

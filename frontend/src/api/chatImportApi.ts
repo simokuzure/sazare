@@ -40,7 +40,7 @@ export function analyzeChatImport(file: File, learningMode: string, signal: Abor
     const value = data as ChatImportAnalysis
     return Array.isArray(value.checkedUserMessageIds) && value.checkedUserMessageIds.every(Number.isInteger)
       && Array.isArray(value.candidates) && value.candidates.length <= 200 && value.candidates.every(c =>
-        c && Number.isInteger(c.errorTypeId) && ['name', 'description', 'correctedExpression', 'reviewSourceText', 'referenceAnswer']
+        c && ['ERROR', 'EXPRESSION'].includes(c.focusType) && Number.isInteger(c.errorTypeId) && ['name', 'description', 'correctedExpression', 'reviewSourceText', 'referenceAnswer']
           .every(key => typeof c[key as keyof typeof c] === 'string')
         && ['LOW', 'MEDIUM', 'HIGH'].includes(c.severity) && Array.isArray(c.evidence)
         && c.evidence.every(e => e && Number.isInteger(e.messageId) && typeof e.originalText === 'string'))

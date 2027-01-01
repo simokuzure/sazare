@@ -29,6 +29,7 @@ import com.sazare.mapper.UserAnswerMapper;
 import com.sazare.mapper.UserErrorTypeMapper;
 import com.sazare.mapper.UserMapper;
 import com.sazare.service.DictionaryCacheService;
+import com.sazare.service.ai.AiQuestionPrompt;
 import com.sazare.service.ReviewService;
 import com.sazare.service.ai.AiReviewQuestionClient;
 import com.sazare.service.ai.AiReviewScoringClient;
@@ -813,6 +814,7 @@ class ReviewServiceImplTest {
         focus.setErrorTypeId(null);
         focus.setOriginalExpression("電車に乗れました");
         when(userErrorTypeMapper.selectActiveByIdAndUserId(2L, 1L)).thenReturn(focus);
+        when(cycleQuestionMapper.selectAllByCycleId(20L)).thenReturn(List.of(cycleQuestion("PENDING", "ORIGINAL", 0)));
         when(scoringClient.scoreAnswer(any())).thenReturn("""
                 {"review":{"quality":2,"targetErrorResolved":false,"feedback":"这句没问题，但这张卡片要练的是另一种说法。","scores":{"grammarVocabularyScore":95,"naturalFluencyScore":95,"scenarioAdaptationScore":95,"informationCompletenessScore":95},"errorAnalysis":[]}}
                 """);
@@ -822,6 +824,36 @@ class ReviewServiceImplTest {
 
         assertThat(result.result()).isEqualTo("FAIL");
         verify(errorTypeMapper, never()).selectEnabledLeafById(any());
+    }
+
+    @Test
+    void derivedExpressionQuestionShouldBeScoredAgainstOriginalTarget() {
+        stubReadyAttempt("PENDING", "DERIVED", 1, 6);
+        UserErrorType focus = userErrorType();
+        focus.setFocusType(ReviewFocusType.EXPRESSION);
+        when(userErrorTypeMapper.selectActiveByIdAndUserId(2L, 1L)).thenReturn(focus);
+        ReviewCycleQuestion original = cycleQuestion("PASSED", "ORIGINAL", 1);
+        original.setQuestionId(77L);
+        when(cycleQuestionMapper.selectAllByCycleId(20L))
+                .thenReturn(List.of(original, cycleQuestion("PENDING", "DERIVED", 0)));
+        when(cycleQuestionMapper.selectActiveDerived(20L)).thenReturn(cycleQuestion("PENDING", "DERIVED", 0));
+        QuestionAnswer reference = new QuestionAnswer();
+        reference.setAnswerText("参考の言い方です");
+        reference.setPrimaryAnswer(false);
+        QuestionAnswer target = new QuestionAnswer();
+        target.setAnswerText("原題の目標表現です");
+        target.setPrimaryAnswer(true);
+        when(answerMapper.selectActiveAnswersByQuestionId(77L)).thenReturn(List.of(reference, target));
+        when(scoringClient.scoreAnswer(any())).thenReturn("""
+                {"review":{"quality":5,"targetErrorResolved":true,"feedback":"用出了目标说法。","scores":{"grammarVocabularyScore":95,"naturalFluencyScore":95,"scenarioAdaptationScore":95,"informationCompletenessScore":95},"errorAnalysis":[]}}
+                """);
+        when(cycleQuestionMapper.selectProgress(eq(20L), any())).thenReturn(progress(1, 1, 0, 0, 1, 0, 0));
+
+        service.submitReviewAttempt(1L, new ReviewAttemptRequest(30L, "電車に間に合いました"));
+
+        ArgumentCaptor<AiQuestionPrompt> prompt = ArgumentCaptor.forClass(AiQuestionPrompt.class);
+        verify(scoringClient).scoreAnswer(prompt.capture());
+        assertThat(prompt.getValue().userPrompt()).contains("\"targetExpression\" : \"原題の目標表現です\"");
     }
 
     @Test

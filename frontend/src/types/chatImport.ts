@@ -1,11 +1,15 @@
 import type { LearningMode } from '../i18n/translationDirections'
+import type { ReviewFocusType } from './review'
 import type { ErrorConfirmationMode } from './userError'
 
 export type LeaveGuard = () => boolean
 export type LeaveGuardListener = (guard: LeaveGuard | null) => void
 export type ImportSeverity = 'LOW' | 'MEDIUM' | 'HIGH'
 
+export type ChatImportMode = ErrorConfirmationMode | 'NEW_EXPRESSION'
+
 export type ChatImportCandidate = {
+  focusType: ReviewFocusType
   errorTypeId: number
   name: string
   description: string
@@ -25,16 +29,18 @@ export type ChatImportDraft = ChatImportCandidate & {
   key: number
   selected: boolean
   saved: boolean
-  mode: ErrorConfirmationMode
+  mode: ChatImportMode
   userErrorTypeId: string
+  originalExpression: string
 }
 
 export type ChatImportItem = {
-  mode: ErrorConfirmationMode
+  mode: ChatImportMode
   errorTypeId?: number
   userErrorTypeId?: number
   name?: string
   description?: string
+  originalExpression?: string
   severity: ImportSeverity
   reviewSourceText: string
   referenceAnswer: string
